@@ -1,15 +1,12 @@
-﻿using SkyEditor.Core.IO;
-using SkyEditor.Core.IO.PluginInfrastructure;
+﻿using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.SaveEditor.Extensions;
-using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
 {
-    public class TDSave : BitBlockFile, IDetectableFileType
+    public class TDSave : BitBlockFile
     {
         public class TDOffsets
         {
@@ -422,7 +419,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        public async Task<bool> IsOfType(GenericFile file)
+        public async Task<bool> IsOfType(BinaryFile file)
         {
             if (file.Length > Offsets.ChecksumEnd)
             {

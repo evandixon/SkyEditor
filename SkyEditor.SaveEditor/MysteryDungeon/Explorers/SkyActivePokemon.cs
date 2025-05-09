@@ -1,31 +1,23 @@
-﻿using SkyEditor.Core.IO;
-using SkyEditor.IO.FileSystem;
+﻿using SkyEditor.IO.FileSystem;
 using SkyEditor.SaveEditor.Extensions;
 using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
 {
-    public class SkyActivePokemon : IExplorersActivePokemon, IOpenableFile, ISavableAs, IOnDisk
+    public class SkyActivePokemon : IExplorersActivePokemon
     {
         public const int BitLength = 546;
+        public const string FileExtension = "skypkmex";
         public const string MimeType = "application/x-sky-active-pokemon";
 
-        public event EventHandler FileSaved;
+        public event EventHandler? FileSaved;
 
-        public SkyActivePokemon()
+        public SkyActivePokemon() : this(new BitBlock(BitLength))
         {
-            Initialize(new BitBlock(546));
         }
 
         public SkyActivePokemon(BitBlock bits)
-        {
-            Initialize(bits);
-        }
-
-        private void Initialize(BitBlock bits)
         {
             IsValid = bits[0];
             Unk1 = bits.GetRange(1, 4);
@@ -87,7 +79,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             return bits;
         }
 
-        public async Task OpenFile(string filename, IFileSystem provider)
+        public static async Task<SkyActivePokemon> OpenFile(string filename, IFileSystem provider)
         {
             var toOpen = new BitBlockFile();
             await toOpen.OpenFile(filename, provider);
@@ -98,7 +90,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
                 toOpen.Bits.Bits.RemoveAt(0);
             }
 
-            Initialize(toOpen.Bits);
+            return new SkyActivePokemon(toOpen.Bits);
         }
 
         public async Task Save(string filename, IFileSystem provider)
@@ -116,22 +108,6 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             FileSaved?.Invoke(this, new EventArgs());
         }
 
-        public async Task Save(IFileSystem provider)
-        {
-            await Save(Filename, provider);
-        }
-
-        public string GetDefaultExtension()
-        {
-            return "*.skypkmex";
-        }
-
-        public IEnumerable<string> GetSupportedExtensions()
-        {
-            return new string[] { GetDefaultExtension() };
-        }
-
-        public string Filename { get; set; }
         public BitBlock Unk1 { get; set; }
         public bool Unk2 { get; set; }
         public BitBlock Unk3 { get; set; }

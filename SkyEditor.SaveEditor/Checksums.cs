@@ -1,7 +1,4 @@
-﻿using SkyEditor.Core.IO;
-using System;
-using System.Collections.Generic;
-using System.Text;
+﻿using SkyEditor.IO.Binary;
 
 namespace SkyEditor.SaveEditor
 {
@@ -20,7 +17,7 @@ namespace SkyEditor.SaveEditor
             return (uint)(sum & 0xFFFFFFFF);
         }
 
-        public static uint Calculate32BitChecksum(GenericFile file, int startIndex, int endIndex)
+        public static uint Calculate32BitChecksum(BinaryFile file, int startIndex, int endIndex)
         {
             ulong sum = 0;
             for (int i = startIndex; i <= endIndex; i += 4)

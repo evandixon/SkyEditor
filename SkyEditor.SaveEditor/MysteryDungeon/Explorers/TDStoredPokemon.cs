@@ -1,66 +1,24 @@
-﻿using SkyEditor.Core.IO;
-using SkyEditor.IO.FileSystem;
+﻿using SkyEditor.IO.FileSystem;
 using SkyEditor.SaveEditor.Extensions;
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
 {
-    public class TDStoredPokemon : IExplorersStoredPokemon, IOpenableFile, ISavableAs, IOnDisk
+    public class TDStoredPokemon : IExplorersStoredPokemon
     {
         public const int BitLength = 388;
+        public const string FileExtension = "tdpkm";
         public const string MimeType = "application/x-td-pokemon";
 
-        public event EventHandler FileSaved;
+        public event EventHandler? FileSaved;
 
-        public TDStoredPokemon()
+        public TDStoredPokemon() : this(new BitBlock(388))
         {
-            IQMap = new BitBlock(69);
-            Unk2 = new BitBlock(3);
         }
 
         public TDStoredPokemon(BitBlock bits)
-        {
-            Initialize(bits);
-        }
-
-        public async Task OpenFile(string filename, IFileSystem provider)
-        {
-            var toOpen = new BitBlockFile();
-            await toOpen.OpenFile(filename, provider);
-
-            // matix2267's convention adds 6 bits to the beginning of a file so that the name will be byte-aligned
-            for (int i = 1; i <= 8 - (BitLength % 8); i++)
-            {
-                toOpen.Bits.Bits.RemoveAt(0);
-            }
-
-            Initialize(toOpen.Bits);
-        }
-
-        public async Task Save(string filename, IFileSystem provider)
-        {
-            var toSave = new BitBlockFile();
-
-            // matix2267's convention adds 6 bits to the beginning of a file so that the name will be byte-aligned
-            for (int i = 1; i <= 8 - (BitLength % 8); i++)
-            {
-                toSave.Bits.Bits.Add(false);
-            }
-
-            toSave.Bits.Bits.AddRange(GetStoredPokemonBits());
-            await toSave.Save(filename, provider);
-            FileSaved?.Invoke(this, new EventArgs());
-        }
-
-        public async Task Save(IFileSystem provider)
-        {
-            await Save(Filename, provider);
-        }
-
-        private void Initialize(BitBlock bits)
         {
             // Bit 0 is always 1 for some reason
             Level = bits.GetInt(0, 1, 7);
@@ -85,6 +43,35 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             Attack4 = new ExplorersAttack(bits.GetRange(284, ExplorersAttack.BitLength));
             Name = bits.GetStringPMD(0, 305, 10);
             Unk2 = bits.GetRange(385, 3);
+        }
+
+        public static async Task<TDStoredPokemon> OpenFile(string filename, IFileSystem provider)
+        {
+            var toOpen = new BitBlockFile();
+            await toOpen.OpenFile(filename, provider);
+
+            // matix2267's convention adds 6 bits to the beginning of a file so that the name will be byte-aligned
+            for (int i = 1; i <= 8 - (BitLength % 8); i++)
+            {
+                toOpen.Bits.Bits.RemoveAt(0);
+            }
+
+            return new TDStoredPokemon(toOpen.Bits);
+        }
+
+        public async Task Save(string filename, IFileSystem provider)
+        {
+            var toSave = new BitBlockFile();
+
+            // matix2267's convention adds 6 bits to the beginning of a file so that the name will be byte-aligned
+            for (int i = 1; i <= 8 - (BitLength % 8); i++)
+            {
+                toSave.Bits.Bits.Add(false);
+            }
+
+            toSave.Bits.Bits.AddRange(GetStoredPokemonBits());
+            await toSave.Save(filename, provider);
+            FileSaved?.Invoke(this, new EventArgs());
         }
 
         public BitBlock GetStoredPokemonBits()
@@ -117,7 +104,6 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             return bits;
         }
 
-        public string Filename { get; set; }
         public bool IsValid => Level > 0;
         public int Level { get; set; }
         public ExplorersPokemonId ID { get; set; }

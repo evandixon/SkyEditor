@@ -27,6 +27,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.CSharp"
 EndProject
 Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "SkyEditor.ROMEditor", "SkyEditor.ROMEditor\SkyEditor.ROMEditor.vbproj", "{D47D251F-CD52-BAC4-02D2-18BFCB93A035}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.Avalonia", "SkyEditor.RomEditor.Rtdx.Avalonia\SkyEditor.RomEditor.Avalonia.csproj", "{8E56C02C-1CC6-8F60-AF56-F6925185F809}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.ConsoleApp", "SkyEditor.RomEditor.Rtdx.ConsoleApp\SkyEditor.RomEditor.ConsoleApp.csproj", "{F95B7B3D-6376-5117-205A-72662E093FC9}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -77,6 +81,14 @@ Global
 		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Release|Any CPU.Build.0 = Release|Any CPU
+		{8E56C02C-1CC6-8F60-AF56-F6925185F809}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8E56C02C-1CC6-8F60-AF56-F6925185F809}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8E56C02C-1CC6-8F60-AF56-F6925185F809}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8E56C02C-1CC6-8F60-AF56-F6925185F809}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F95B7B3D-6376-5117-205A-72662E093FC9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F95B7B3D-6376-5117-205A-72662E093FC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F95B7B3D-6376-5117-205A-72662E093FC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F95B7B3D-6376-5117-205A-72662E093FC9}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

@@ -1,9 +1,8 @@
-﻿using SkyEditor.Core.IO;
+﻿using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.SaveEditor.Extensions;
 using System;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
@@ -359,11 +358,11 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         }
 
         /// <summary>
-        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Time and Darkness.
+        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Red and Blue Rescue Team.
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        public virtual async Task<bool> IsOfType(GenericFile file)
+        public virtual async Task<bool> IsOfType(BinaryFile file)
         {
             if (file.Length > Offsets.ChecksumEnd)
             {

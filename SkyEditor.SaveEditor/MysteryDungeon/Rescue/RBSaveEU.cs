@@ -1,7 +1,5 @@
-﻿using SkyEditor.Core.IO;
-using System;
+﻿using SkyEditor.IO.Binary;
 using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
@@ -41,7 +39,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        public override async Task<bool> IsOfType(GenericFile file)
+        public override async Task<bool> IsOfType(BinaryFile file)
         {
             if (file.Length > Offsets.ChecksumEnd)
             {

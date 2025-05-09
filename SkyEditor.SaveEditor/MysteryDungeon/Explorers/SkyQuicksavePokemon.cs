@@ -1,35 +1,22 @@
-﻿using SkyEditor.Core.IO;
-using SkyEditor.IO.FileSystem;
+﻿using SkyEditor.IO.FileSystem;
 using System;
-using System.Collections.Generic;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
 {
-    public class SkyQuicksavePokemon : IOpenableFile, ISavableAs, IOnDisk
+    public class SkyQuicksavePokemon
     {
         public const int ByteLength = 429;
         public const int BitLength = ByteLength * 8;
+        public const string FileExtension = "skypkmq";
 
-        public event EventHandler FileSaved;
+        public event EventHandler? FileSaved;
 
-        public SkyQuicksavePokemon()
+        public SkyQuicksavePokemon() : this(new BitBlock(ByteLength * 8))
         {
-            Unk1 = new BitBlock(80);
-            Unk2 = new BitBlock(48);
-            Unk3 = new BitBlock(48);
-            Unk4 = new BitBlock(32);
-            Unk5 = new BitBlock(2408);
-            Unk6 = new BitBlock(592);
         }
 
         public SkyQuicksavePokemon(BitBlock bits)
-        {
-            Initialize(bits);
-        }
-
-        public void Initialize(BitBlock bits)
         {
             Unk1 = bits.GetRange(0, 80);
             TransformedID = new ExplorersPokemonId(bits.GetInt(0, 80, 16));
@@ -80,7 +67,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             return bits;
         }
 
-        public async Task OpenFile(string filename, IFileSystem provider)
+        public static async Task<SkyQuicksavePokemon> OpenFile(string filename, IFileSystem provider)
         {
             var toOpen = new BitBlockFile();
             await toOpen.OpenFile(filename, provider);
@@ -91,7 +78,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
                 toOpen.Bits.Bits.RemoveAt(0);
             }
 
-            Initialize(toOpen.Bits);
+            return new SkyQuicksavePokemon(toOpen.Bits);
         }
 
         public async Task Save(string filename, IFileSystem provider)
@@ -109,22 +96,6 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             FileSaved?.Invoke(this, new EventArgs());
         }
 
-        public async Task Save(IFileSystem provider)
-        {
-            await Save(Filename, provider);
-        }
-
-        public string GetDefaultExtension()
-        {
-            return "*.skypkmq";
-        }
-
-        public IEnumerable<string> GetSupportedExtensions()
-        {
-            return new string[] { GetDefaultExtension() };
-        }
-
-        public string Filename { get; set; }
         public BitBlock Unk1 { get; set; }
         public BitBlock Unk2 { get; set; }
         public BitBlock Unk3 { get; set; }

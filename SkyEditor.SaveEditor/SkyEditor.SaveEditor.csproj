@@ -8,6 +8,7 @@
     <Copyright>2016-2017</Copyright>
     <VersionPrefix>4.1.0</VersionPrefix>
     <VersionSuffix>dev</VersionSuffix>
+	<LangVersion>13</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -82,7 +83,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
+    <PackageReference Include="SkyEditor.IO" Version="5.1.17" />
   </ItemGroup>
 
   <ItemGroup>
