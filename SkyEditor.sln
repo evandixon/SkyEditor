@@ -1,0 +1,87 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.13.35931.197
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.SaveEditor", "SkyEditor.SaveEditor\SkyEditor.SaveEditor.csproj", "{49B55648-321F-0576-8A55-6CC32B6FBE44}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.Core", "SkyEditor.Core\SkyEditor.Core.csproj", "{68C13F89-C16A-F45E-14BF-7F43D5757B98}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.Rtdx", "SkyEditor.RomEditor.Rtdx\SkyEditor.RomEditor.Rtdx.csproj", "{5C52CDBA-1398-FD3F-B012-810652199CF1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{8EC462FD-D22E-90A8-E5CE-7E832BA40C5D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.Core.Tests", "SkyEditor.Core.Tests\SkyEditor.Core.Tests.csproj", "{0C278C8A-F632-28FD-5CA4-DB7AE6B051AD}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "ManualLoadPlugin", "ManualLoadPlugin\ManualLoadPlugin.csproj", "{ED00963F-4BB1-A32A-FB5B-39E37C9DC166}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AutoLoadPlugin", "AutoLoadPlugin\AutoLoadPlugin.csproj", "{32797B63-21EA-0C02-79DD-A366004F30ED}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DotNet3dsToolkit", "DotNet3dsToolkit\DotNet3dsToolkit.csproj", "{260F4732-FCF6-1CD6-C81C-51573060782A}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetStudio", "AssetStudio\AssetStudio.csproj", "{48D64265-0D5C-4B3B-8494-3B5D7C711A60}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.Rtdx.Reverse", "SkyEditor.RomEditor.Rtdx.Reverse\SkyEditor.RomEditor.Rtdx.Reverse.csproj", "{A4DFA49B-6B99-45AD-F85E-ACCF229D603D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.CSharp", "SkyEditor.RomEditor.CSharp\SkyEditor.RomEditor.CSharp.csproj", "{6EDD283A-658C-5EA1-C0E8-B419FDE9682D}"
+EndProject
+Project("{F184B08F-C81C-45F6-A57F-5ABD9991F28F}") = "SkyEditor.ROMEditor", "SkyEditor.ROMEditor\SkyEditor.ROMEditor.vbproj", "{D47D251F-CD52-BAC4-02D2-18BFCB93A035}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{49B55648-321F-0576-8A55-6CC32B6FBE44}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{49B55648-321F-0576-8A55-6CC32B6FBE44}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{49B55648-321F-0576-8A55-6CC32B6FBE44}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{49B55648-321F-0576-8A55-6CC32B6FBE44}.Release|Any CPU.Build.0 = Release|Any CPU
+		{68C13F89-C16A-F45E-14BF-7F43D5757B98}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{68C13F89-C16A-F45E-14BF-7F43D5757B98}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{68C13F89-C16A-F45E-14BF-7F43D5757B98}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{68C13F89-C16A-F45E-14BF-7F43D5757B98}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5C52CDBA-1398-FD3F-B012-810652199CF1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5C52CDBA-1398-FD3F-B012-810652199CF1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5C52CDBA-1398-FD3F-B012-810652199CF1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5C52CDBA-1398-FD3F-B012-810652199CF1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0C278C8A-F632-28FD-5CA4-DB7AE6B051AD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0C278C8A-F632-28FD-5CA4-DB7AE6B051AD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0C278C8A-F632-28FD-5CA4-DB7AE6B051AD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0C278C8A-F632-28FD-5CA4-DB7AE6B051AD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{ED00963F-4BB1-A32A-FB5B-39E37C9DC166}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{ED00963F-4BB1-A32A-FB5B-39E37C9DC166}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{ED00963F-4BB1-A32A-FB5B-39E37C9DC166}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{ED00963F-4BB1-A32A-FB5B-39E37C9DC166}.Release|Any CPU.Build.0 = Release|Any CPU
+		{32797B63-21EA-0C02-79DD-A366004F30ED}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{32797B63-21EA-0C02-79DD-A366004F30ED}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{32797B63-21EA-0C02-79DD-A366004F30ED}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{32797B63-21EA-0C02-79DD-A366004F30ED}.Release|Any CPU.Build.0 = Release|Any CPU
+		{260F4732-FCF6-1CD6-C81C-51573060782A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{260F4732-FCF6-1CD6-C81C-51573060782A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{260F4732-FCF6-1CD6-C81C-51573060782A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{260F4732-FCF6-1CD6-C81C-51573060782A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{48D64265-0D5C-4B3B-8494-3B5D7C711A60}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{48D64265-0D5C-4B3B-8494-3B5D7C711A60}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{48D64265-0D5C-4B3B-8494-3B5D7C711A60}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{48D64265-0D5C-4B3B-8494-3B5D7C711A60}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A4DFA49B-6B99-45AD-F85E-ACCF229D603D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A4DFA49B-6B99-45AD-F85E-ACCF229D603D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A4DFA49B-6B99-45AD-F85E-ACCF229D603D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A4DFA49B-6B99-45AD-F85E-ACCF229D603D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6EDD283A-658C-5EA1-C0E8-B419FDE9682D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6EDD283A-658C-5EA1-C0E8-B419FDE9682D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6EDD283A-658C-5EA1-C0E8-B419FDE9682D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6EDD283A-658C-5EA1-C0E8-B419FDE9682D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D47D251F-CD52-BAC4-02D2-18BFCB93A035}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {D6E96A0C-4DC0-40AA-B074-1B52C59A8477}
+	EndGlobalSection
+EndGlobal
