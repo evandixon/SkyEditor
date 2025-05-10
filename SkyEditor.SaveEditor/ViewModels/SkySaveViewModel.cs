@@ -21,6 +21,11 @@ namespace SkyEditor.SaveEditor.ViewModels
 
         public SkySaveGeneralViewModel General { get; }
 
+        protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+        {
+            yield return FormField(() => General);
+        }
+
         public class SkySaveGeneralViewModel : ViewModel
         {
             public SkySaveGeneralViewModel(SkySave model)

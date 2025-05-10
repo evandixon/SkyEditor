@@ -43,7 +43,7 @@ namespace SkyEditor.UI.Avalonia
 
             if (data is ViewModel)
             {
-                return new DynamicEditForm();
+                return new DynamicTabControlEditForm();
             }
 
             return new TextBlock { Text = "Not Found: " + name };

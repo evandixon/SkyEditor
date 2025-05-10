@@ -135,4 +135,7 @@
   <data name="skysavegeneralviewmodel_teamname" xml:space="preserve">
     <value>Team Name</value>
   </data>
+  <data name="skysaveviewmodel_general" xml:space="preserve">
+    <value>General</value>
+  </data>
 </root>

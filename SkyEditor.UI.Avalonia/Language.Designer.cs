@@ -113,5 +113,14 @@ namespace SkyEditor.UI.Avalonia {
                 return ResourceManager.GetString("skysavegeneralviewmodel_teamname", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General.
+        /// </summary>
+        internal static string skysaveviewmodel_general {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_general", resourceCulture);
+            }
+        }
     }
 }
