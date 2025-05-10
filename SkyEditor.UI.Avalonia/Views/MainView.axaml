@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="clr-namespace:SkyEditor.UI.Avalonia.ViewModels"
+			 xmlns:local="clr-namespace:SkyEditor.UI.Avalonia"
+			 xmlns:core="clr-namespace:SkyEditor.Core;assembly=SkyEditor.Core"
+			 xmlns:tabalonia="clr-namespace:Tabalonia.Controls;assembly=Tabalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="SkyEditor.UI.Avalonia.Views.MainView"
+             x:DataType="vm:MainViewModel">
+	<Design.DataContext>
+		<!-- This only sets the DataContext for the previewer in an IDE,
+         to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+		<vm:MainViewModel />
+	</Design.DataContext>
+
+	<UserControl.DataTemplates>
+		<local:ViewLocator />
+	</UserControl.DataTemplates>
+
+	<Grid>
+		<Grid.RowDefinitions>
+			<RowDefinition Height="25" />
+			<RowDefinition Height="*" />
+		</Grid.RowDefinitions>
+		<Menu Grid.Row="0">
+			<MenuItem Header="_File">
+				<MenuItem Header="_Open..." Command="{Binding OpenFileCommand}" />
+			</MenuItem>
+		</Menu>
+		<tabalonia:TabsControl Grid.Row="1" ItemsSource="{Binding OpenFiles}" ShowDefaultAddButton="False" LastTabClosedAction="{Binding OnLastTabClosedEventHandler}">
+			<TabControl.ItemTemplate>
+				<DataTemplate>
+					<TextBlock Text="{Binding Name}" />
+				</DataTemplate>
+			</TabControl.ItemTemplate>
+			<TabControl.ContentTemplate>
+				<DataTemplate DataType="core:FileViewModel">
+					<ContentControl Content="{Binding File}" />
+				</DataTemplate>
+			</TabControl.ContentTemplate>
+		</tabalonia:TabsControl>
+	</Grid>
+</UserControl>

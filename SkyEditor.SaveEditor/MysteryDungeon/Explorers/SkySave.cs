@@ -85,6 +85,10 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             Init();
         }
 
+        public SkySave(BinaryFile file) : this(file.ReadArray())
+        {
+        }
+
         public SkyOffsets Offsets { get; set; }
 
         #region Checksums
@@ -695,22 +699,21 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             Bits.SetUInt(Offsets.QuicksaveStart, 0, 32, QuicksaveChecksum);
         }
 
-        /// <summary>
-        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Sky.
-        /// </summary>
-        /// <param name="file">The file to be checked</param>
-        /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        /// <remarks>US and EU regions are supported. JP is unknown.</remarks>
-        public async Task<bool> IsOfType(BinaryFile file)
+        public static async Task<bool> IsOfType(BinaryFile file, SkyOffsets offsets)
         {
-            if (file.Length > Offsets.ChecksumEnd)
+            if (file.Length > offsets.ChecksumEnd)
             {
-                return await file.ReadUInt32Async(0) == Checksums.Calculate32BitChecksum(file, 4, Offsets.ChecksumEnd);
+                return await file.ReadUInt32Async(0) == Checksums.Calculate32BitChecksum(file, 4, offsets.ChecksumEnd);
             }
             else
             {
                 return false;
             }
+        }
+
+        public static async Task<bool> IsOfType(BinaryFile file)
+        {
+            return await IsOfType(file, new SkyOffsets());
         }
 
         public override byte[] ToByteArray()

@@ -1,12 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net462</TargetFrameworks>
+    <TargetFrameworks>net8.0</TargetFrameworks>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <VersionPrefix>4.1.0</VersionPrefix>
     <VersionSuffix>dev</VersionSuffix>
     <Description>Plugin and MVVM framework</Description>
-	  <LangVersion>8</LangVersion>
+	<LangVersion>13</LangVersion>
   </PropertyGroup>
 
   <ItemGroup>
@@ -48,11 +48,6 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.fr.resx</DependentUpon>
     </Compile>
-    <Compile Update="Settings\SettingNames.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>SettingNames.resx</DependentUpon>
-    </Compile>
   </ItemGroup>
 
   <ItemGroup>
@@ -63,10 +58,6 @@
     <EmbeddedResource Update="Properties\Resources.fr.resx">
       <Generator>ResXFileCodeGenerator</Generator>
       <LastGenOutput>Resources.fr.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-    <EmbeddedResource Update="Settings\SettingNames.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>SettingNames.Designer.cs</LastGenOutput>
     </EmbeddedResource>
   </ItemGroup>
 

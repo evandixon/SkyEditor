@@ -9,9 +9,9 @@ namespace SkyEditor.RomEditor.Avalonia
     {
         public bool SupportsRecycling => false;
 
-        public IControl Build(object data)
+        public Control Build(object? data)
         {
-            var typeName = data.GetType().FullName;
+            var typeName = data?.GetType().FullName;
             if (string.IsNullOrEmpty(typeName))
             {
                 throw new ArgumentException("Unable to get full name of the data's type", nameof(data));
@@ -32,7 +32,7 @@ namespace SkyEditor.RomEditor.Avalonia
             return new TextBlock { Text = "Not Found: " + name };
         }
 
-        public bool Match(object data)
+        public bool Match(object? data)
         {
             return data is ViewModelBase;
         }

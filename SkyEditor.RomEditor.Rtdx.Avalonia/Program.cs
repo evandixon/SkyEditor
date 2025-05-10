@@ -1,14 +1,9 @@
-﻿using System;
-using System.IO;
-using System.Reactive;
-using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Logging;
-using Avalonia.Logging.Serilog;
+﻿using Avalonia;
 using Avalonia.ReactiveUI;
 using ReactiveUI;
-using Serilog;
-using Serilog.Filters;
+using System;
+using System.IO;
+using System.Reactive;
 
 namespace SkyEditor.RomEditor.Avalonia
 {
@@ -27,7 +22,6 @@ namespace SkyEditor.RomEditor.Avalonia
 
             return AppBuilder.Configure<App>()
                   .UsePlatformDetect()
-                  .LogToDebug()
                   .UseReactiveUI();
         }
 
