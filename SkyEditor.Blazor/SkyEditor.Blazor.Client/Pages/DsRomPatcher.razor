@@ -1,0 +1,161 @@
+﻿@page "/ds-rom-patcher"
+@using Microsoft.JSInterop
+@using VCDiff.Shared
+@inject IJSRuntime JS
+@rendermode InteractiveWebAssembly
+
+<PageTitle>DS ROM Patcher</PageTitle>
+
+<h1>DS ROM Patcher</h1>
+
+<p>
+    A proof-of-concept client-side xdelta patcher. 
+    Everything is done on your local browser using web assembly, and roms are not sent to the server.
+    (Use the F12 dev tools' network tab if you don't believe me.)
+    Depending on the size of your ROM and your patch, this may take a while.
+</p>
+
+<div class="container">
+    <div class="mb-3">
+        <label for="romFile" class="form-label">ROM File:</label>
+        <InputFile id="romFile" OnChange="OnRomFileSelected" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <label for="patchFile" class="form-label">Patch File:</label>
+        <InputFile id="patchFile" OnChange="OnPatchFileSelected" class="form-control" />
+    </div>
+
+    <div class="mb-3">
+        <button class="btn btn-primary" @onclick="ApplyPatch" disabled="@(!CanApplyPatch)">Apply Patch</button>
+    </div>
+
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="alert @alertClass" role="alert">
+            @statusMessage
+        </div>
+    }
+
+    @if (isProcessing)
+    {
+        <div class="spinner-border text-primary" role="status">
+            <span class="visually-hidden">Processing...</span>
+        </div>
+    }
+</div>
+
+@code {
+    private IBrowserFile? romFile;
+    private IBrowserFile? patchFile;
+    private string statusMessage = string.Empty;
+    private string alertClass = "alert-info";
+    private bool isProcessing = false;
+
+    private bool CanApplyPatch => romFile != null && patchFile != null && !isProcessing;
+
+    private void OnRomFileSelected(InputFileChangeEventArgs e)
+    {
+        romFile = e.File;
+        statusMessage = $"ROM file selected: {romFile.Name}";
+        alertClass = "alert-info";
+    }
+
+    private void OnPatchFileSelected(InputFileChangeEventArgs e)
+    {
+        patchFile = e.File;
+        statusMessage = $"Patch file selected: {patchFile.Name}";
+        alertClass = "alert-info";
+    }
+
+    private async Task ApplyPatch()
+    {
+        if (romFile == null || patchFile == null)
+            return;
+
+        isProcessing = true;
+        statusMessage = "Applying patch...";
+        alertClass = "alert-info";
+        StateHasChanged();
+
+        try
+        {
+            var romBytes = new byte[romFile.Size];
+            using (var romReadStream = romFile.OpenReadStream(maxAllowedSize: 512 * 1024 * 1024))
+            {
+                Console.WriteLine("Reading ROM bytes");
+                await romReadStream.ReadExactlyAsync(romBytes);
+                Console.WriteLine("Finished reading ROM bytes");
+            }
+
+            var patchBytes = new byte[patchFile.Size];
+            using (var patchReadStream = patchFile.OpenReadStream(maxAllowedSize: 512 * 1024 * 1024))
+            {
+                Console.WriteLine("Reading patch bytes");
+                await patchReadStream.ReadExactlyAsync(patchBytes);
+                Console.WriteLine("Finished reading patch bytes");
+            }
+
+            using var outputStream = new MemoryStream();
+            var romReader = new VCDiff.Shared.ByteBuffer(romBytes);
+            var patchReader = new VCDiff.Shared.ByteBuffer(patchBytes);
+            var decoder = new VCDiff.Decoders.VcDecoderEx<ByteBuffer, ByteBuffer>(romReader, patchReader, outputStream, int.MaxValue, disableChecksums: true);
+            decoder.DecoderProgressed += (sender, args) =>
+            {
+                Console.WriteLine($"Applying patch... {FormatBytes(args.BytesWritten)} written.");
+                statusMessage = $"Applying patch... {FormatBytes(args.BytesWritten)} written.";
+                InvokeAsync(() => StateHasChanged());
+            };
+
+            var (result, bytesWritten) = await decoder.DecodeAsync();
+
+            if (result == VCDiff.Includes.VCDiffResult.SUCCESS)
+            {
+                statusMessage = $"Patch applied successfully! Bytes written: {bytesWritten}. Downloading...";
+                alertClass = "alert-success";
+                StateHasChanged();
+
+                var outputFileName = Path.GetFileNameWithoutExtension(romFile.Name) + "_patched" + Path.GetExtension(romFile.Name);
+                await DownloadFile(outputFileName, outputStream.ToArray());
+
+                statusMessage = $"Download complete! File: {outputFileName}";
+            }
+            else
+            {
+                statusMessage = $"Patch failed with result: {result:F}";
+                alertClass = "alert-danger";
+            }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex.ToString());
+            statusMessage = $"Error: {ex.Message}";
+            alertClass = "alert-danger";
+            throw;
+        }
+        finally
+        {
+            isProcessing = false;
+            StateHasChanged();
+        }
+    }
+
+    private async Task DownloadFile(string fileName, byte[] data)
+    {
+        using var streamRef = new DotNetStreamReference(new MemoryStream(data));
+        await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
+    }
+
+    private static string FormatBytes(long bytes)
+    {
+        string[] sizes = { "B", "KB", "MB", "GB" };
+        double len = bytes;
+        int order = 0;
+        while (len >= 1024 && order < sizes.Length - 1)
+        {
+            order++;
+            len /= 1024;
+        }
+        return $"{len:0.##} {sizes[order]}";
+    }
+}
