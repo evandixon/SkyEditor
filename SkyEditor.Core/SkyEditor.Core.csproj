@@ -22,7 +22,7 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="SkyEditor.Utilities.AsyncFor" Version="5.0.0" />
     <PackageReference Include="SkyEditor.IO">
-      <Version>5.1.17</Version>
+      <Version>5.1.19</Version>
     </PackageReference>
   </ItemGroup>
 

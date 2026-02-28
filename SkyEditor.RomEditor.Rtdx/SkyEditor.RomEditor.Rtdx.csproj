@@ -14,7 +14,7 @@
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="NLua" Version="1.7.5" />
     <PackageReference Include="NsoElfConverterDotNet" Version="1.0.0" />
-    <PackageReference Include="SkyEditor.IO" Version="5.1.17" />
+    <PackageReference Include="SkyEditor.IO" Version="5.1.19" />
 	<PackageReference Include="NoisyCowStudios.Il2CppInspector" Version="2020.2.0" />
   </ItemGroup>
 

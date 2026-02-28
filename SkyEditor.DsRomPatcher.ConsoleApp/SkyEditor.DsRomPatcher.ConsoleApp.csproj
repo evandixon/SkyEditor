@@ -8,7 +8,7 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkyEditor.IO" Version="5.1.17" />
+    <PackageReference Include="SkyEditor.IO" Version="5.1.19" />
   </ItemGroup>
 
   <ItemGroup>
