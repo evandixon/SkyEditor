@@ -1,0 +1,8 @@
+{
+  "profiles": {
+    "SkyEditor.DsRomPatcher.ConsoleApp": {
+      "commandName": "Project",
+      "commandLineArgs": "input.nds output.nds newpatch.zip"
+    }
+  }
+}

@@ -1,7 +1,7 @@
 ﻿
 Microsoft Visual Studio Solution File, Format Version 12.00
 # Visual Studio Version 18
-VisualStudioVersion = 18.3.11520.95 d18.3
+VisualStudioVersion = 18.3.11520.95
 MinimumVisualStudioVersion = 10.0.40219.1
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.SaveEditor", "SkyEditor.SaveEditor\SkyEditor.SaveEditor.csproj", "{49B55648-321F-0576-8A55-6CC32B6FBE44}"
 EndProject
@@ -36,6 +36,10 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.Blazor.Client", "SkyEditor.Blazor\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj", "{93CA0FC4-88BF-4FEC-825D-98DCF5579000}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "VCDiff", "..\..\SkyEditor.DsRomPatcher\VCDiff\VCDiff.csproj", "{AA8EDE52-C785-4016-3EF8-2CA26278328C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.DsRomPatcher.ConsoleApp", "SkyEditor.DsRomPatcher.ConsoleApp\SkyEditor.DsRomPatcher.ConsoleApp.csproj", "{D3CFC9EF-2246-4321-9837-09C7F8BF6138}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "DotNetNdsToolkit", "DotNetNdsToolkit\DotNetNdsToolkit.csproj", "{670B3B59-155B-7BFC-3599-D6D67A4B3076}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
@@ -107,6 +111,14 @@ Global
 		{AA8EDE52-C785-4016-3EF8-2CA26278328C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AA8EDE52-C785-4016-3EF8-2CA26278328C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{AA8EDE52-C785-4016-3EF8-2CA26278328C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Release|Any CPU.Build.0 = Release|Any CPU
+		{670B3B59-155B-7BFC-3599-D6D67A4B3076}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{670B3B59-155B-7BFC-3599-D6D67A4B3076}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{670B3B59-155B-7BFC-3599-D6D67A4B3076}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{670B3B59-155B-7BFC-3599-D6D67A4B3076}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
