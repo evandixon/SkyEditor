@@ -18,7 +18,7 @@ namespace DotNetNdsToolkit
     /// <summary>
     /// A ROM for the Nintendo DS
     /// </summary>
-    public class NdsRom : IFileSystem
+    public class NdsRom : IFileSystem, IDisposable
     {
         public static async Task<NdsRom> Load(IReadOnlyBinaryDataAccessor data)
         {
@@ -39,8 +39,9 @@ namespace DotNetNdsToolkit
             RawData = data;
             (this as IFileSystem).ResetWorkingDirectory();
             DataPath = "data";
-            VirtualPath = "/";
-            VirtualFileSystem = new InMemoryFileSystem();
+            VirtualFileSystem = PhysicalFileSystem.Instance;
+            VirtualPath = Path.Combine(Path.GetTempPath(), "SkyEditor.IO.NDS", Guid.NewGuid().ToString());
+            DisposeVirtualPath = true;
         }
 
         public event EventHandler<ProgressReportedEventArgs>? ProgressChanged;
@@ -951,7 +952,7 @@ namespace DotNetNdsToolkit
                         }
                         else
                         {
-                            throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, path), path);
+                            return null;
                         }                        
                     }
                     break;
@@ -966,7 +967,7 @@ namespace DotNetNdsToolkit
                         }
                         else
                         {
-                            throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, path), path);
+                            return null;
                         }
                     }
                     break;
@@ -1018,7 +1019,12 @@ namespace DotNetNdsToolkit
 
         long IReadOnlyFileSystem.GetFileLength(string filename)
         {
-            return GetFATEntry(filename).Value.Length;
+            var entry = GetFATEntry(filename);
+            if (entry == null)
+            {
+                throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, filename), filename);
+            }
+            return entry.Value.Length;
         }
 
         bool IReadOnlyFileSystem.FileExists(string filename)
@@ -1373,55 +1379,76 @@ namespace DotNetNdsToolkit
 
         Stream IFileSystem.OpenFile(string filename)
         {
-            if (VirtualFileSystem != null)
+            if (VirtualFileSystem == null)
             {
                 throw new NotSupportedException("Cannot open a file as a stream without an IO provider.");
             }
 
             var virtualPath = GetVirtualPath(filename);
-            if (!VirtualFileSystem.DirectoryExists(virtualPath))
+            if (!VirtualFileSystem.DirectoryExists(Path.GetDirectoryName(virtualPath)))
             {
-                VirtualFileSystem.CreateDirectory(virtualPath);
+                VirtualFileSystem.CreateDirectory(Path.GetDirectoryName(virtualPath));
             }
-            VirtualFileSystem.WriteAllBytes(virtualPath, (this as IFileSystem).ReadAllBytes(filename));
 
-            return VirtualFileSystem.OpenFile(filename);
+            var file = VirtualFileSystem.OpenFile(virtualPath);
+            var entry = GetFATEntry(filename, throwIfNotFound: false);
+            if (entry != null)
+            {
+                var data = RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
+                file.Write(data);
+                file.Position = 0;
+            }
+
+            return file;
         }
 
         Stream IReadOnlyFileSystem.OpenFileReadOnly(string filename)
         {
             if (VirtualFileSystem != null)
             {
-                throw new NotSupportedException("Cannot open a file as a stream without an IO provider.");
+                var virtualPath = GetVirtualPath(filename);
+                if (VirtualFileSystem.FileExists(virtualPath))
+                {
+                    return VirtualFileSystem.OpenFileReadOnly(virtualPath);
+                }
             }
 
-            var virtualPath = GetVirtualPath(filename);
-            if (!VirtualFileSystem.DirectoryExists(virtualPath))
-            {
-                VirtualFileSystem.CreateDirectory(virtualPath);
-            }
-            VirtualFileSystem.WriteAllBytes(virtualPath, (this as IFileSystem).ReadAllBytes(filename));
-
-            return VirtualFileSystem.OpenFileReadOnly(filename);
+            return new MemoryStream((this as IFileSystem).ReadAllBytes(filename));
         }
 
         Stream IFileSystem.OpenFileWriteOnly(string filename)
         {
-            if (VirtualFileSystem != null)
+            if (VirtualFileSystem == null)
             {
                 throw new NotSupportedException("Cannot open a file as a stream without an IO provider.");
             }
 
             var virtualPath = GetVirtualPath(filename);
-            if (!VirtualFileSystem.DirectoryExists(virtualPath))
+            if (!VirtualFileSystem.DirectoryExists(Path.GetDirectoryName(virtualPath)))
             {
-                VirtualFileSystem.CreateDirectory(virtualPath);
+                VirtualFileSystem.CreateDirectory(Path.GetDirectoryName(virtualPath));
             }
-            VirtualFileSystem.WriteAllBytes(virtualPath, (this as IFileSystem).ReadAllBytes(filename));
 
-            return VirtualFileSystem.OpenFileWriteOnly(filename);
+            var file = VirtualFileSystem.OpenFile(virtualPath);
+            var entry = GetFATEntry(filename, throwIfNotFound: false);
+            if (entry != null)
+            {
+                var data = RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
+                file.Write(data);
+                file.Position = 0;
+            }
+
+            return file;
         }
 
         #endregion
+
+        public void Dispose()
+        {
+            if (VirtualFileSystem != null && DisposeVirtualPath && VirtualFileSystem.DirectoryExists(VirtualPath))
+            {
+                VirtualFileSystem.DeleteDirectory(VirtualPath);
+            }
+        }
     }
 }

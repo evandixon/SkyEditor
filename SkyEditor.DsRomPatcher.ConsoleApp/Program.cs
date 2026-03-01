@@ -1,15 +1,11 @@
 ﻿using DotNetNdsToolkit;
-using Microsoft.VisualBasic;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.Utilities.AsyncFor;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.Json;
-using System.Text.RegularExpressions;
-using VCDiff.Decoders;
 using VCDiff.Encoders;
-using VCDiff.Shared;
 
 namespace SkyEditor.DsRomPatcher.ConsoleApp
 {
@@ -31,18 +27,24 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             var rom2Data = new BinaryFile(File.ReadAllBytes(rom2Path));
             var rom2 = await NdsRom.Load(rom2Data);
 
-            var fs = new PhysicalFileSystem();
-            await rom1.Unpack("rom1", fs);
-            await rom2.Unpack("rom2", fs);
+            //await rom1.Unpack("rom1", fs);
+            //await rom2.Unpack("rom2", fs);
 
-            await BuildMod("rom1", "rom2", outputPath);
+            await BuildMod("/", rom1, "/", rom2, outputPath, PhysicalFileSystem.Instance);
             //foreach (var file in (rom1 as IFileSystem).GetFiles("/", "*", false))
             //{
             //    Console.WriteLine(file);
             //}
+
+            using var modZipStream = File.OpenRead(outputPath);
+            using var modZip = new ZipArchive(modZipStream);
+            var modZipFs = new ZipFileSystem(modZip);
+            var modFile = await ModFile.Load("/", modZipFs);
+            await modFile.ApplyPatch("temp", "/", rom1, []);
+            await rom1.Save("testpatchapplied.nds", PhysicalFileSystem.Instance);
         }
 
-        private static async Task BuildMod(string originalDirectory, string modifiedDirectory, string outputModFilename)
+        private static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem)
         {
             //IsBuildComplete = false;
 
@@ -50,7 +52,7 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             var modTempTools = Path.Combine(ModTempDir, "Tools");
 
             //var patchers = new List<FilePatcher>();
-            var actions = new ModJson
+            var actions = new ModMetadata
             {
                 DependenciesBefore = [],// ModDependenciesBefore,
                 DependenciesAfter = [],// ModDependenciesAfter,
@@ -68,22 +70,16 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
 
             // Find source files
             var sourceFiles = new Dictionary<string, byte[]>();
-            foreach (var file in Directory.GetFiles(originalDirectory, "*", SearchOption.AllDirectories))
+            foreach (var file in originalFileSystem.GetFiles(originalDirectory, "*", topDirectoryOnly: false))
             {
-                sourceFiles.Add(file.Replace(originalDirectory, "").ToLower(), Array.Empty<byte>());
+                sourceFiles.Add(Path.GetRelativePath(originalDirectory, file).Replace('\\', '/'), Array.Empty<byte>());
             }
 
             // Find destination files
             var destFiles = new Dictionary<string, byte[]>();
-            foreach (var file in Directory.GetFiles(modifiedDirectory, "*", SearchOption.AllDirectories))
+            foreach (var file in modifiedFileSystem.GetFiles(modifiedDirectory, "*", topDirectoryOnly: false))
             {
-                var part = file.Replace(modifiedDirectory, "").ToLower();
-                if (!file.ToLower().EndsWith(".skyproj") &&
-                    !part.StartsWith("\\output") &&
-                    !part.StartsWith("\\mod files"))
-                {
-                    destFiles.Add(part, Array.Empty<byte>());
-                }
+                destFiles.Add(Path.GetRelativePath(modifiedDirectory, file).Replace('\\', '/'), Array.Empty<byte>());
             }
 
             // Determine which files need hashing
@@ -115,7 +111,7 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     using (var h = MD5.Create())
                     {
                         //BuildProgress = (double)completed / total;
-                        using (var source = File.OpenRead(Path.Combine(originalDirectory, file.TrimStart('\\'))))
+                        using (var source = originalFileSystem.OpenFileReadOnly(Path.Combine(originalDirectory, file.TrimStart('\\'))))
                         {
                             sourceFiles[file] = h.ComputeHash(source);
                         }
@@ -131,7 +127,7 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     using (var h = MD5.Create())
                     {
                         //BuildProgress = (double)completed / total;
-                        using (var dest = File.OpenRead(Path.Combine(modifiedDirectory, file.TrimStart('\\'))))
+                        using (var dest = modifiedFileSystem.OpenFileReadOnly(Path.Combine(modifiedDirectory, file.TrimStart('\\'))))
                         {
                             destFiles[file] = h.ComputeHash(dest);
                         }
@@ -217,7 +213,16 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     Directory.CreateDirectory(parentDir);
                 }
 
-                File.Copy(fileName, Path.Combine(modTempFiles, item.TrimStart('\\')), true);
+                using var sourceFile = modifiedFileSystem.OpenFileReadOnly(fileName);
+
+                var outputPath = Path.Combine(modTempFiles, item.TrimStart('\\'));
+                var outputDirectory = Path.GetDirectoryName(outputPath);
+                if (!Directory.Exists(outputDirectory))
+                {
+                    Directory.CreateDirectory(outputDirectory);
+                }
+                using var outputFile = outputFileSystem.OpenFileWriteOnly(outputPath);
+                await sourceFile.CopyToAsync(outputFile);
             }
 
             var f = new AsyncFor();
@@ -267,8 +272,8 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     string newFilePath = Path.Combine(modifiedDirectory, itemTrimmed);
                     string deltaFilePath = Path.Combine(modTempFiles, itemTrimmed + ".xdelta");
 
-                    using var oldFileData = File.OpenRead(oldFilePath);
-                    using var newFileData = File.OpenRead(newFilePath);
+                    using var oldFileData = originalFileSystem.OpenFileReadOnly(oldFilePath);
+                    using var newFileData = modifiedFileSystem.OpenFileReadOnly(newFilePath);
                     using var deltaFile = File.OpenWrite(deltaFilePath);
                     using var vcEncoder = new VcEncoder(oldFileData, newFileData, deltaFile);
                     await vcEncoder.EncodeAsync();
@@ -308,62 +313,6 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
         private static bool DictionaryContainsValue(Dictionary<string, byte[]> dictionary, byte[] value)
         {
             return dictionary.Values.Any(v => v.SequenceEqual(value));
-        }
-
-        public class ModJson
-        {
-            public ModJson()
-            {
-                ToAdd = new List<string>();
-                ToDelete = new List<string>();
-                ToRename = new Dictionary<string, string>();
-                ToUpdate = new List<string>();
-                DependenciesBefore = new List<string>();
-                DependenciesAfter = new List<string>();
-            }
-
-            public List<string> ToAdd { get; set; }
-            public List<string> ToDelete { get; set; }
-            public Dictionary<string, string> ToRename { get; set; }
-            public List<string> ToUpdate { get; set; }
-
-            /// <summary>
-            /// Unique identifier for the mod
-            /// </summary>
-            public string ID { get; set; }
-            public string Name { get; set; }
-            public string Version { get; set; }
-            public string Author { get; set; }
-            public string Description { get; set; }
-            public List<string> DependenciesBefore { get; set; }
-            public List<string> DependenciesAfter { get; set; }
-            public string UpdateUrl { get; set; }
-            public string Filename { get; set; }
-            public string GameCode { get; set; }
-
-            public string GetDescription()
-            {
-                if (Name != null && Description != null)
-                {
-                    return $"Name: {Name}\nAuthor: {Author}\nDescription: {Description}";
-                }
-                else
-                {
-                    return ToString();
-                }
-            }
-
-            public override string ToString()
-            {
-                if (string.IsNullOrEmpty(Name))
-                {
-                    return Path.GetFileNameWithoutExtension(Filename);
-                }
-                else
-                {
-                    return Name;
-                }
-            }
         }
     }
 }
