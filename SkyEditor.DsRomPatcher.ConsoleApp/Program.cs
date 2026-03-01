@@ -17,6 +17,10 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
 
         static async Task Main(string[] args)
         {
+            //using var temp = await NdsRom.Load(new BinaryFile(File.ReadAllBytes("testpatchapplied.nds")));
+            //await temp.Unpack("testpatchapplied-extracted", PhysicalFileSystem.Instance);
+            //return;
+
             var rom1Path = args[0];
             var rom2Path = args[1];
             var outputPath = args[2];

@@ -1229,7 +1229,7 @@ namespace DotNetNdsToolkit
                         {
                             foreach (var item in VirtualFileSystem.GetFiles(virtualPathData, searchPattern, topDirectoryOnly))
                             {
-                                var filePath = "/" + Path.GetRelativePath(item, VirtualPath);
+                                var filePath = "/" + Path.GetRelativePath(VirtualPath, item);
                                 if (!output.Contains(filePath))
                                 {
                                     output.Add(filePath);
@@ -1282,7 +1282,7 @@ namespace DotNetNdsToolkit
                         {
                             foreach (var item in VirtualFileSystem.GetDirectories(virtualPathData, topDirectoryOnly))
                             {
-                                var filePath = "/" + Path.GetRelativePath(item, VirtualPath);
+                                var filePath = "/" + Path.GetRelativePath(VirtualPath, item);
                                 if (!output.Contains(filePath))
                                 {
                                     output.Add(filePath);
