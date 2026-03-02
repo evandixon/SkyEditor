@@ -11,6 +11,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using static System.Runtime.InteropServices.JavaScript.JSType;
 using Range = DotNetNdsToolkit.Subtypes.Range;
 
 namespace DotNetNdsToolkit
@@ -22,26 +23,38 @@ namespace DotNetNdsToolkit
     {
         public static async Task<NdsRom> Load(IReadOnlyBinaryDataAccessor data)
         {
-            var rom = new NdsRom(data);
+            var virtualFileSystem = PhysicalFileSystem.Instance;
+            var virtualPath = Path.Combine(Path.GetTempPath(), "SkyEditor.IO.NDS", Guid.NewGuid().ToString());
+
+            var rom = new NdsRom(data, virtualPath, virtualFileSystem, true);
 
             await rom.LoadRomHeader().ConfigureAwait(false);
 
             return rom;
         }
 
+        //public static async Task<NdsRom> Create(string directory, IFileSystem fileSystem)
+        //{
+        //    var rom = new NdsRom(data, directory, fileSystem, false);
+
+        //    // individual sections from root files.
+
+        //    return rom;
+        //}
+
         public static async Task<bool> IsOfType(IReadOnlyBinaryDataAccessor data)
         {
             return data.Length > 0x15D && await data.ReadByteAsync(0x15C) == 0x56 && await data.ReadByteAsync(0x15D) == 0xCF;
         }
 
-        protected NdsRom(IReadOnlyBinaryDataAccessor data)
+        protected NdsRom(IReadOnlyBinaryDataAccessor data, string virtualPath, IFileSystem virtualFileSystem, bool disposeVirtualPath)
         {
             RawData = data;
             (this as IFileSystem).ResetWorkingDirectory();
             DataPath = "data";
-            VirtualFileSystem = PhysicalFileSystem.Instance;
-            VirtualPath = Path.Combine(Path.GetTempPath(), "SkyEditor.IO.NDS", Guid.NewGuid().ToString());
-            DisposeVirtualPath = true;
+            VirtualPath = virtualPath;
+            VirtualFileSystem = virtualFileSystem;
+            DisposeVirtualPath = disposeVirtualPath;
         }
 
         public event EventHandler<ProgressReportedEventArgs>? ProgressChanged;
@@ -245,16 +258,16 @@ namespace DotNetNdsToolkit
             await newData.WriteAsync(0, headerData.ReadArray());
 
             // ARM9 Binary: always at 0x4000
-            header.FileArm9OverlayOffset = 0x4000;
+            header.Arm9RomOffset = 0x4000;
             if (BitConverter.ToUInt32(arm9Bin, arm9Bin.Length - 5) == 0xDEC00621)
             {
-                header.FileArm9OverlaySize = arm9Bin.Length - 0xC;
+                header.Arm9Size = arm9Bin.Length - 0xC;
             }
             else
             {
-                header.FileArm9OverlaySize = arm9Bin.Length;
+                header.Arm9Size = arm9Bin.Length;
             }
-            var arm9End = header.FileArm9OverlayOffset + arm9Bin.Length;
+            var arm9End = header.Arm9RomOffset + arm9Bin.Length;
             await newData.WriteAsync(header.FileArm9OverlayOffset, arm9Bin);
             nextFileOffset = arm9End + await WritePadding(newData, arm9End, arm9Bin.Length);
 
@@ -283,10 +296,10 @@ namespace DotNetNdsToolkit
             }
 
             // ARM7 Binary
-            header.FileArm7OverlayOffset = nextFileOffset;
-            header.FileArm7OverlaySize = arm7Bin.Length;
-            var arm7End = header.FileArm7OverlayOffset + arm7Bin.Length;
-            await newData.WriteAsync(header.FileArm7OverlayOffset, arm7Bin);
+            header.Arm7RomOffset = nextFileOffset;
+            header.Arm7Size = arm7Bin.Length;
+            var arm7End = header.Arm7RomOffset + arm7Bin.Length;
+            await newData.WriteAsync(header.Arm7RomOffset, arm7Bin);
             nextFileOffset = arm7End + await WritePadding(newData, arm7End, arm7Bin.Length);
 
             // ARM7 Overlay Table
@@ -312,15 +325,18 @@ namespace DotNetNdsToolkit
             }
 
             // Write FNT
-            await newData.WriteAsync(nextFileOffset, fntSection.ToArray());
+            header.FilenameTableOffset = nextFileOffset;
+            var fntData = fntSection.ToArray();
+            header.FilenameTableSize = fntData.Length;
+            await newData.WriteAsync(nextFileOffset, fntData);
             nextFileOffset += fntSection.Count + await WritePadding(newData, nextFileOffset + fntSection.Count, fntSection.Count);
 
             // Write dummy fat, since it's still being made
             // -- Calculate total fat size (fat already contains overlays, just need to add nitrofs files)
-            var fatSize = fat.Count + filesAlloc.Keys.Count * 8;
-            var fatIndex = nextFileOffset;
-            await newData.WriteAsync(fatIndex, new byte[fatSize]);
-            nextFileOffset += fatSize + await WritePadding(newData, fatIndex, fatSize);
+            header.FileAllocationTableSize = fat.Count + filesAlloc.Keys.Count * 8;
+            header.FileAllocationTableOffset = nextFileOffset;
+            await newData.WriteAsync(header.FileAllocationTableOffset, new byte[header.FileAllocationTableSize]);
+            nextFileOffset += header.FileAllocationTableSize + await WritePadding(newData, header.FileAllocationTableOffset, header.FileAllocationTableSize);
 
             // Write banner            
             header.IconOffset = nextFileOffset;
@@ -334,7 +350,7 @@ namespace DotNetNdsToolkit
             }
 
             // Write the actual fat
-            await newData.WriteAsync(fatIndex, fat.ToArray());
+            await newData.WriteAsync(header.FileAllocationTableOffset, fat.ToArray());
 
             // Write the updated header
             await newData.WriteAsync(0, headerData.ReadArray());
