@@ -5,21 +5,15 @@ namespace DotNetNdsToolkit.Subtypes
 {
     public class FilenameTable
     {
-        public FilenameTable()
-        {
-            FileIndex = -1;
-            Children = new List<FilenameTable>();
-        }
+        public required string Name { get; set; }
 
-        public string? Name { get; set; }
-
-        public int FileIndex { get; set; }
+        public int FileIndex { get; set; } = -1;
 
         public UInt16 DirectoryID { get; set; }
 
         public bool IsDirectory => FileIndex < 0;
 
-        public List<FilenameTable> Children { get; set; }
+        public List<FilenameTable> Children { get; set; } = [];
 
         public override string? ToString()
         {

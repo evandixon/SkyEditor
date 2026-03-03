@@ -19,11 +19,14 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
         {
             var rom1Path = args[0];
             var rom1Data = new BinaryFile(File.ReadAllBytes(rom1Path));
-            var rom1 = await NdsRom.Load(rom1Data);
-            await rom1.Save("romrepacktest.nds", PhysicalFileSystem.Instance);
+            var rom1 = await NdsRom.LoadFromFile(rom1Data);
+            await rom1.Save("romrepacktest.nds");
 
-            var rom2 = await NdsRom.Load(new BinaryFile(File.ReadAllBytes("romrepacktest.nds")));
-            await rom2.Unpack("romrepacktest", PhysicalFileSystem.Instance);
+            var rom2 = await NdsRom.LoadFromFile(new BinaryFile(File.ReadAllBytes("romrepacktest.nds")));
+            await rom2.Unpack("romrepacktest");
+
+            var rom3 = NdsRom.LoadFromDirectory("romrepacktest");
+            await rom3.Save("directoryrepack.nds");
 
             //using var temp = await NdsRom.Load(new BinaryFile(File.ReadAllBytes("testpatchapplied.nds")));
             //await temp.Unpack("testpatchapplied-extracted", PhysicalFileSystem.Instance);

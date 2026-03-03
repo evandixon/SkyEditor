@@ -11,7 +11,6 @@ using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 using Range = DotNetNdsToolkit.Subtypes.Range;
 
 namespace DotNetNdsToolkit
@@ -21,7 +20,7 @@ namespace DotNetNdsToolkit
     /// </summary>
     public class NdsRom : IFileSystem, IDisposable
     {
-        public static async Task<NdsRom> Load(IReadOnlyBinaryDataAccessor data)
+        public static async Task<NdsRom> LoadFromFile(IReadOnlyBinaryDataAccessor data)
         {
             var virtualFileSystem = PhysicalFileSystem.Instance;
             var virtualPath = Path.Combine(Path.GetTempPath(), "SkyEditor.IO.NDS", Guid.NewGuid().ToString());
@@ -33,24 +32,24 @@ namespace DotNetNdsToolkit
             return rom;
         }
 
-        //public static async Task<NdsRom> Create(string directory, IFileSystem fileSystem)
-        //{
-        //    var rom = new NdsRom(data, directory, fileSystem, false);
+        public static NdsRom LoadFromDirectory(string directory, IFileSystem fileSystem)
+        {
+            return new NdsRom(null, directory, fileSystem, false);
+        }
 
-        //    // individual sections from root files.
-
-        //    return rom;
-        //}
+        public static NdsRom LoadFromDirectory(string directory)
+        {
+            return LoadFromDirectory(directory, PhysicalFileSystem.Instance);
+        }
 
         public static async Task<bool> IsOfType(IReadOnlyBinaryDataAccessor data)
         {
             return data.Length > 0x15D && await data.ReadByteAsync(0x15C) == 0x56 && await data.ReadByteAsync(0x15D) == 0xCF;
         }
 
-        protected NdsRom(IReadOnlyBinaryDataAccessor data, string virtualPath, IFileSystem virtualFileSystem, bool disposeVirtualPath)
+        protected NdsRom(IReadOnlyBinaryDataAccessor? data, string virtualPath, IFileSystem virtualFileSystem, bool disposeVirtualPath)
         {
             RawData = data;
-            (this as IFileSystem).ResetWorkingDirectory();
             DataPath = "data";
             VirtualPath = virtualPath;
             VirtualFileSystem = virtualFileSystem;
@@ -64,7 +63,7 @@ namespace DotNetNdsToolkit
         /// <summary>
         /// The underlying data
         /// </summary>
-        private IReadOnlyBinaryDataAccessor RawData { get; set; }
+        private IReadOnlyBinaryDataAccessor? RawData { get; set; }
 
         /// <summary>
         /// The I/O provider used for the virtual file system (aka the staging area used to store changes that have not been saved)
@@ -76,11 +75,37 @@ namespace DotNetNdsToolkit
         /// </summary>
         public string DataPath { get; set; }
 
+
+        public NdsHeader? Header { get; set; }
+
+        private List<OverlayTableEntry> Arm9OverlayTable { get; set; } = [];
+
+        private List<OverlayTableEntry> Arm7OverlayTable { get; set; } = [];
+
+        private List<FileAllocationEntry> FAT { get; set; } = [];
+
+        private FilenameTable? FNT { get; set; }
+
+        /// <summary>
+        /// Path in the current I/O provider where temporary files are stored
+        /// </summary>
+        private string VirtualPath { get; set; }
+
+        /// <summary>
+        /// Whether or not to delete <see cref="VirtualPath"/> on delete
+        /// </summary>
+        private bool DisposeVirtualPath { get; set; }
+
         /// <summary>
         /// Reads
         /// </summary>
         private async Task LoadRomHeader()
         {
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to load its header");
+            }
+
             Header = new NdsHeader(RawData.Slice(0, 512));
 
             var loadingTasks = new List<Task>();
@@ -268,7 +293,7 @@ namespace DotNetNdsToolkit
                 header.Arm9Size = arm9Bin.Length;
             }
             var arm9End = header.Arm9RomOffset + arm9Bin.Length;
-            await newData.WriteAsync(header.FileArm9OverlayOffset, arm9Bin);
+            await newData.WriteAsync(header.Arm9RomOffset, arm9Bin);
             nextFileOffset = arm9End + await WritePadding(newData, arm9End, arm9Bin.Length);
 
             // ARM9 Overlay Table
@@ -360,11 +385,21 @@ namespace DotNetNdsToolkit
             FileSaved?.Invoke(this, new EventArgs());
         }
 
+        public async Task Save(string filename)
+        {
+            await Save(filename, PhysicalFileSystem.Instance).ConfigureAwait(false);
+        }
+
         /// <summary>
         /// Analyzes the layout of the sections of the ROM
         /// </summary>
         public LayoutAnalysisReport AnalyzeLayout(bool showPadding = false)
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("ROM must be loaded from file to analyze layout");
+            }
+
             var report = new LayoutAnalysisReport();
 
             // Header
@@ -412,32 +447,18 @@ namespace DotNetNdsToolkit
             return report;
         }
 
-        #region Properties
-        public NdsHeader Header { get; set; }
-
-        private List<OverlayTableEntry> Arm9OverlayTable { get; set; }
-
-        private List<OverlayTableEntry> Arm7OverlayTable { get; set; }
-
-        private List<FileAllocationEntry> FAT { get; set; }
-
-        private FilenameTable FNT { get; set; }
-
-        /// <summary>
-        /// Path in the current I/O provider where temporary files are stored
-        /// </summary>
-        private string VirtualPath { get; set; }
-
-        /// <summary>
-        /// Whether or not to delete <see cref="VirtualPath"/> on delete
-        /// </summary>
-        private bool DisposeVirtualPath { get; set; }
-
-        #endregion
-
         #region Functions
         private async Task<List<OverlayTableEntry>> ParseArm9OverlayTable()
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("Header must be loaded to parse Arm 9 Overlay Table");
+            }
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to parse Arm 9 Overlay Table");
+            }
+
             var output = new List<OverlayTableEntry>();
             for (int i = Header.FileArm9OverlayOffset; i < Header.FileArm9OverlayOffset + Header.FileArm9OverlaySize; i += 32)
             {
@@ -448,6 +469,15 @@ namespace DotNetNdsToolkit
 
         private async Task<List<OverlayTableEntry>> ParseArm7OverlayTable()
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("Header must be loaded to parse Arm 7 Overlay Table");
+            }
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to parse Arm 7 Overlay Table");
+            }
+
             var output = new List<OverlayTableEntry>();
             for (int i = Header.FileArm7OverlayOffset; i < Header.FileArm7OverlayOffset + Header.FileArm7OverlaySize; i += 32)
             {
@@ -458,6 +488,15 @@ namespace DotNetNdsToolkit
 
         private async Task<List<FileAllocationEntry>> ParseFAT()
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("Header must be loaded to parse FAT Table");
+            }
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to parse FAT Table");
+            }
+
             var output = new List<FileAllocationEntry>();
             for (int i = Header.FileAllocationTableOffset; i < Header.FileAllocationTableOffset + Header.FileAllocationTableSize; i += 8)
             {
@@ -468,6 +507,15 @@ namespace DotNetNdsToolkit
 
         private async Task<FilenameTable> ParseFNT()
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("Header must be loaded to parse FNT Table");
+            }
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to parse FNT Table");
+            }
+
             // Read the raw structures
             var root = new DirectoryMainTable(await RawData.ReadArrayAsync(Header.FilenameTableOffset, 8));
             var rootDirectories = new List<DirectoryMainTable>();
@@ -480,14 +528,25 @@ namespace DotNetNdsToolkit
             }
 
             // Build the filename table
-            var output = new FilenameTable();
-            output.Name = DataPath;
+            var output = new FilenameTable
+            {
+                Name = DataPath
+            };
             await BuildFNTFromROM(output, root, rootDirectories);
             return output;
         }
 
         private async Task<List<FNTSubTable>> ReadFNTSubTable(uint rootSubTableOffset, ushort parentFileID)
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("Header must be loaded to parse FNT Sub Table");
+            }
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to parse FNT Sub Table");
+            }
+
             var subTables = new List<FNTSubTable>();
             var offset = rootSubTableOffset + Header.FilenameTableOffset;
             var length = await RawData.ReadByteAsync(offset);
@@ -547,8 +606,10 @@ namespace DotNetNdsToolkit
         {
             var provider = this as IFileSystem;
 
-            var table = new FilenameTable();
-            table.Name = Path.GetFileName(path);
+            var table = new FilenameTable
+            {
+                Name = Path.GetFileName(path)
+            };
 
             if (provider.FileExists(path))
             {
@@ -565,9 +626,11 @@ namespace DotNetNdsToolkit
                 }
                 foreach (var item in provider.GetFiles(path, "*", true))
                 {
-                    var child = new FilenameTable();
-                    child.Name = Path.GetFileName(item);
-                    child.FileIndex = filenames[item];
+                    var child = new FilenameTable
+                    {
+                        Name = Path.GetFileName(item),
+                        FileIndex = filenames[item]
+                    };
                     
                     table.Children.Add(child);
                     fileCount += 1;
@@ -670,6 +733,15 @@ namespace DotNetNdsToolkit
         /// </summary>
         private bool CheckNeedsArm9Footer()
         {
+            if (Header == null)
+            {
+                throw new InvalidOperationException("Header must be loaded to analyze ARM 9 footer requirement");
+            }
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to analyze ARM 9 footer requirement");
+            }
+
             return RawData.ReadUInt32(Header.Arm9RomOffset + Header.Arm9Size) == 0xDEC00621;
         }
 
@@ -701,13 +773,18 @@ namespace DotNetNdsToolkit
                 var currentTask = Task.Run(() =>
                 {
                     var dest = Path.Combine(targetDir, currentItem.TrimStart('/'));
-                    if (!Directory.Exists(Path.GetDirectoryName(dest)))
+                    var destDirectoryName = Path.GetDirectoryName(dest);
+                    if (string.IsNullOrEmpty(destDirectoryName))
+                    {
+                        throw new InvalidOperationException($"Could not get directory name of file '{dest}'");
+                    }
+                    if (!Directory.Exists(destDirectoryName))
                     {
                         lock (_unpackDirectoryCreateLock)
                         {
-                            if (!Directory.Exists(Path.GetDirectoryName(dest)))
+                            if (!Directory.Exists(destDirectoryName))
                             {
-                                Directory.CreateDirectory(Path.GetDirectoryName(dest));
+                                Directory.CreateDirectory(destDirectoryName);
                             }
                         }
                     }
@@ -721,6 +798,15 @@ namespace DotNetNdsToolkit
             await Task.WhenAll(extractionTasks);
         }
         private object _unpackDirectoryCreateLock = new object();
+
+        /// <summary>
+        /// Extracts the files contained within the ROM.
+        /// </summary>
+        /// <param name="targetDir">Directory to store the extracted files</param>
+        public async Task Unpack(string targetDir)
+        {
+            await Unpack(targetDir, PhysicalFileSystem.Instance).ConfigureAwait(false);
+        }
         #endregion
 
         #region IReportProgress Implementation
@@ -891,8 +977,8 @@ namespace DotNetNdsToolkit
                 _workingDirectoryParts = GetPathParts(value);
             }
         }
-        
-        private string[] _workingDirectoryParts;
+
+        private string[] _workingDirectoryParts = [];
 
         protected string[] GetPathParts(string path)
         {
@@ -951,8 +1037,13 @@ namespace DotNetNdsToolkit
             return Path.Combine(VirtualPath, path.TrimStart('/'));
         }
 
-        private FileAllocationEntry? GetFATEntry(string path, bool throwIfNotFound = true)
+        private FileAllocationEntry? GetFATEntry(string path)
         {
+            if (Header == null)
+            {
+                return null;
+            }
+
             var parts = GetPathParts(path);
             var partLower = parts[0].ToLower();
             switch (partLower)
@@ -962,7 +1053,7 @@ namespace DotNetNdsToolkit
                     if (int.TryParse(parts[1].ToLower().Substring(8, 4), out index))
                     {
                         OverlayTableEntry entry = Arm9OverlayTable.FirstOrDefault(x => x.FileID == index);
-                        if (entry != default(OverlayTableEntry))
+                        if (entry != default)
                         {
                             return FAT[entry.FileID];                            
                         }
@@ -977,7 +1068,7 @@ namespace DotNetNdsToolkit
                     if (int.TryParse(parts[1].ToLower().Substring(8, 4), out index7))
                     {
                         OverlayTableEntry entry = Arm7OverlayTable.FirstOrDefault(x => x.FileID == index7);
-                        if (entry != default(OverlayTableEntry))
+                        if (entry != default)
                         {
                             return FAT[entry.FileID];
                         }
@@ -1012,7 +1103,7 @@ namespace DotNetNdsToolkit
                         var currentEntry = FNT;
                         for (int i = 1; i < parts.Length; i += 1)
                         {
-                            currentEntry = currentEntry?.Children.Where(x => x.Name.ToLower() == parts[i].ToLower()).FirstOrDefault();
+                            currentEntry = currentEntry?.Children.FirstOrDefault(x => x.Name.Equals(parts[i], StringComparison.CurrentCultureIgnoreCase));
                         }
                         if (currentEntry != null && !currentEntry.IsDirectory)
                         {
@@ -1022,31 +1113,33 @@ namespace DotNetNdsToolkit
                     break;
             }
 
-            // Default
-            if (throwIfNotFound)
+            return null;
+        }
+
+        private FileAllocationEntry GetRequiredFATEntry(string path)
+        {
+            var entry = GetFATEntry(path);
+            if (!entry.HasValue)
             {
                 throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, path), path);
             }
-            else
-            {
-                return null;
-            }
+            return entry.Value;
         }
 
         long IReadOnlyFileSystem.GetFileLength(string filename)
         {
-            var entry = GetFATEntry(filename);
-            if (entry == null)
+            if (VirtualFileSystem != null && VirtualFileSystem.FileExists(GetVirtualPath(filename)))
             {
-                throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, filename), filename);
+                return VirtualFileSystem.GetFileLength(filename);
             }
-            return entry.Value.Length;
+
+            return GetRequiredFATEntry(filename).Length;
         }
 
         bool IReadOnlyFileSystem.FileExists(string filename)
         {
             return (VirtualFileSystem != null && VirtualFileSystem.FileExists(GetVirtualPath(filename)))
-                || GetFATEntry(filename, false).HasValue;
+                || GetFATEntry(filename).HasValue;
         }
 
         private bool DirectoryExists(string[] parts)
@@ -1060,7 +1153,7 @@ namespace DotNetNdsToolkit
                     case "overlay7":
                         return true;
                     default:
-                        return parts[0].ToLower() == DataPath;
+                        return parts[0].Equals(DataPath, StringComparison.CurrentCultureIgnoreCase);
                 }
             }
             else if (parts.Length == 0)
@@ -1075,7 +1168,7 @@ namespace DotNetNdsToolkit
                     for (int i = 1; i < parts.Length; i += 1)
                     {
                         var currentPartLower = parts[i].ToLower();
-                        currentEntry = currentEntry?.Children.Where(x => x.Name.ToLower() == currentPartLower).FirstOrDefault();
+                        currentEntry = currentEntry?.Children.FirstOrDefault(x => x.Name.ToLower() == currentPartLower);
                     }
                     return (currentEntry?.IsDirectory).HasValue;
                 }
@@ -1338,8 +1431,12 @@ namespace DotNetNdsToolkit
                 }
                 else
                 {
-                    var entry = GetFATEntry(filename);
-                    return RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
+                    var entry = GetRequiredFATEntry(filename);
+                    if (RawData == null)
+                    {
+                        throw new InvalidOperationException("ROM must be loaded from file to read a FAT entry");
+                    }
+                    return RawData.ReadArray(entry.Offset, entry.Length);
                 }
             }
         }
@@ -1382,7 +1479,7 @@ namespace DotNetNdsToolkit
         string IFileSystem.GetTempFilename()
         {
             var path = "/temp/files/" + Guid.NewGuid().ToString();
-            (this as IFileSystem).WriteAllBytes(path, new byte[] { });
+            (this as IFileSystem).WriteAllBytes(path, []);
             return path;
         }
 
@@ -1401,15 +1498,24 @@ namespace DotNetNdsToolkit
             }
 
             var virtualPath = GetVirtualPath(filename);
-            if (!VirtualFileSystem.DirectoryExists(Path.GetDirectoryName(virtualPath)))
+            var virtualDirectory = Path.GetDirectoryName(virtualPath);
+            if (string.IsNullOrEmpty(virtualDirectory))
             {
-                VirtualFileSystem.CreateDirectory(Path.GetDirectoryName(virtualPath));
+                throw new InvalidOperationException($"Could not get directory for virtual path '{virtualPath}'");
+            }
+            if (!VirtualFileSystem.DirectoryExists(virtualDirectory))
+            {
+                VirtualFileSystem.CreateDirectory(virtualDirectory);
             }
 
             var file = VirtualFileSystem.OpenFile(virtualPath);
-            var entry = GetFATEntry(filename, throwIfNotFound: false);
+            var entry = GetFATEntry(filename);
             if (entry != null)
             {
+                if (RawData == null)
+                {
+                    throw new InvalidOperationException("ROM must be loaded from file to read a FAT entry");
+                }
                 var data = RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
                 file.Write(data);
                 file.Position = 0;
@@ -1440,15 +1546,24 @@ namespace DotNetNdsToolkit
             }
 
             var virtualPath = GetVirtualPath(filename);
-            if (!VirtualFileSystem.DirectoryExists(Path.GetDirectoryName(virtualPath)))
+            var virtualDirectory = Path.GetDirectoryName(virtualPath);
+            if (string.IsNullOrEmpty(virtualDirectory))
             {
-                VirtualFileSystem.CreateDirectory(Path.GetDirectoryName(virtualPath));
+                throw new InvalidOperationException($"Could not get directory for virtual path '{virtualPath}'");
+            }
+            if (!VirtualFileSystem.DirectoryExists(virtualDirectory))
+            {
+                VirtualFileSystem.CreateDirectory(virtualDirectory);
             }
 
             var file = VirtualFileSystem.OpenFile(virtualPath);
-            var entry = GetFATEntry(filename, throwIfNotFound: false);
+            var entry = GetFATEntry(filename);
             if (entry != null)
             {
+                if (RawData == null)
+                {
+                    throw new InvalidOperationException("ROM must be loaded from file to read a FAT entry");
+                }
                 var data = RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
                 file.Write(data);
                 file.Position = 0;
@@ -1459,7 +1574,7 @@ namespace DotNetNdsToolkit
 
         #endregion
 
-        public void Dispose()
+        public virtual void Dispose()
         {
             if (VirtualFileSystem != null && DisposeVirtualPath && VirtualFileSystem.DirectoryExists(VirtualPath))
             {
