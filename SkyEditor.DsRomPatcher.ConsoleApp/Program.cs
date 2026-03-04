@@ -17,39 +17,35 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
 
         static async Task Main(string[] args)
         {
+            //var rom1Path = args[0];
+            //var rom1Data = new BinaryFile(File.ReadAllBytes(rom1Path));
+            //var rom1 = await NdsRom.LoadFromFile(rom1Data);
+            //await rom1.Save("romrepacktest.nds");
+
+            //var rom2 = await NdsRom.LoadFromFile(new BinaryFile(File.ReadAllBytes("romrepacktest.nds")));
+            //await rom2.Unpack("romrepacktest");
+
+            //var rom3 = NdsRom.LoadFromDirectory("romrepacktest");
+            //await rom3.Save("directoryrepack.nds");
+
             var rom1Path = args[0];
+            var rom2Path = args[1];
+            var outputPath = args[2];
+
             var rom1Data = new BinaryFile(File.ReadAllBytes(rom1Path));
             var rom1 = await NdsRom.LoadFromFile(rom1Data);
-            await rom1.Save("romrepacktest.nds");
 
-            var rom2 = await NdsRom.LoadFromFile(new BinaryFile(File.ReadAllBytes("romrepacktest.nds")));
-            await rom2.Unpack("romrepacktest");
+            var rom2Data = new BinaryFile(File.ReadAllBytes(rom2Path));
+            var rom2 = await NdsRom.LoadFromFile(rom2Data);
 
-            var rom3 = NdsRom.LoadFromDirectory("romrepacktest");
-            await rom3.Save("directoryrepack.nds");
+            await BuildMod("/", rom1.FileSystem, "/", rom2.FileSystem, outputPath, PhysicalFileSystem.Instance);
 
-            //using var temp = await NdsRom.Load(new BinaryFile(File.ReadAllBytes("testpatchapplied.nds")));
-            //await temp.Unpack("testpatchapplied-extracted", PhysicalFileSystem.Instance);
-            //return;
-
-            //var rom1Path = args[0];
-            //var rom2Path = args[1];
-            //var outputPath = args[2];
-
-            //var rom1Data = new BinaryFile(File.ReadAllBytes(rom1Path));
-            //var rom1 = await NdsRom.Load(rom1Data);
-
-            //var rom2Data = new BinaryFile(File.ReadAllBytes(rom2Path));
-            //var rom2 = await NdsRom.Load(rom2Data);
-
-            //await BuildMod("/", rom1, "/", rom2, outputPath, PhysicalFileSystem.Instance);
-
-            //using var modZipStream = File.OpenRead(outputPath);
-            //using var modZip = new ZipArchive(modZipStream);
-            //var modZipFs = new ZipFileSystem(modZip);
-            //var modFile = await ModFile.Load("/", modZipFs);
-            //await modFile.ApplyPatch("temp", "/", rom1, []);
-            //await rom1.Save("testpatchapplied.nds", PhysicalFileSystem.Instance);
+            using var modZipStream = File.OpenRead(outputPath);
+            using var modZip = new ZipArchive(modZipStream);
+            var modZipFs = new ZipFileSystem(modZip);
+            var modFile = await ModFile.Load("/", modZipFs);
+            await modFile.ApplyPatch("temp", "/", rom1.FileSystem, []);
+            await rom1.Save("testpatchapplied.nds", PhysicalFileSystem.Instance);
         }
 
         private static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem)

@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
-using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Range = DotNetNdsToolkit.Subtypes.Range;
@@ -16,10 +15,16 @@ using Range = DotNetNdsToolkit.Subtypes.Range;
 namespace DotNetNdsToolkit
 {
     /// <summary>
-    /// A ROM for the Nintendo DS
+    /// A ROM for the Nintendo DS.
+    /// Use <see cref="LoadFromFile(IReadOnlyBinaryDataAccessor)"/> or <see cref="LoadFromDirectory(string, IFileSystem)"/> to create an instance.
+    /// Use <see cref="NdsRom.FileSystem"/> to interact with the files inside, <see cref="NdsRom.Unpack(string)"/> to extract files, or <see cref="NdsRom.Save(string)"/> to build a new ROM from any changes that have been made.
     /// </summary>
-    public class NdsRom : IFileSystem, IDisposable
+    public class NdsRom : IDisposable
     {
+        /// <summary>
+        /// Loads a ROM from a file
+        /// </summary>
+        /// <param name="data">The raw data of the ROM. Create a <see cref="BinaryFile"/> containing your data if you're unsure what to provide.</param>
         public static async Task<NdsRom> LoadFromFile(IReadOnlyBinaryDataAccessor data)
         {
             var virtualFileSystem = PhysicalFileSystem.Instance;
@@ -32,16 +37,28 @@ namespace DotNetNdsToolkit
             return rom;
         }
 
+        /// <summary>
+        /// Loads a ROM from an already-extracted ROM.
+        /// </summary>
+        /// <param name="directory">Directory containing the extracted files</param>
+        /// <param name="fileSystem">File system containing <paramref name="directory"/>. If you want your OS's file system, use <see cref="LoadFromDirectory(string)"/> instead.</param>
         public static NdsRom LoadFromDirectory(string directory, IFileSystem fileSystem)
         {
             return new NdsRom(null, directory, fileSystem, false);
         }
 
+        /// <summary>
+        /// Loads a ROM from an already-extracted ROM.
+        /// </summary>
+        /// <param name="directory">Directory containing the extracted files</param>
         public static NdsRom LoadFromDirectory(string directory)
         {
             return LoadFromDirectory(directory, PhysicalFileSystem.Instance);
         }
 
+        /// <summary>
+        /// Performs basic analysis to determine whether the provided data is likely a Nintendo DS ROM.
+        /// </summary>
         public static async Task<bool> IsOfType(IReadOnlyBinaryDataAccessor data)
         {
             return data.Length > 0x15D && await data.ReadByteAsync(0x15C) == 0x56 && await data.ReadByteAsync(0x15D) == 0xCF;
@@ -50,10 +67,7 @@ namespace DotNetNdsToolkit
         protected NdsRom(IReadOnlyBinaryDataAccessor? data, string virtualPath, IFileSystem virtualFileSystem, bool disposeVirtualPath)
         {
             RawData = data;
-            DataPath = "data";
-            VirtualPath = virtualPath;
-            VirtualFileSystem = virtualFileSystem;
-            DisposeVirtualPath = disposeVirtualPath;
+            FileSystem = new NdsFileSystem(this, virtualPath, virtualFileSystem, disposeVirtualPath);
         }
 
         public event EventHandler<ProgressReportedEventArgs>? ProgressChanged;
@@ -63,135 +77,119 @@ namespace DotNetNdsToolkit
         /// <summary>
         /// The underlying data
         /// </summary>
-        private IReadOnlyBinaryDataAccessor? RawData { get; set; }
+        public IReadOnlyBinaryDataAccessor? RawData { get; protected set; }
 
         /// <summary>
-        /// The I/O provider used for the virtual file system (aka the staging area used to store changes that have not been saved)
+        /// The raw ROM header
         /// </summary>
-        private IFileSystem? VirtualFileSystem { get; set; }
+        public NdsHeader? Header { get; protected set; }
 
         /// <summary>
-        /// The path of the nitrofs file system is stored. Defaults to "data".
+        /// The raw ARM 9 overlay table.
+        /// If you're looking for ARM 9 overlay data, use <see cref="FileSystem"/> and browse files in "/overlay".
         /// </summary>
-        public string DataPath { get; set; }
-
-
-        public NdsHeader? Header { get; set; }
-
-        private List<OverlayTableEntry> Arm9OverlayTable { get; set; } = [];
-
-        private List<OverlayTableEntry> Arm7OverlayTable { get; set; } = [];
-
-        private List<FileAllocationEntry> FAT { get; set; } = [];
-
-        private FilenameTable? FNT { get; set; }
+        public IReadOnlyList<OverlayTableEntry> Arm9OverlayTable { get; protected set; } = [];
 
         /// <summary>
-        /// Path in the current I/O provider where temporary files are stored
+        /// The raw ARM 7 overlay table.
+        /// If you're looking for ARM 9 overlay data, use <see cref="FileSystem"/> and browse files in "/overlay7".
         /// </summary>
-        private string VirtualPath { get; set; }
+        public IReadOnlyList<OverlayTableEntry> Arm7OverlayTable { get; protected set; } = [];
 
         /// <summary>
-        /// Whether or not to delete <see cref="VirtualPath"/> on delete
+        /// The raw file allocation table.
+        /// If you're looking for the files themselves, use <see cref="FileSystem"/> and browse files in "/data".
         /// </summary>
-        private bool DisposeVirtualPath { get; set; }
+        public IReadOnlyList<FileAllocationEntry> FAT { get; protected set; } = [];
 
         /// <summary>
-        /// Reads
+        /// The raw filename table.
+        /// If you're looking for the files themselves, use <see cref="FileSystem"/> and browse files in "/data".
         /// </summary>
-        private async Task LoadRomHeader()
+        public FilenameTable? FNT { get; protected set; }
+
+        /// <summary>
+        /// A developer-friendly way of interacting with the ROM file system.
+        /// Changes made here will be reflected when the ROM is saved with <see cref="Save(string)"/>.
+        /// </summary>
+        public NdsFileSystem FileSystem { get; protected set; }
+
+        /// <summary>
+        /// Extracts the files contained within the ROM.
+        /// </summary>
+        /// <param name="targetDir">Directory in the given I/O provider (<paramref name="provider"/>) to store the extracted files</param>
+        /// <param name="provider">The file system to contain the extracted files. Use <see cref="Unpack(string)"/> if you want your OS's file system.</param>
+        public async Task Unpack(string targetDir, IFileSystem provider, ProgressReportToken? progressReportToken = null)
         {
-            if (RawData == null)
+            // Get the files
+            var files = FileSystem.GetFiles("/", "*", false);
+
+            // Set progress
+            var totalFileCount = files.Length;
+            var extractedFileCount = 0;
+            if (progressReportToken != null)
             {
-                throw new InvalidOperationException("ROM must have been loaded from file to load its header");
+                progressReportToken.IsIndeterminate = false;
+                progressReportToken.IsCompleted = false;
             }
 
-            Header = new NdsHeader(RawData.Slice(0, 512));
-
-            var loadingTasks = new List<Task>();
-
-            // Load Arm9 Overlays
-            var arm9overlayTask = Task.Run(async () => Arm9OverlayTable = await ParseArm9OverlayTable());
-            loadingTasks.Add(arm9overlayTask);
-
-            // Load Arm7 Overlays
-            var arm7overlayTask = Task.Run(async () => Arm7OverlayTable = await ParseArm7OverlayTable());
-            loadingTasks.Add(arm7overlayTask);
-
-            // Load FAT
-            var fatTask = Task.Run(async () => FAT = await ParseFAT());
-            loadingTasks.Add(fatTask);
-
-            // Load FNT
-            var fntTask = Task.Run(async () => FNT = await ParseFNT());
-            loadingTasks.Add(fntTask);
-
-            // Wait for all loading
-            await Task.WhenAll(loadingTasks).ConfigureAwait(false);
-        }
-
-        /// <summary>
-        /// Calculates the padding size of a file
-        /// </summary>
-        /// <param name="fileLength">Length of the file</param>
-        /// <param name="blockSize">Length of the block</param>
-        /// <returns>Size of the padding</returns>
-        private int CalculatePaddingSize(int fileLength, int blockSize = 0x200)
-        {
-            int paddingLength = blockSize - (fileLength % blockSize);
-            if (paddingLength == blockSize)
+            // Ensure directory exists
+            if (!provider.DirectoryExists(targetDir))
             {
-                paddingLength = 0;
+                provider.CreateDirectory(targetDir);
             }
-            return paddingLength;
-        }
 
-        /// <summary>
-        /// Writes padding for the file
-        /// </summary>
-        /// <param name="index">The offset at which to write padding</param>
-        /// <param name="fileLength">Length of the file to pad</param>
-        /// <param name="blockSize">The current block size. Defaults to 0x200</param>
-        /// <returns>The length in bytes of the padding written</returns>
-        private async Task<int> WritePadding(IWriteOnlyBinaryDataAccessor data, long index, int fileLength, int blockSize = 0x200)
-        {
-            var paddingLength = CalculatePaddingSize(fileLength, blockSize);
-            var padding = new byte[paddingLength];
-            Array.Fill<byte>(padding, 0xFF);
-            await data.WriteAsync(index, padding);
-            return paddingLength;
-        }
-
-        /// <summary>
-        /// Writes files to the ROM and updates the given raw FAT
-        /// </summary>
-        /// <param name="filesAlloc">Data to be written</param>
-        /// <param name="nextFileOffset">Offset to write the data to</param>
-        /// <param name="fat">The raw file allocation table. This will be updated as files are written</param>
-        /// <returns>The updated next file offset</returns>
-        private async Task<int> WriteFATFiles(IWriteOnlyBinaryDataAccessor data, ConcurrentDictionary<int, byte[]> filesAlloc, int fileIdStart, int nextFileOffset, List<byte> fat)
-        {
-            for (int i = fileIdStart; i <= filesAlloc.Keys.Max(); i += 1)
+            // Extract the files
+            var extractionTasks = new List<Task>();
+            foreach (var item in files)
             {
-                if (filesAlloc.ContainsKey(i))
+                var currentItem = item;
+                var currentTask = Task.Run(() =>
                 {
-                    var fileData = filesAlloc[i];
+                    var dest = Path.Combine(targetDir, currentItem.TrimStart('/'));
+                    var destDirectoryName = Path.GetDirectoryName(dest);
+                    if (string.IsNullOrEmpty(destDirectoryName))
+                    {
+                        throw new InvalidOperationException($"Could not get directory name of file '{dest}'");
+                    }
+                    if (!Directory.Exists(destDirectoryName))
+                    {
+                        lock (_unpackDirectoryCreateLock)
+                        {
+                            if (!Directory.Exists(destDirectoryName))
+                            {
+                                Directory.CreateDirectory(destDirectoryName);
+                            }
+                        }
+                    }
+                    provider.WriteAllBytes(dest, FileSystem.ReadAllBytes(currentItem));
+                    Interlocked.Increment(ref extractedFileCount);
+                    if (progressReportToken != null)
+                    {
+                        progressReportToken.Progress = extractedFileCount / totalFileCount;
+                    }
+                });
 
-                    await data.WriteAsync(nextFileOffset, fileData); // Write data
-                    var paddingLength = await WritePadding(data, nextFileOffset + fileData.Length, fileData.Length);
-
-                    fat.AddRange(BitConverter.GetBytes(nextFileOffset)); // File start index
-                    fat.AddRange(BitConverter.GetBytes(nextFileOffset + fileData.Length)); // File end index
-                    nextFileOffset += fileData.Length + paddingLength;
-                }
-                else
-                {
-                    fat.AddRange(Enumerable.Repeat<byte>(0, 8));
-                }
+                extractionTasks.Add(currentTask);
             }
-            return nextFileOffset;
+            await Task.WhenAll(extractionTasks);
+        }
+        private readonly object _unpackDirectoryCreateLock = new();
+
+        /// <summary>
+        /// Extracts the files contained within the ROM.
+        /// </summary>
+        /// <param name="targetDir">Directory to store the extracted files</param>
+        public async Task Unpack(string targetDir)
+        {
+            await Unpack(targetDir, PhysicalFileSystem.Instance).ConfigureAwait(false);
         }
 
+        /// <summary>
+        /// Builds a new ROM based on current ROM data and any changes made with <see cref="FileSystem"/>.
+        /// </summary>
+        /// <param name="filename">Filename of the new ROM</param>
+        /// <param name="provider">The file system to contain the new ROM. Use <see cref="Save(string)"/> if you want your OS's file system.</param>
         public async Task Save(string filename, IFileSystem provider)
         {
             var overlay9Alloc = new ConcurrentDictionary<int, byte[]>();
@@ -205,35 +203,35 @@ namespace DotNetNdsToolkit
             int nextFileOffset = 0;
 
             // Identify files
-            var headerData = new BinaryFile((this as IFileSystem).ReadAllBytes("/header.bin"));
+            var headerData = new BinaryFile(FileSystem.ReadAllBytes("/header.bin"));
             var header = new NdsHeader(headerData);
-            var arm9Bin = (this as IFileSystem).ReadAllBytes("/arm9.bin");
-            var arm7Bin = (this as IFileSystem).ReadAllBytes("/arm7.bin");
-            var banner = (this as IFileSystem).ReadAllBytes("/banner.bin");
+            var arm9Bin = FileSystem.ReadAllBytes("/arm9.bin");
+            var arm7Bin = FileSystem.ReadAllBytes("/arm7.bin");
+            var banner = FileSystem.ReadAllBytes("/banner.bin");
             // - Identify ARM9 overlays
-            var overlay9Raw = (this as IFileSystem).ReadAllBytes("/y9.bin");
+            var overlay9Raw = FileSystem.ReadAllBytes("/y9.bin");
             var arm9For = new AsyncFor();
             await arm9For.RunFor(i =>
             {
                 var entry = new OverlayTableEntry(overlay9Raw, i);
                 var overlayPath = $"/overlay/overlay_{entry.FileID.ToString().PadLeft(4, '0')}.bin";
-                if ((this as IFileSystem).FileExists(overlayPath))
+                if (FileSystem.FileExists(overlayPath))
                 {
-                    overlay9Alloc[entry.FileID] = (this as IFileSystem).ReadAllBytes(overlayPath);
+                    overlay9Alloc[entry.FileID] = FileSystem.ReadAllBytes(overlayPath);
                 }
                 overlay9[entry.OverlayID] = entry;
             }, 0, overlay9Raw.Length - 1, 32);
 
             // - Identify ARM7 overlays
-            var overlay7Raw = (this as IFileSystem).ReadAllBytes("/y7.bin");
+            var overlay7Raw = FileSystem.ReadAllBytes("/y7.bin");
             var arm7For = new AsyncFor();
             await arm7For.RunFor(i =>
             {
                 var entry = new OverlayTableEntry(overlay7Raw, i);
                 var overlayPath = $"/overlay7/overlay_{entry.FileID.ToString().PadLeft(4, '0')}.bin";
-                if ((this as IFileSystem).FileExists(overlayPath))
+                if (FileSystem.FileExists(overlayPath))
                 {
-                    var data = (this as IFileSystem).ReadAllBytes(overlayPath);
+                    var data = FileSystem.ReadAllBytes(overlayPath);
                     overlay7Alloc[entry.FileID] = data;
                 }
                 overlay7[entry.OverlayID] = entry;
@@ -242,11 +240,11 @@ namespace DotNetNdsToolkit
             // - Nitrofs
             var overlay9Max = overlay9.Keys.Count > 0 ? overlay9.Keys.Max() : 0;
             var overlay7Max = overlay7.Keys.Count > 0 ? overlay7.Keys.Max() : 0;
-            var files = (this as IFileSystem).GetFiles("/data", "*", false);
+            var files = FileSystem.GetFiles("/data", "*", false);
             var filesFor = new AsyncFor();
             await filesFor.RunFor(i =>
             {
-                var data = (this as IFileSystem).ReadAllBytes(files[i]);
+                var data = FileSystem.ReadAllBytes(files[i]);
                 var fileID = i + overlay9Max + overlay7Max + 1; // File ID is 1 greater than highest index in overlay9 and overlay7
                 filesAlloc[fileID] = data;
                 fileNames[files[i]] = fileID;
@@ -385,6 +383,10 @@ namespace DotNetNdsToolkit
             FileSaved?.Invoke(this, new EventArgs());
         }
 
+        /// <summary>
+        /// Builds a new ROM based on current ROM data and any changes made with <see cref="FileSystem"/>.
+        /// </summary>
+        /// <param name="filename">Filename of the new ROM</param>
         public async Task Save(string filename)
         {
             await Save(filename, PhysicalFileSystem.Instance).ConfigureAwait(false);
@@ -447,7 +449,40 @@ namespace DotNetNdsToolkit
             return report;
         }
 
-        #region Functions
+        /// <summary>
+        /// Reads
+        /// </summary>
+        private async Task LoadRomHeader()
+        {
+            if (RawData == null)
+            {
+                throw new InvalidOperationException("ROM must have been loaded from file to load its header");
+            }
+
+            Header = new NdsHeader(RawData.Slice(0, 512));
+
+            var loadingTasks = new List<Task>();
+
+            // Load Arm9 Overlays
+            var arm9overlayTask = Task.Run(async () => Arm9OverlayTable = await ParseArm9OverlayTable());
+            loadingTasks.Add(arm9overlayTask);
+
+            // Load Arm7 Overlays
+            var arm7overlayTask = Task.Run(async () => Arm7OverlayTable = await ParseArm7OverlayTable());
+            loadingTasks.Add(arm7overlayTask);
+
+            // Load FAT
+            var fatTask = Task.Run(async () => FAT = await ParseFAT());
+            loadingTasks.Add(fatTask);
+
+            // Load FNT
+            var fntTask = Task.Run(async () => FNT = await ParseFNT());
+            loadingTasks.Add(fntTask);
+
+            // Wait for all loading
+            await Task.WhenAll(loadingTasks).ConfigureAwait(false);
+        }
+
         private async Task<List<OverlayTableEntry>> ParseArm9OverlayTable()
         {
             if (Header == null)
@@ -530,7 +565,7 @@ namespace DotNetNdsToolkit
             // Build the filename table
             var output = new FilenameTable
             {
-                Name = DataPath
+                Name = "data"
             };
             await BuildFNTFromROM(output, root, rootDirectories);
             return output;
@@ -604,14 +639,12 @@ namespace DotNetNdsToolkit
         /// <param name="filenames">Dicitonary matching paths to file indexes. </param>
         private FilenameTable BuildCurrentFNTChild(string path, IDictionary<string, int> filenames, ref UInt16 directoryCount, ref int fileCount)
         {
-            var provider = this as IFileSystem;
-
             var table = new FilenameTable
             {
                 Name = Path.GetFileName(path)
             };
 
-            if (provider.FileExists(path))
+            if (FileSystem.FileExists(path))
             {
                 table.FileIndex = filenames[path];
                 fileCount += 1;
@@ -620,11 +653,11 @@ namespace DotNetNdsToolkit
             {
                 table.DirectoryID = (UInt16)(directoryCount | 0xF000);
                 directoryCount += 1;
-                foreach (var item in provider.GetDirectories(path, true))
+                foreach (var item in FileSystem.GetDirectories(path, true))
                 {
                     table.Children.Add(BuildCurrentFNTChild(item, filenames, ref directoryCount, ref fileCount));
                 }
-                foreach (var item in provider.GetFiles(path, "*", true))
+                foreach (var item in FileSystem.GetFiles(path, "*", true))
                 {
                     var child = new FilenameTable
                     {
@@ -731,7 +764,7 @@ namespace DotNetNdsToolkit
         /// <summary>
         /// Determines whether or not an additional 0xC of the ARM9 binary is needed
         /// </summary>
-        private bool CheckNeedsArm9Footer()
+        public bool CheckNeedsArm9Footer()
         {
             if (Header == null)
             {
@@ -745,841 +778,72 @@ namespace DotNetNdsToolkit
             return RawData.ReadUInt32(Header.Arm9RomOffset + Header.Arm9Size) == 0xDEC00621;
         }
 
+
         /// <summary>
-        /// Extracts the files contained within the ROM.
+        /// Calculates the padding size of a file
         /// </summary>
-        /// <param name="targetDir">Directory in the given I/O provider (<paramref name="provider"/>) to store the extracted files</param>
-        /// <param name="provider">The I/O provider to which the files should be written</param>
-        public async Task Unpack(string targetDir, IFileSystem provider)
+        /// <param name="fileLength">Length of the file</param>
+        /// <param name="blockSize">Length of the block</param>
+        /// <returns>Size of the padding</returns>
+        private int CalculatePaddingSize(int fileLength, int blockSize = 0x200)
         {
-            // Get the files
-            var files = (this as IFileSystem).GetFiles("/", "*", false);
-
-            // Set progress
-            TotalFileCount = files.Length;
-            ExtractedFileCount = 0;
-
-            // Ensure directory exists
-            if (!provider.DirectoryExists(targetDir))
+            int paddingLength = blockSize - (fileLength % blockSize);
+            if (paddingLength == blockSize)
             {
-                provider.CreateDirectory(targetDir);
+                paddingLength = 0;
             }
+            return paddingLength;
+        }
 
-            // Extract the files
-            var extractionTasks = new List<Task>();
-            foreach (var item in files)
+        /// <summary>
+        /// Writes padding for the file
+        /// </summary>
+        /// <param name="index">The offset at which to write padding</param>
+        /// <param name="fileLength">Length of the file to pad</param>
+        /// <param name="blockSize">The current block size. Defaults to 0x200</param>
+        /// <returns>The length in bytes of the padding written</returns>
+        private async Task<int> WritePadding(IWriteOnlyBinaryDataAccessor data, long index, int fileLength, int blockSize = 0x200)
+        {
+            var paddingLength = CalculatePaddingSize(fileLength, blockSize);
+            var padding = new byte[paddingLength];
+            Array.Fill<byte>(padding, 0xFF);
+            await data.WriteAsync(index, padding);
+            return paddingLength;
+        }
+
+        /// <summary>
+        /// Writes files to the ROM and updates the given raw FAT
+        /// </summary>
+        /// <param name="filesAlloc">Data to be written</param>
+        /// <param name="nextFileOffset">Offset to write the data to</param>
+        /// <param name="fat">The raw file allocation table. This will be updated as files are written</param>
+        /// <returns>The updated next file offset</returns>
+        private async Task<int> WriteFATFiles(IWriteOnlyBinaryDataAccessor data, ConcurrentDictionary<int, byte[]> filesAlloc, int fileIdStart, int nextFileOffset, List<byte> fat)
+        {
+            for (int i = fileIdStart; i <= filesAlloc.Keys.Max(); i += 1)
             {
-                var currentItem = item;
-                var currentTask = Task.Run(() =>
+                if (filesAlloc.ContainsKey(i))
                 {
-                    var dest = Path.Combine(targetDir, currentItem.TrimStart('/'));
-                    var destDirectoryName = Path.GetDirectoryName(dest);
-                    if (string.IsNullOrEmpty(destDirectoryName))
-                    {
-                        throw new InvalidOperationException($"Could not get directory name of file '{dest}'");
-                    }
-                    if (!Directory.Exists(destDirectoryName))
-                    {
-                        lock (_unpackDirectoryCreateLock)
-                        {
-                            if (!Directory.Exists(destDirectoryName))
-                            {
-                                Directory.CreateDirectory(destDirectoryName);
-                            }
-                        }
-                    }
-                    provider.WriteAllBytes(dest, (this as IFileSystem).ReadAllBytes(currentItem));
-                    Interlocked.Increment(ref _extractedFileCount);
-                    ReportProgressChanged();
-                });
-                
-                extractionTasks.Add(currentTask);
-            }
-            await Task.WhenAll(extractionTasks);
-        }
-        private object _unpackDirectoryCreateLock = new object();
+                    var fileData = filesAlloc[i];
 
-        /// <summary>
-        /// Extracts the files contained within the ROM.
-        /// </summary>
-        /// <param name="targetDir">Directory to store the extracted files</param>
-        public async Task Unpack(string targetDir)
-        {
-            await Unpack(targetDir, PhysicalFileSystem.Instance).ConfigureAwait(false);
-        }
-        #endregion
+                    await data.WriteAsync(nextFileOffset, fileData); // Write data
+                    var paddingLength = await WritePadding(data, nextFileOffset + fileData.Length, fileData.Length);
 
-        #region IReportProgress Implementation
-
-        /// <summary>
-        /// Raises <see cref="ProgressChanged"/> using the value of relevant properties
-        /// </summary>
-        private void ReportProgressChanged()
-        {
-            ProgressChanged?.Invoke(this, new ProgressReportedEventArgs { Message = Message, IsIndeterminate = false, Progress = Progress });
-        }
-
-        /// <summary>
-        /// The number of files that have been extracted in the current extraction operation
-        /// </summary>
-        public int ExtractedFileCount
-        {
-            get
-            {
-                return _extractedFileCount;
-            }
-            set
-            {
-                if (_extractedFileCount != value)
-                {
-                    _extractedFileCount = value;
-                    ReportProgressChanged();
-                }
-            }
-        }
-        private int _extractedFileCount;
-
-        /// <summary>
-        /// The total number of files in the ROM
-        /// </summary>
-        public int TotalFileCount
-        {
-            get
-            {
-                return _totalFileCount;
-            }
-            set
-            {
-                if (_totalFileCount != value)
-                {
-                    _totalFileCount = value;
-                    ReportProgressChanged();
-                }
-            }
-        }
-        private int _totalFileCount;
-
-        /// <summary>
-        /// A percentage representing the progress of the current extraction operation
-        /// </summary>
-        public float Progress => (float)ExtractedFileCount / TotalFileCount;
-
-        /// <summary>
-        /// A string representing what is being done in the current extraction operation
-        /// </summary>
-        public string Message
-        {
-            get
-            {
-                if (IsCompleted)
-                {
-                    return Properties.Resources.Complete;
+                    fat.AddRange(BitConverter.GetBytes(nextFileOffset)); // File start index
+                    fat.AddRange(BitConverter.GetBytes(nextFileOffset + fileData.Length)); // File end index
+                    nextFileOffset += fileData.Length + paddingLength;
                 }
                 else
                 {
-                    return Properties.Resources.LoadingUnpacking;
+                    fat.AddRange(Enumerable.Repeat<byte>(0, 8));
                 }
             }
+            return nextFileOffset;
         }
-
-        /// <summary>
-        /// Whether or not the current extraction operation is complete
-        /// </summary>
-        public bool IsCompleted
-        {
-            get
-            {
-                return _isCompleted;
-            }
-            set
-            {
-                _isCompleted = value;
-                if (_isCompleted)
-                {
-                    Completed?.Invoke(this, new EventArgs());
-                }
-            }
-        }
-        private bool _isCompleted;
-
-        #endregion
-
-        #region Static Methods
-        /// <summary>
-        /// Gets a regular expression for the given search pattern for use with <see cref="GetFiles(string, string, bool)"/>.  Do not provide asterisks.
-        /// </summary>
-        private static StringBuilder GetFileSearchRegexQuestionMarkOnly(string searchPattern)
-        {
-            var parts = searchPattern.Split('?');
-            var regexString = new StringBuilder();
-            foreach (var item in parts)
-            {
-                regexString.Append(Regex.Escape(item));
-                if (item != parts[parts.Length - 1])
-                {
-                    regexString.Append(".?");
-                }
-            }
-            return regexString;
-        }
-
-        /// <summary>
-        /// Gets a regular expression for the given search pattern for use with <see cref="GetFiles(string, string, bool)"/>.
-        /// </summary>
-        /// <param name="searchPattern"></param>
-        /// <returns></returns>
-        private static string GetFileSearchRegex(string searchPattern)
-        {
-            var asteriskParts = searchPattern.Split('*');
-            var regexString = new StringBuilder();
-
-            foreach (var part in asteriskParts)
-            {
-                if (string.IsNullOrEmpty(part))
-                {
-                    // Asterisk
-                    regexString.Append(".*");
-                }
-                else
-                {
-                    regexString.Append(GetFileSearchRegexQuestionMarkOnly(part));
-                }
-            }
-
-            return regexString.ToString();
-        }
-        #endregion
-
-        #region IFileSystem Implementation
-        /// <summary>
-        /// Keeps track of files that have been logically deleted
-        /// </summary>
-        private List<string> BlacklistedPaths => new List<string>();
-
-        string IFileSystem.WorkingDirectory
-        {
-            get
-            {
-                var path = new StringBuilder();
-                foreach (var item in _workingDirectoryParts)
-                {
-                    if (!string.IsNullOrEmpty(item))
-                    {
-                        path.Append("/");
-                        path.Append(item);
-                    }
-                }
-                path.Append("/");
-                return path.ToString();
-            }
-            set
-            {
-                _workingDirectoryParts = GetPathParts(value);
-            }
-        }
-
-        private string[] _workingDirectoryParts = [];
-
-        protected string[] GetPathParts(string path)
-        {
-            var parts = new List<string>();
-
-            path = path.Replace('\\', '/');
-            if (!path.StartsWith("/") && !(_workingDirectoryParts.Length == 1 && _workingDirectoryParts[0] == string.Empty))
-            {
-                parts.AddRange(_workingDirectoryParts);
-            }
-
-            foreach (var item in path.TrimStart('/').Split('/'))
-            {
-                switch (item)
-                {
-                    case "":
-                    case ".":
-                        break;
-                    case "..":
-                        parts.RemoveAt(parts.Count - 1);
-                        break;
-                    default:
-                        parts.Add(item);
-                        break;
-                }
-            }
-            if (parts.Count == 0)
-            {
-                parts.Add(string.Empty);
-            }
-            return parts.ToArray();
-        }
-
-        void IFileSystem.ResetWorkingDirectory()
-        {
-            (this as IFileSystem).WorkingDirectory = "/";
-        }
-
-        private string FixPath(string path)
-        {
-            var fixedPath = path.Replace('\\', '/');
-
-            // Apply working directory
-            if (fixedPath.StartsWith("/"))
-            {
-                return fixedPath;
-            }
-            else
-            {
-                return Path.Combine((this as IFileSystem).WorkingDirectory, path);
-            }
-        }
-
-        private string GetVirtualPath(string path)
-        {
-            return Path.Combine(VirtualPath, path.TrimStart('/'));
-        }
-
-        private FileAllocationEntry? GetFATEntry(string path)
-        {
-            if (Header == null)
-            {
-                return null;
-            }
-
-            var parts = GetPathParts(path);
-            var partLower = parts[0].ToLower();
-            switch (partLower)
-            {
-                case "overlay":
-                    int index;
-                    if (int.TryParse(parts[1].ToLower().Substring(8, 4), out index))
-                    {
-                        OverlayTableEntry entry = Arm9OverlayTable.FirstOrDefault(x => x.FileID == index);
-                        if (entry != default)
-                        {
-                            return FAT[entry.FileID];                            
-                        }
-                        else
-                        {
-                            return null;
-                        }                        
-                    }
-                    break;
-                case "overlay7":
-                    int index7;
-                    if (int.TryParse(parts[1].ToLower().Substring(8, 4), out index7))
-                    {
-                        OverlayTableEntry entry = Arm7OverlayTable.FirstOrDefault(x => x.FileID == index7);
-                        if (entry != default)
-                        {
-                            return FAT[entry.FileID];
-                        }
-                        else
-                        {
-                            return null;
-                        }
-                    }
-                    break;
-                case "arm7.bin":
-                    return new FileAllocationEntry(Header.Arm7RomOffset, Header.Arm7RomOffset + Header.Arm7Size);
-                case "arm9.bin":
-                    if (CheckNeedsArm9Footer())
-                    {
-                        return new FileAllocationEntry(Header.Arm9RomOffset, Header.Arm9RomOffset + Header.Arm9Size + 0xC);
-                    }
-                    else
-                    {
-                        return new FileAllocationEntry(Header.Arm9RomOffset, Header.Arm9RomOffset + Header.Arm9Size + 0xC);
-                    }
-                case "header.bin":
-                    return new FileAllocationEntry(0, 0x200);
-                case "banner.bin":
-                    return new FileAllocationEntry(Header.IconOffset, Header.IconOffset + Header.IconLength);
-                case "y7.bin":
-                    return new FileAllocationEntry(Header.FileArm7OverlayOffset, Header.FileArm7OverlayOffset + Header.FileArm7OverlaySize);
-                case "y9.bin":
-                    return new FileAllocationEntry(Header.FileArm9OverlayOffset, Header.FileArm9OverlayOffset + Header.FileArm9OverlaySize);
-                default:
-                    if (partLower == DataPath)
-                    {
-                        var currentEntry = FNT;
-                        for (int i = 1; i < parts.Length; i += 1)
-                        {
-                            currentEntry = currentEntry?.Children.FirstOrDefault(x => x.Name.Equals(parts[i], StringComparison.CurrentCultureIgnoreCase));
-                        }
-                        if (currentEntry != null && !currentEntry.IsDirectory)
-                        {
-                            return FAT[currentEntry.FileIndex];
-                        }
-                    }
-                    break;
-            }
-
-            return null;
-        }
-
-        private FileAllocationEntry GetRequiredFATEntry(string path)
-        {
-            var entry = GetFATEntry(path);
-            if (!entry.HasValue)
-            {
-                throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, path), path);
-            }
-            return entry.Value;
-        }
-
-        long IReadOnlyFileSystem.GetFileLength(string filename)
-        {
-            if (VirtualFileSystem != null && VirtualFileSystem.FileExists(GetVirtualPath(filename)))
-            {
-                return VirtualFileSystem.GetFileLength(filename);
-            }
-
-            return GetRequiredFATEntry(filename).Length;
-        }
-
-        bool IReadOnlyFileSystem.FileExists(string filename)
-        {
-            return (VirtualFileSystem != null && VirtualFileSystem.FileExists(GetVirtualPath(filename)))
-                || GetFATEntry(filename).HasValue;
-        }
-
-        private bool DirectoryExists(string[] parts)
-        {
-            if (parts.Length == 1)
-            {
-                switch (parts[0].ToLower())
-                {
-                    case "overlay":
-                        return true;
-                    case "overlay7":
-                        return true;
-                    default:
-                        return parts[0].Equals(DataPath, StringComparison.CurrentCultureIgnoreCase);
-                }
-            }
-            else if (parts.Length == 0)
-            {
-                throw new ArgumentException("Argument cannot be empty", nameof(parts));
-            }
-            else
-            {
-                if (parts[0].ToLower() == DataPath)
-                {
-                    var currentEntry = FNT;
-                    for (int i = 1; i < parts.Length; i += 1)
-                    {
-                        var currentPartLower = parts[i].ToLower();
-                        currentEntry = currentEntry?.Children.FirstOrDefault(x => x.Name.ToLower() == currentPartLower);
-                    }
-                    return (currentEntry?.IsDirectory).HasValue;
-                }
-                else
-                {
-                    return false;
-                }
-            }
-        }
-
-        bool IReadOnlyFileSystem.DirectoryExists(string path)
-        {
-            return !BlacklistedPaths.Contains(FixPath(path))
-                    &&
-                    ((VirtualFileSystem != null && VirtualFileSystem.DirectoryExists(GetVirtualPath(path)))
-                        || DirectoryExists(GetPathParts(path))
-                    );
-        }
-
-        void IFileSystem.CreateDirectory(string path)
-        {
-            var fixedPath = FixPath(path);
-            if (BlacklistedPaths.Contains(fixedPath))
-            {
-                BlacklistedPaths.Remove(fixedPath);
-            }
-
-            if (!(this as IFileSystem).DirectoryExists(fixedPath))
-            {
-                VirtualFileSystem?.CreateDirectory(GetVirtualPath(fixedPath));
-            }
-        }
-
-        private IEnumerable<string> GetFilesFromNode(string pathBase, FilenameTable currentTable, Regex searchPatternRegex, bool topDirectoryOnly)
-        {
-            var output = new List<string>();
-            foreach (var item in currentTable.Children.Where(x => !x.IsDirectory))
-            {
-                if (searchPatternRegex.IsMatch(item.Name))
-                {
-                    output.Add(pathBase + "/" + item.Name);
-                }
-            }
-            if (!topDirectoryOnly)
-            {
-                foreach (var item in currentTable.Children.Where(x => x.IsDirectory))
-                {
-                    output.AddRange(GetFilesFromNode(pathBase + "/" + item.Name, item, searchPatternRegex, topDirectoryOnly));
-                }
-            }
-            return output;
-        }
-
-        string[] IReadOnlyFileSystem.GetFiles(string path, string searchPattern, bool topDirectoryOnly)
-        {
-            var output = new List<string>();
-            var parts = GetPathParts(path);
-            var searchPatternRegex = new Regex(GetFileSearchRegex(searchPattern), RegexOptions.Compiled | RegexOptions.IgnoreCase);
-            switch (parts[0].ToLower())
-            {
-                case "":
-                    output.Add("/arm7.bin");
-                    output.Add("/arm9.bin");
-                    output.Add("/header.bin");
-                    output.Add("/banner.bin");
-                    output.Add("/y7.bin");
-                    output.Add("/y9.bin");
-                    if (!topDirectoryOnly)
-                    {
-                        output.AddRange((this as IFileSystem).GetFiles("/overlay", searchPattern, topDirectoryOnly));
-                        output.AddRange((this as IFileSystem).GetFiles("/overlay7", searchPattern, topDirectoryOnly));
-                        output.AddRange((this as IFileSystem).GetFiles("/" + DataPath, searchPattern, topDirectoryOnly));
-                    }
-                    return output.ToArray();
-                case "overlay":
-                    // Original files
-                    for (int i = 0; i < Arm9OverlayTable.Count; i += 1)
-                    {
-                        var overlayPath = $"/overlay/overlay_{Arm9OverlayTable[i].FileID.ToString().PadLeft(4, '0')}.bin";
-                        if (searchPatternRegex.IsMatch(Path.GetFileName(overlayPath)))
-                        {
-                            if (!BlacklistedPaths.Contains(overlayPath))
-                            {
-                                output.Add(overlayPath);
-                            }
-                        }
-                    }
-
-                    // Apply shadowed files
-                    var virtualPath = GetVirtualPath(parts[0].ToLower());
-                    if (VirtualFileSystem != null && VirtualFileSystem.DirectoryExists(virtualPath))
-                    {
-                        foreach (var item in VirtualFileSystem.GetFiles(virtualPath, "overlay_*.bin", true))
-                        {
-                            if (searchPatternRegex.IsMatch(Path.GetFileName(item)))
-                            {
-                                var overlayPath = "/" + Path.GetRelativePath(item, VirtualPath);
-                                if (!BlacklistedPaths.Contains(overlayPath) && !output.Contains(overlayPath))
-                                {
-                                    output.Add(overlayPath);
-                                }
-                            }
-                        }
-                    }
-                    return output.ToArray();
-                case "overlay7":
-                    // Original files
-                    for (int i = 0; i < Arm7OverlayTable.Count; i += 1)
-                    {
-                        var overlayPath = $"/overlay7/overlay_{Arm7OverlayTable[i].FileID.ToString().PadLeft(4, '0')}.bin";
-                        if (searchPatternRegex.IsMatch(Path.GetFileName(overlayPath)))
-                        {
-                            if (!BlacklistedPaths.Contains(overlayPath))
-                            {
-                                output.Add(overlayPath);
-                            }
-                        }
-                    }
-
-                    // Apply shadowed files
-                    var virtualPath7 = GetVirtualPath(parts[0].ToLower());
-                    if (VirtualFileSystem != null && VirtualFileSystem.DirectoryExists(virtualPath7))
-                    {
-                        foreach (var item in VirtualFileSystem.GetFiles(virtualPath7, "overlay_*.bin", true))
-                        {
-                            if (searchPatternRegex.IsMatch(Path.GetFileName(item)))
-                            {
-                                var overlayPath = "/" + Path.GetRelativePath(item, VirtualPath);
-                                if (!BlacklistedPaths.Contains(overlayPath) && !output.Contains(overlayPath))
-                                {
-                                    output.Add(overlayPath);
-                                }
-                            }
-                        }
-                    }
-                    return output.ToArray();
-                default:
-                    if (parts[0].ToLower() == DataPath)
-                    {
-                        // Get the desired directory
-                        var currentEntry = FNT;
-                        var pathBase = new StringBuilder();
-                        pathBase.Append("/" + DataPath);
-                        for (int i = 1; i < parts.Length; i += 1)
-                        {
-                            var partLower = parts[i].ToLower();
-                            currentEntry = currentEntry?.Children.Where(x => x.Name.ToLower() == partLower && x.IsDirectory).FirstOrDefault();
-                            if (currentEntry == null)
-                            {
-                                break;
-                            }
-                            else
-                            {
-                                pathBase.Append($"/{currentEntry.Name}");
-                            }
-                        }
-
-                        // Get the files
-                        if (currentEntry != null && currentEntry.IsDirectory)
-                        {
-                            output.AddRange(GetFilesFromNode(pathBase.ToString(), currentEntry, searchPatternRegex, topDirectoryOnly));
-                        }
-
-                        // Apply shadowed files
-                        var virtualPathData = GetVirtualPath(path);
-                        if (VirtualFileSystem != null && VirtualFileSystem.DirectoryExists(virtualPathData))
-                        {
-                            foreach (var item in VirtualFileSystem.GetFiles(virtualPathData, searchPattern, topDirectoryOnly))
-                            {
-                                var filePath = "/" + Path.GetRelativePath(VirtualPath, item);
-                                if (!output.Contains(filePath))
-                                {
-                                    output.Add(filePath);
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, path), path);
-                    }
-                    break;
-            }
-            return output.ToArray();
-        }
-
-        string[] IReadOnlyFileSystem.GetDirectories(string path, bool topDirectoryOnly)
-        {
-            var output = new List<string>();
-            var parts = GetPathParts(path);
-            switch (parts[0].ToLower())
-            {
-                case "":
-                    output.Add("/" + DataPath);
-                    output.Add("/overlay");
-                    output.Add("/overlay7");
-                    break;
-                case "overlay":
-                case "overlay7":
-                    // Overlays have no child directories
-                    break;
-                default:
-                    if (parts[0].ToLower() == DataPath)
-                    {
-                        var currentEntry = FNT;
-                        for (int i = 1; i < parts.Length; i += 1)
-                        {
-                            var partLower = parts[i].ToLower();
-                            currentEntry = currentEntry?.Children.Where(x => x.Name.ToLower() == partLower && x.IsDirectory).FirstOrDefault();
-                        }
-
-                        if (currentEntry != null && currentEntry.IsDirectory)
-                        {
-                            output.AddRange(currentEntry.Children.Where(x => x.IsDirectory).Select(x => path + "/" + x.Name));
-                        }
-
-                        // Apply shadowed files
-                        var virtualPathData = GetVirtualPath(path);
-                        if (VirtualFileSystem != null && VirtualFileSystem.DirectoryExists(virtualPathData))
-                        {
-                            foreach (var item in VirtualFileSystem.GetDirectories(virtualPathData, topDirectoryOnly))
-                            {
-                                var filePath = "/" + Path.GetRelativePath(VirtualPath, item);
-                                if (!output.Contains(filePath))
-                                {
-                                    output.Add(filePath);
-                                }
-                            }
-                        }
-                    }
-                    else
-                    {
-                        throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, path), path);
-                    }
-                    break;
-            }
-            if (!topDirectoryOnly)
-            {
-                foreach (var item in output)
-                {
-                    output.AddRange((this as IFileSystem).GetDirectories(item, topDirectoryOnly));
-                }
-            }
-            return output.ToArray();
-        }
-
-        byte[] IReadOnlyFileSystem.ReadAllBytes(string filename)
-        {
-            var fixedPath = FixPath(filename);
-            if (BlacklistedPaths.Contains(fixedPath))
-            {
-                throw new FileNotFoundException(string.Format(Properties.Resources.ErrorRomFileNotFound, filename), filename);
-            }
-            else
-            {
-                var virtualPath = GetVirtualPath(fixedPath);
-                if (VirtualFileSystem != null && VirtualFileSystem.FileExists(virtualPath))
-                {
-                    return VirtualFileSystem.ReadAllBytes(virtualPath);
-                }
-                else
-                {
-                    var entry = GetRequiredFATEntry(filename);
-                    if (RawData == null)
-                    {
-                        throw new InvalidOperationException("ROM must be loaded from file to read a FAT entry");
-                    }
-                    return RawData.ReadArray(entry.Offset, entry.Length);
-                }
-            }
-        }
-
-        void IFileSystem.CopyFile(string sourceFilename, string destinationFilename)
-        {
-            (this as IFileSystem).WriteAllBytes(destinationFilename, (this as IFileSystem).ReadAllBytes(sourceFilename));
-        }
-
-        void IFileSystem.DeleteFile(string filename)
-        {
-            var fixedPath = FixPath(filename);
-            if (!BlacklistedPaths.Contains(fixedPath))
-            {
-                BlacklistedPaths.Add(fixedPath);
-            }
-
-            var virtualPath = GetVirtualPath(filename);
-            if (VirtualFileSystem != null && VirtualFileSystem.FileExists(virtualPath))
-            {
-                VirtualFileSystem.DeleteFile(virtualPath);
-            }
-        }
-
-        void IFileSystem.DeleteDirectory(string path)
-        {
-            var fixedPath = FixPath(path);
-            if (!BlacklistedPaths.Contains(fixedPath))
-            {
-                BlacklistedPaths.Add(fixedPath);
-            }
-
-            var virtualPath = GetVirtualPath(path);
-            if (VirtualFileSystem != null && VirtualFileSystem.FileExists(virtualPath))
-            {
-                VirtualFileSystem.DeleteFile(virtualPath);
-            }
-        }
-
-        string IFileSystem.GetTempFilename()
-        {
-            var path = "/temp/files/" + Guid.NewGuid().ToString();
-            (this as IFileSystem).WriteAllBytes(path, []);
-            return path;
-        }
-
-        string IFileSystem.GetTempDirectory()
-        {
-            var path = "/temp/dirs/" + Guid.NewGuid().ToString();
-            (this as IFileSystem).CreateDirectory(path);
-            return path;
-        }
-
-        Stream IFileSystem.OpenFile(string filename)
-        {
-            if (VirtualFileSystem == null)
-            {
-                throw new NotSupportedException("Cannot open a file as a stream without an IO provider.");
-            }
-
-            var virtualPath = GetVirtualPath(filename);
-            var virtualDirectory = Path.GetDirectoryName(virtualPath);
-            if (string.IsNullOrEmpty(virtualDirectory))
-            {
-                throw new InvalidOperationException($"Could not get directory for virtual path '{virtualPath}'");
-            }
-            if (!VirtualFileSystem.DirectoryExists(virtualDirectory))
-            {
-                VirtualFileSystem.CreateDirectory(virtualDirectory);
-            }
-
-            var file = VirtualFileSystem.OpenFile(virtualPath);
-            var entry = GetFATEntry(filename);
-            if (entry != null)
-            {
-                if (RawData == null)
-                {
-                    throw new InvalidOperationException("ROM must be loaded from file to read a FAT entry");
-                }
-                var data = RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
-                file.Write(data);
-                file.Position = 0;
-            }
-
-            return file;
-        }
-
-        Stream IReadOnlyFileSystem.OpenFileReadOnly(string filename)
-        {
-            if (VirtualFileSystem != null)
-            {
-                var virtualPath = GetVirtualPath(filename);
-                if (VirtualFileSystem.FileExists(virtualPath))
-                {
-                    return VirtualFileSystem.OpenFileReadOnly(virtualPath);
-                }
-            }
-
-            return new MemoryStream((this as IFileSystem).ReadAllBytes(filename));
-        }
-
-        Stream IFileSystem.OpenFileWriteOnly(string filename)
-        {
-            if (VirtualFileSystem == null)
-            {
-                throw new NotSupportedException("Cannot open a file as a stream without an IO provider.");
-            }
-
-            var virtualPath = GetVirtualPath(filename);
-            var virtualDirectory = Path.GetDirectoryName(virtualPath);
-            if (string.IsNullOrEmpty(virtualDirectory))
-            {
-                throw new InvalidOperationException($"Could not get directory for virtual path '{virtualPath}'");
-            }
-            if (!VirtualFileSystem.DirectoryExists(virtualDirectory))
-            {
-                VirtualFileSystem.CreateDirectory(virtualDirectory);
-            }
-
-            var file = VirtualFileSystem.OpenFile(virtualPath);
-            var entry = GetFATEntry(filename);
-            if (entry != null)
-            {
-                if (RawData == null)
-                {
-                    throw new InvalidOperationException("ROM must be loaded from file to read a FAT entry");
-                }
-                var data = RawData.ReadArray(entry.Value.Offset, entry.Value.Length);
-                file.Write(data);
-                file.Position = 0;
-            }
-
-            return file;
-        }
-
-        #endregion
 
         public virtual void Dispose()
         {
-            if (VirtualFileSystem != null && DisposeVirtualPath && VirtualFileSystem.DirectoryExists(VirtualPath))
-            {
-                VirtualFileSystem.DeleteDirectory(VirtualPath);
-            }
+            FileSystem.Dispose();
         }
     }
 }

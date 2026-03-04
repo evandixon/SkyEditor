@@ -100,12 +100,12 @@
             var romReader = new VCDiff.Shared.ByteBuffer(romBytes);
             var patchReader = new VCDiff.Shared.ByteBuffer(patchBytes);
             var decoder = new VCDiff.Decoders.VcDecoderEx<ByteBuffer, ByteBuffer>(romReader, patchReader, outputStream, int.MaxValue, disableChecksums: true);
-            decoder.DecoderProgressed += (sender, args) =>
-            {
-                Console.WriteLine($"Applying patch... {FormatBytes(args.BytesWritten)} written.");
-                statusMessage = $"Applying patch... {FormatBytes(args.BytesWritten)} written.";
-                InvokeAsync(() => StateHasChanged());
-            };
+            // decoder.DecoderProgressed += (sender, args) =>
+            // {
+            //     Console.WriteLine($"Applying patch... {FormatBytes(args.BytesWritten)} written.");
+            //     statusMessage = $"Applying patch... {FormatBytes(args.BytesWritten)} written.";
+            //     InvokeAsync(() => StateHasChanged());
+            // };
 
             var (result, bytesWritten) = await decoder.DecodeAsync();
 
