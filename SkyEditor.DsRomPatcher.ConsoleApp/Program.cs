@@ -1,6 +1,6 @@
-﻿using DotNetNdsToolkit;
-using SkyEditor.IO.Binary;
+﻿using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
+using SkyEditor.NdsToolkit;
 using SkyEditor.Utilities.AsyncFor;
 using System.IO.Compression;
 using System.Security.Cryptography;
@@ -32,11 +32,8 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             var rom2Path = args[1];
             var outputPath = args[2];
 
-            var rom1Data = new BinaryFile(File.ReadAllBytes(rom1Path));
-            var rom1 = await NdsRom.LoadFromFile(rom1Data);
-
-            var rom2Data = new BinaryFile(File.ReadAllBytes(rom2Path));
-            var rom2 = await NdsRom.LoadFromFile(rom2Data);
+            var rom1 = await NdsRom.LoadFromFile(rom1Path);
+            var rom2 = await NdsRom.LoadFromFile(rom2Path);
 
             await BuildMod("/", rom1.FileSystem, "/", rom2.FileSystem, outputPath, PhysicalFileSystem.Instance);
 
