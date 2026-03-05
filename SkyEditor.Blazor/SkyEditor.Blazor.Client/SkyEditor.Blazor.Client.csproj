@@ -11,10 +11,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.3" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\..\SkyEditor.DsRomPatcher\VCDiff\VCDiff.csproj" />
+    <PackageReference Include="VCDiff" Version="5.0.0" />
   </ItemGroup>
 
 </Project>
