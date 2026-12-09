@@ -1,0 +1,64 @@
+﻿@page "/editor"
+@using Mimeo.DynamicUI
+@using Mimeo.DynamicUI.Blazor.Forms
+@using SkyEditor.Core
+@using SkyEditor.IO.Binary
+@using SkyEditor.SaveEditor
+@using SkyEditor.SaveEditor.ViewModels
+
+<PageTitle>Editor</PageTitle>
+<InputFile id="romFile" OnChange="OnFileSelected" class="form-control" />
+
+@if (editorViewModel != null)
+{
+    @foreach (var file in editorViewModel.OpenFiles)
+    {
+        switch (file.File)
+        {
+            //case ViewModel viewModel:
+            case SkySaveViewModel viewModel:
+            <div>
+                <DynamicEditForm ViewModel="viewModel.General" />
+            </div>
+                break;
+        }
+    }
+}
+
+@code {
+
+    private IBrowserFile? file;
+    private BlazorViewModel editorViewModel = new();
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        editorViewModel.RegisterModule(new PmdSaveEditorModule());
+    }
+
+    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    {
+        file = e.File;
+        await LoadFile();
+    }
+
+    private async Task LoadFile()
+    {
+        await editorViewModel.OpenFile(file);
+    }
+
+    private class BlazorViewModel : EditorViewModel
+    {
+        public async Task OpenFile(IBrowserFile file)
+        {
+            var memoryStream = new MemoryStream();
+            using var fileStream = file.OpenReadStream(maxAllowedSize: 1 * 1024 * 1024);
+            await fileStream.CopyToAsync(memoryStream);
+            memoryStream.Seek(0, SeekOrigin.Begin);
+
+            var binaryFile = new BinaryFile(memoryStream);
+            //binaryFile.Filename = file.Name;
+            await base.OpenFile(binaryFile);
+        }
+    }
+}

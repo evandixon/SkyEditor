@@ -1,3 +1,4 @@
+using Radzen;
 using SkyEditor.Blazor.Client.Pages;
 using SkyEditor.Blazor.Components;
 
@@ -12,6 +13,8 @@ namespace SkyEditor.Blazor
             // Add services to the container.
             builder.Services.AddRazorComponents()
                 .AddInteractiveWebAssemblyComponents();
+
+            builder.Services.AddRadzenComponents();
 
             var app = builder.Build();
 

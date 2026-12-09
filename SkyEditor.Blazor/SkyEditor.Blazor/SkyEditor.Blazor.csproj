@@ -10,6 +10,8 @@
   <ItemGroup>
     <ProjectReference Include="..\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
+    <PackageReference Include="Mimeo.DynamicUI.Blazor" Version="2.0.0" />
+	  <PackageReference Include="Mimeo.DynamicUI" Version="2.0.0" />
   </ItemGroup>
 
 </Project>
