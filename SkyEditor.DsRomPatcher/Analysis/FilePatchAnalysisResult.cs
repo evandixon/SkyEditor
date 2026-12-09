@@ -1,6 +1,6 @@
-﻿using SkyEditor.DsRomPatcher.ConsoleApp.FilePatchers;
+﻿using SkyEditor.DsRomPatcher.FilePatchers;
 
-namespace SkyEditor.DsRomPatcher.ConsoleApp.Analysis
+namespace SkyEditor.DsRomPatcher.Analysis
 {
     public class FilePatchAnalysisResult
     {

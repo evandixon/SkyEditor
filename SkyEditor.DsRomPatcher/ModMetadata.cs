@@ -1,4 +1,4 @@
-﻿namespace SkyEditor.DsRomPatcher.ConsoleApp
+﻿namespace SkyEditor.DsRomPatcher
 {
     public class ModMetadata
     {

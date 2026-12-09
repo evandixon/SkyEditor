@@ -37,6 +37,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.Blazor.Client", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.DsRomPatcher.ConsoleApp", "SkyEditor.DsRomPatcher.ConsoleApp\SkyEditor.DsRomPatcher.ConsoleApp.csproj", "{D3CFC9EF-2246-4321-9837-09C7F8BF6138}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.DsRomPatcher", "SkyEditor.DsRomPatcher\SkyEditor.DsRomPatcher.csproj", "{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -107,6 +109,10 @@ Global
 		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{D3CFC9EF-2246-4321-9837-09C7F8BF6138}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

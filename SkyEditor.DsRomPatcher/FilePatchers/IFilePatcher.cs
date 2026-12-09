@@ -1,4 +1,4 @@
-﻿namespace SkyEditor.DsRomPatcher.ConsoleApp.FilePatchers
+﻿namespace SkyEditor.DsRomPatcher.FilePatchers
 {
     public interface IFilePatcher
     {

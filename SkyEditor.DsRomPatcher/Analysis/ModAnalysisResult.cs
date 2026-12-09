@@ -1,4 +1,4 @@
-﻿namespace SkyEditor.DsRomPatcher.ConsoleApp.Analysis
+﻿namespace SkyEditor.DsRomPatcher.Analysis
 {
     public class ModAnalysisResult
     {

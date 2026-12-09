@@ -1,18 +1,304 @@
-﻿using SkyEditor.DsRomPatcher.ConsoleApp.Analysis;
-using SkyEditor.DsRomPatcher.ConsoleApp.FilePatchers;
+﻿using SkyEditor.DsRomPatcher.Analysis;
+using SkyEditor.DsRomPatcher.FilePatchers;
 using SkyEditor.IO.FileSystem;
+using SkyEditor.Utilities.AsyncFor;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.IO.Compression;
 using System.Linq;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Threading.Tasks;
 using VCDiff.Encoders;
 
-namespace SkyEditor.DsRomPatcher.ConsoleApp
+namespace SkyEditor.DsRomPatcher
 {
     public class ModFile
     {
+        public static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem)
+        {
+            const bool supportsAdd = true;
+            const bool supportsDelete = true;
+            var modTempDir = outputFileSystem.GetTempDirectory();
+            try
+            {
+
+                //IsBuildComplete = false;
+
+                var modTempFiles = Path.Combine(modTempDir, "Files");
+                var modTempTools = Path.Combine(modTempDir, "Tools");
+
+                //var patchers = new List<FilePatcher>();
+                var actions = new ModMetadata
+                {
+                    DependenciesBefore = [],// ModDependenciesBefore,
+                    DependenciesAfter = [],// ModDependenciesAfter,
+                    ID = "test",
+                    Name = "test",
+                    Version = "0.0.0",
+                    Author = "test",
+                    Description = "test",
+                    UpdateUrl = "",
+                    GameCode = "test"
+                };
+
+                //BuildProgress = 0;
+                //BuildStatusMessage = My.Resources.Language.LoadingAnalzingFiles;
+
+                // Find source files
+                var sourceFiles = new Dictionary<string, byte[]>();
+                foreach (var file in originalFileSystem.GetFiles(originalDirectory, "*", topDirectoryOnly: false))
+                {
+                    sourceFiles.Add(Path.GetRelativePath(originalDirectory, file).Replace('\\', '/'), Array.Empty<byte>());
+                }
+
+                // Find destination files
+                var destFiles = new Dictionary<string, byte[]>();
+                foreach (var file in modifiedFileSystem.GetFiles(modifiedDirectory, "*", topDirectoryOnly: false))
+                {
+                    destFiles.Add(Path.GetRelativePath(modifiedDirectory, file).Replace('\\', '/'), Array.Empty<byte>());
+                }
+
+                // Determine which files need hashing
+                var hashToCalcSource = new List<string>();
+                var hashToCalcDest = new List<string>();
+
+                for (int i = 0; i < destFiles.Keys.Count; i++)
+                {
+                    var destFile = destFiles.Keys.ElementAt(i);
+                    if (sourceFiles.ContainsKey(destFile))
+                    {
+                        hashToCalcSource.Add(destFile);
+                        hashToCalcDest.Add(destFile);
+                        //BuildProgress = (double)i / destFiles.Keys.Count;
+                    }
+                }
+
+                //BuildProgress = 0;
+                //BuildStatusMessage = My.Resources.Language.LoadingComputingHashes;
+
+                var tasks = new List<Task>();
+                int completed = 0;
+                int total = hashToCalcSource.Count + hashToCalcDest.Count;
+
+                foreach (var file in hashToCalcSource)
+                {
+                    tasks.Add(Task.Run(() =>
+                    {
+                        using (var h = MD5.Create())
+                        {
+                            //BuildProgress = (double)completed / total;
+                            using (var source = originalFileSystem.OpenFileReadOnly(Path.Combine(originalDirectory, file.TrimStart('\\'))))
+                            {
+                                sourceFiles[file] = h.ComputeHash(source);
+                            }
+                            Interlocked.Increment(ref completed);
+                        }
+                    }));
+                }
+
+                foreach (var file in hashToCalcDest)
+                {
+                    tasks.Add(Task.Run(() =>
+                    {
+                        using (var h = MD5.Create())
+                        {
+                            //BuildProgress = (double)completed / total;
+                            using (var dest = modifiedFileSystem.OpenFileReadOnly(Path.Combine(modifiedDirectory, file.TrimStart('\\'))))
+                            {
+                                destFiles[file] = h.ComputeHash(dest);
+                            }
+                            Interlocked.Increment(ref completed);
+                        }
+                    }));
+                }
+
+                await Task.WhenAll(tasks);
+
+                //BuildProgress = 0;
+                //BuildStatusMessage = My.Resources.Language.LoadingComparingFiles;
+
+                foreach (var item in destFiles.Keys)
+                {
+                    bool existsSource = sourceFiles.ContainsKey(item);
+
+                    if (existsSource)
+                    {
+                        if (!sourceFiles[item].SequenceEqual(destFiles[item]))
+                        {
+                            if (DictionaryContainsValue(sourceFiles, destFiles[item]))
+                            {
+                                var renameSource = sourceFiles
+                                    .Where(s => s.Value.SequenceEqual(destFiles[item]))
+                                    .Select(s => s.Key)
+                                    .First();
+
+                                actions.ToRename.Add(item, renameSource);
+                            }
+                            else
+                            {
+                                actions.ToUpdate.Add(item);
+                            }
+                        }
+                    }
+                    else
+                    {
+                        if (DictionaryContainsValue(sourceFiles, destFiles[item]))
+                        {
+                            var renameSource = sourceFiles
+                                .Where(s => s.Value.SequenceEqual(destFiles[item]))
+                                .Select(s => s.Key)
+                                .First();
+
+                            actions.ToRename.Add(item, renameSource);
+                        }
+                        else if (supportsAdd)
+                        {
+                            actions.ToAdd.Add(item);
+                        }
+                    }
+                }
+
+                if (supportsDelete)
+                {
+                    foreach (var item in sourceFiles.Keys)
+                    {
+                        if (!destFiles.ContainsKey(item))
+                        {
+                            actions.ToDelete.Add(item);
+                        }
+                    }
+                }
+
+                outputFileSystem.CreateDirectory(modTempDir);
+
+                var modJson = JsonSerializer.Serialize(actions);
+                File.WriteAllText(Path.Combine(modTempDir, "mod.json"), modJson);
+
+                //BuildProgress = 0;
+                //BuildStatusMessage = My.Resources.Language.LoadingGeneratingPatch;
+
+                // Copy added files
+                foreach (var item in actions.ToAdd)
+                {
+                    var itemTrimmed = item.Trim('\\');
+                    var fileName = Path.Combine(modifiedDirectory, itemTrimmed);
+
+                    var parentDir = Path.GetDirectoryName(Path.Combine(modTempFiles, itemTrimmed));
+                    if (!outputFileSystem.DirectoryExists(parentDir))
+                    {
+                        outputFileSystem.CreateDirectory(parentDir);
+                    }
+
+                    using var sourceFile = modifiedFileSystem.OpenFileReadOnly(fileName);
+
+                    var outputPath = Path.Combine(modTempFiles, item.TrimStart('\\'));
+                    var outputDirectory = Path.GetDirectoryName(outputPath);
+                    if (!outputFileSystem.DirectoryExists(outputDirectory))
+                    {
+                        outputFileSystem.CreateDirectory(outputDirectory);
+                    }
+                    using var outputFile = outputFileSystem.OpenFileWriteOnly(outputPath);
+                    await sourceFile.CopyToAsync(outputFile);
+                }
+
+                var f = new AsyncFor();
+                //f.ProgressChanged += (sender, e) => { BuildProgress = e.Progress; };
+
+                await f.RunForEach(actions.ToUpdate, async (Item) =>
+                {
+                    var itemTrimmed = Item.Trim('\\');
+                    bool patchMade = false;
+
+                    var parentDir = Path.GetDirectoryName(Path.Combine(modTempFiles, itemTrimmed));
+                    if (!outputFileSystem.DirectoryExists(parentDir))
+                    {
+                        outputFileSystem.CreateDirectory(parentDir);
+                    }
+
+                    //foreach (var patcher in CustomFilePatchers)
+                    //{
+                    //    var reg = new Regex(patcher.SerializableInfo.FilePath, RegexOptions.IgnoreCase);
+
+                    //    if (reg.IsMatch(Item))
+                    //    {
+                    //        if (patcher != null && !patchers.Contains(patcher))
+                    //        {
+                    //            patchers.Add(patcher);
+                    //        }
+
+                    //        string oldF = Path.Combine(originalDirectory, itemTrimmed);
+                    //        string newF = Path.Combine(modifiedDirectory, itemTrimmed);
+                    //        string patchFile = Path.Combine(
+                    //            modTempFiles,
+                    //            itemTrimmed + "." + patcher.SerializableInfo.PatchExtension.Trim('*').Trim('.'));
+
+                    //        await ProcessHelper.RunProgram(
+                    //            patcher.GetCreatePatchProgramPath,
+                    //            string.Format(patcher.SerializableInfo.CreatePatchArguments, oldF, newF, patchFile)
+                    //        ).ConfigureAwait(false);
+
+                    //        patchMade = true;
+                    //        break;
+                    //    }
+                    //}
+
+                    if (!patchMade)
+                    {
+                        string oldFilePath = Path.Combine(originalDirectory, itemTrimmed);
+                        string newFilePath = Path.Combine(modifiedDirectory, itemTrimmed);
+                        string deltaFilePath = Path.Combine(modTempFiles, itemTrimmed + ".xdelta");
+
+                        using var oldFileData = originalFileSystem.OpenFileReadOnly(oldFilePath);
+                        using var newFileData = modifiedFileSystem.OpenFileReadOnly(newFilePath);
+                        using var deltaFile = File.OpenWrite(deltaFilePath);
+                        using var vcEncoder = new VcEncoder(oldFileData, newFileData, deltaFile);
+                        await vcEncoder.EncodeAsync();
+                    }
+                });
+
+                if (!outputFileSystem.DirectoryExists(modTempTools))
+                {
+                    outputFileSystem.CreateDirectory(modTempTools);
+                }
+
+                //foreach (var item in patchers)
+                //{
+                //    item?.CopyToolsToDirectory(modTempTools);
+                //}
+
+                //FilePatcher.SerializePatherListToFile(
+                //    patchers,
+                //    Path.Combine(modTempTools, "patchers.json"),
+                //    provider);
+
+                if (File.Exists(outputModFilename))
+                {
+                    File.Delete(outputModFilename);
+                }
+
+                ZipFile.CreateFromDirectory(modTempDir, outputModFilename, CompressionLevel.SmallestSize, false);
+                //_modTempDir = null;
+
+                //BuildProgress = 1;
+                //BuildStatusMessage = My.Resources.Language.Complete;
+                //IsBuildComplete = true;
+            }
+            finally
+            {
+                if (outputFileSystem.DirectoryExists(modTempDir))
+                {
+                    outputFileSystem.DeleteDirectory(modTempDir);
+                }
+            }
+        }
+
+        private static bool DictionaryContainsValue(Dictionary<string, byte[]> dictionary, byte[] value)
+        {
+            return dictionary.Values.Any(v => v.SequenceEqual(value));
+        }
+
         public static async Task<ModFile> Load(string directory, IReadOnlyFileSystem fileSystem)
         {
             var modMetadataJson = await fileSystem.ReadAllTextAsync(Path.Combine(directory, "mod.json")).ConfigureAwait(false);

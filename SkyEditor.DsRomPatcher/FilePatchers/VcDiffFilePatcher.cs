@@ -1,7 +1,7 @@
 ﻿using VCDiff.Decoders;
 using VCDiff.Encoders;
 
-namespace SkyEditor.DsRomPatcher.ConsoleApp.FilePatchers
+namespace SkyEditor.DsRomPatcher.FilePatchers
 {
     public class VcDiffFilePatcher : IFilePatcher
     {
