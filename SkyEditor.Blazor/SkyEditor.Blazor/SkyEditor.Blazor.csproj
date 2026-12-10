@@ -1,17 +1,17 @@
-<Project Sdk="Microsoft.NET.Sdk.Web">
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
   </PropertyGroup>
 
   <ItemGroup>
+	  <ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
+    <ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
     <ProjectReference Include="..\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
-    <PackageReference Include="Mimeo.DynamicUI.Blazor" Version="2.0.0" />
-	  <PackageReference Include="Mimeo.DynamicUI" Version="2.0.0" />
   </ItemGroup>
 
 </Project>

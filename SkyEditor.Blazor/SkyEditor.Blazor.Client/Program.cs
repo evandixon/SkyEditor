@@ -15,8 +15,8 @@ namespace SkyEditor.Blazor.Client
 
             builder.Services.AddRadzenComponents();
             builder.Services.AddLocalization();
-            builder.Services.AddSingleton<IStringLocalizer, StringLocalizer<SkyEditor.Blazor.Client.Language>>(); // Substitute Language for the name of your resources file.
-            builder.Services.AddSingleton<IDateTimeConverter, DateTimeConverter>(); // Optionally substitute your own implementation of IDateTimeConverter. See Form Fields/DateTime below for details.
+            builder.Services.AddSingleton<IStringLocalizer, StringLocalizer<Language>>();
+            builder.Services.AddSingleton<IDateTimeConverter, DateTimeConverter>();
             builder.Services.AddSingleton<TaskRunningService>();
 
             await builder.Build().RunAsync();

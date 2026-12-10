@@ -4,7 +4,6 @@
 @using SkyEditor.Core
 @using SkyEditor.IO.Binary
 @using SkyEditor.SaveEditor
-@using SkyEditor.SaveEditor.ViewModels
 
 <PageTitle>Editor</PageTitle>
 <InputFile id="romFile" OnChange="OnFileSelected" class="form-control" />
@@ -15,10 +14,9 @@
     {
         switch (file.File)
         {
-            //case ViewModel viewModel:
-            case SkySaveViewModel viewModel:
+            case ViewModel viewModel:
             <div>
-                <DynamicEditForm ViewModel="viewModel.General" />
+                <DynamicEditForm ViewModel="viewModel" />
             </div>
                 break;
         }

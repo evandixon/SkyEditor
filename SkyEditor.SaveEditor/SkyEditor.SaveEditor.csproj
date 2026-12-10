@@ -1,12 +1,12 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0</TargetFrameworks>
+    <TargetFrameworks>net11.0</TargetFrameworks>
     <Authors>Evan Dixon</Authors>
     <Company>Evan Dixon</Company>
     <Description>Save editing library for Pokemon Mystery Dungeon games.</Description>
     <Copyright>2016-2017</Copyright>
-    <VersionPrefix>4.1.0</VersionPrefix>
+    <VersionPrefix>5.0.0</VersionPrefix>
     <VersionSuffix>dev</VersionSuffix>
 	<LangVersion>13</LangVersion>
   </PropertyGroup>
@@ -84,13 +84,12 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.16" />
-    <PackageReference Include="Mimeo.DynamicUI" Version="2.0.0" />
-    <PackageReference Include="Mimeo.DynamicUI.Blazor" Version="2.0.0" />
     <PackageReference Include="SkyEditor.IO" Version="5.1.19" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\..\Mimeo.DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
+    <ProjectReference Include="..\..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
   </ItemGroup>
 
