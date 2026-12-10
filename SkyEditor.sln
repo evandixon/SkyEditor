@@ -21,8 +21,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.CSharp"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.ConsoleApp", "SkyEditor.RomEditor.Rtdx.ConsoleApp\SkyEditor.RomEditor.ConsoleApp.csproj", "{F95B7B3D-6376-5117-205A-72662E093FC9}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mimeo.DynamicUI", "..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj", "{D5D282C9-222E-2E43-F630-65DA270FA0F7}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.Blazor", "SkyEditor.Blazor\SkyEditor.Blazor\SkyEditor.Blazor.csproj", "{E5123408-1C47-4F2F-9EAF-B77D6668780A}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.Blazor.Client", "SkyEditor.Blazor\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj", "{93CA0FC4-88BF-4FEC-825D-98DCF5579000}"
@@ -30,6 +28,8 @@ EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.DsRomPatcher.ConsoleApp", "SkyEditor.DsRomPatcher.ConsoleApp\SkyEditor.DsRomPatcher.ConsoleApp.csproj", "{D3CFC9EF-2246-4321-9837-09C7F8BF6138}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.DsRomPatcher", "SkyEditor.DsRomPatcher\SkyEditor.DsRomPatcher.csproj", "{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mimeo.DynamicUI", "..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj", "{FB40B4E2-F8FC-257C-6600-B533CEFE6BF7}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mimeo.DynamicUI.Blazor", "..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj", "{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}"
 EndProject
@@ -71,10 +71,6 @@ Global
 		{F95B7B3D-6376-5117-205A-72662E093FC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{F95B7B3D-6376-5117-205A-72662E093FC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{F95B7B3D-6376-5117-205A-72662E093FC9}.Release|Any CPU.Build.0 = Release|Any CPU
-		{D5D282C9-222E-2E43-F630-65DA270FA0F7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{D5D282C9-222E-2E43-F630-65DA270FA0F7}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{D5D282C9-222E-2E43-F630-65DA270FA0F7}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{D5D282C9-222E-2E43-F630-65DA270FA0F7}.Release|Any CPU.Build.0 = Release|Any CPU
 		{E5123408-1C47-4F2F-9EAF-B77D6668780A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{E5123408-1C47-4F2F-9EAF-B77D6668780A}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{E5123408-1C47-4F2F-9EAF-B77D6668780A}.Release|Any CPU.ActiveCfg = Release|Any CPU
@@ -91,6 +87,10 @@ Global
 		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{B345E8B1-BA9D-4C53-B37E-67BF8F48B76D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{FB40B4E2-F8FC-257C-6600-B533CEFE6BF7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{FB40B4E2-F8FC-257C-6600-B533CEFE6BF7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{FB40B4E2-F8FC-257C-6600-B533CEFE6BF7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{FB40B4E2-F8FC-257C-6600-B533CEFE6BF7}.Release|Any CPU.Build.0 = Release|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.Release|Any CPU.ActiveCfg = Release|Any CPU

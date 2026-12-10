@@ -16,7 +16,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
     <ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
     <ProjectReference Include="..\..\SkyEditor.SaveEditor\SkyEditor.SaveEditor.csproj" />
   </ItemGroup>

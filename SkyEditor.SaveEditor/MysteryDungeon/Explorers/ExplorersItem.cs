@@ -144,9 +144,9 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             return Name;
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            return obj is ExplorersItem && ID == (obj as ExplorersItem).ID && Parameter == (obj as ExplorersItem).Parameter;
+            return obj is ExplorersItem item && ID == item.ID && Parameter == item.Parameter;
         }
 
         public override int GetHashCode()

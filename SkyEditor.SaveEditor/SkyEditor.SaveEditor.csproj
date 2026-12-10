@@ -88,7 +88,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\..\..\Mimeo.DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
     <ProjectReference Include="..\..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
   </ItemGroup>

@@ -61,6 +61,24 @@ namespace SkyEditor.Blazor.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Is Female.
+        /// </summary>
+        internal static string explorerspokemonidviewmodel_isfemale {
+            get {
+                return ResourceManager.GetString("explorerspokemonidviewmodel_isfemale", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pokemon.
+        /// </summary>
+        internal static string explorerspokemonidviewmodel_pokemonid {
+            get {
+                return ResourceManager.GetString("explorerspokemonidviewmodel_pokemonid", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Rank Points.
         /// </summary>
         internal static string skysavegeneralviewmodel_explorerrankpoints {
@@ -115,11 +133,56 @@ namespace SkyEditor.Blazor.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Original Partner Name.
+        /// </summary>
+        internal static string skysavehistoryviewmodel_originalpartnername {
+            get {
+                return ResourceManager.GetString("skysavehistoryviewmodel_originalpartnername", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Original Partner Pokemon.
+        /// </summary>
+        internal static string skysavehistoryviewmodel_originalpartnerpokemon {
+            get {
+                return ResourceManager.GetString("skysavehistoryviewmodel_originalpartnerpokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Original Player Name.
+        /// </summary>
+        internal static string skysavehistoryviewmodel_originalplayername {
+            get {
+                return ResourceManager.GetString("skysavehistoryviewmodel_originalplayername", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Original Player Pokemon.
+        /// </summary>
+        internal static string skysavehistoryviewmodel_originalplayerpokemon {
+            get {
+                return ResourceManager.GetString("skysavehistoryviewmodel_originalplayerpokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to General.
         /// </summary>
         internal static string skysaveviewmodel_general {
             get {
                 return ResourceManager.GetString("skysaveviewmodel_general", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to History.
+        /// </summary>
+        internal static string skysaveviewmodel_history {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_history", resourceCulture);
             }
         }
     }

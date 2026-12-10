@@ -6,7 +6,7 @@
 @using SkyEditor.SaveEditor
 
 <PageTitle>Editor</PageTitle>
-<InputFile id="romFile" OnChange="OnFileSelected" class="form-control" />
+<InputFile OnChange="OnFileSelected" class="form-control" />
 
 @if (editorViewModel != null)
 {
@@ -16,7 +16,7 @@
         {
             case ViewModel viewModel:
             <div>
-                <DynamicEditForm ViewModel="viewModel" />
+                <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" HideFieldNames="true" />
             </div>
                 break;
         }
@@ -42,6 +42,12 @@
 
     private async Task LoadFile()
     {
+        if (file == null)
+        {
+            throw new InvalidOperationException("File cannot be null");
+        }
+
+        editorViewModel.OpenFiles.Clear();
         await editorViewModel.OpenFile(file);
     }
 

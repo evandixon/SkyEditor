@@ -117,6 +117,12 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
+  <data name="explorerspokemonidviewmodel_isfemale" xml:space="preserve">
+    <value>Is Female</value>
+  </data>
+  <data name="explorerspokemonidviewmodel_pokemonid" xml:space="preserve">
+    <value>Pokemon</value>
+  </data>
   <data name="skysavegeneralviewmodel_explorerrankpoints" xml:space="preserve">
     <value>Rank Points</value>
   </data>
@@ -135,7 +141,22 @@
   <data name="skysavegeneralviewmodel_teamname" xml:space="preserve">
     <value>Team Name</value>
   </data>
+  <data name="skysavehistoryviewmodel_originalpartnername" xml:space="preserve">
+    <value>Original Partner Name</value>
+  </data>
+  <data name="skysavehistoryviewmodel_originalpartnerpokemon" xml:space="preserve">
+    <value>Original Partner Pokemon</value>
+  </data>
+  <data name="skysavehistoryviewmodel_originalplayername" xml:space="preserve">
+    <value>Original Player Name</value>
+  </data>
+  <data name="skysavehistoryviewmodel_originalplayerpokemon" xml:space="preserve">
+    <value>Original Player Pokemon</value>
+  </data>
   <data name="skysaveviewmodel_general" xml:space="preserve">
     <value>General</value>
+  </data>
+  <data name="skysaveviewmodel_history" xml:space="preserve">
+    <value>History</value>
   </data>
 </root>

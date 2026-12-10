@@ -16,6 +16,11 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             RawID = rawID;
         }
 
+        public ExplorersPokemonId(int id, bool isFemale)
+        {
+            RawID = id + (isFemale ? 600 : 0);
+        }
+
         public int RawID { get; set; }
 
         public int ID
