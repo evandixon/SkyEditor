@@ -46,6 +46,7 @@ namespace SkyEditor.SaveEditor
 
         public virtual async Task<BinaryFile> ToBinary()
         {
+            PreSave();
             var f = new BinaryFile(new MemoryStream());
             f.SetLength((int)Math.Ceiling(Bits.Count / (decimal)8) - 1);
             for (int i = 0; i < f.Length; i++)
