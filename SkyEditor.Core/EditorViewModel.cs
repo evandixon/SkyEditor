@@ -41,7 +41,8 @@ namespace SkyEditor.Core
                     {
                         Name = Path.GetFileName(binaryFile.Filename) ?? string.Empty,
                         Filename = binaryFile.Filename,
-                        File = await fileType.Load(binaryFile)
+                        File = await fileType.Load(binaryFile),
+                        FileType = fileType
                     });
                     return true;
                 }

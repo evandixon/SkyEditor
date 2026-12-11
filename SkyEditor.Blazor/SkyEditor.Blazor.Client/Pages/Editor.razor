@@ -5,20 +5,21 @@
 @using SkyEditor.IO.Binary
 @using SkyEditor.SaveEditor
 
+@inject IJSRuntime JS
+
 <PageTitle>Editor</PageTitle>
+
+<h1>Sky Editor</h1>
+
 <InputFile OnChange="OnFileSelected" class="form-control" />
 
 @if (editorViewModel != null)
 {
     @foreach (var file in editorViewModel.OpenFiles)
     {
-        switch (file.File)
+        if (file.File is ViewModel viewModel)
         {
-            case ViewModel viewModel:
-            <div>
-                <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" HideFieldNames="true" />
-            </div>
-                break;
+            <DynamicEditForm ViewModel="viewModel" HideFieldNames="true" OnSubmit="viewModel => OnSaveClicked(file)" />
         }
     }
 }
@@ -49,6 +50,19 @@
 
         editorViewModel.OpenFiles.Clear();
         await editorViewModel.OpenFile(file);
+    }
+
+    private async Task OnSaveClicked(FileViewModel file)
+    {
+        using var binaryFile = await file.FileType.Save(file.File);
+        await DownloadFile(file.Name ?? "file.sav", await binaryFile.ReadArrayAsync());
+    }
+
+    
+    private async Task DownloadFile(string fileName, byte[] data)
+    {
+        using var streamRef = new DotNetStreamReference(new MemoryStream(data));
+        await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
     }
 
     private class BlazorViewModel : EditorViewModel

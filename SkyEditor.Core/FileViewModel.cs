@@ -11,5 +11,7 @@ namespace SkyEditor.Core
         public required string Name { get; set; }
         public string? Filename { get; set; }
         public required object File { get; set; }
+
+        public required IFileType FileType { get; set; }
     }
 }

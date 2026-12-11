@@ -2,6 +2,7 @@
 using SkyEditor.IO.FileSystem;
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace SkyEditor.SaveEditor
@@ -42,6 +43,17 @@ namespace SkyEditor.SaveEditor
         protected virtual void PreSave()
         {
         }
+
+        public virtual async Task<BinaryFile> ToBinary()
+        {
+            var f = new BinaryFile(new MemoryStream());
+            f.SetLength((int)Math.Ceiling(Bits.Count / (decimal)8) - 1);
+            for (int i = 0; i < f.Length; i++)
+            {
+                await f.WriteAsync(i, (byte)Bits.GetInt(i, 0, 8));
+            }
+            return f;
+        } 
 
         public virtual async Task Save(string filename, IFileSystem provider)
         {

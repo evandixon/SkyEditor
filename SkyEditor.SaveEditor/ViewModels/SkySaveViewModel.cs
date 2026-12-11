@@ -26,6 +26,14 @@ namespace SkyEditor.SaveEditor.ViewModels
 
         private readonly SkySave model;
 
+        public SkySave ToModel()
+        {
+            // To-do: the rest
+            model.TeamName = this.General.TeamName;
+
+            return this.model;
+        }
+
         public SkySaveGeneralViewModel General { get; }
 
         public SkySaveInventoryViewModel Inventory { get; }
