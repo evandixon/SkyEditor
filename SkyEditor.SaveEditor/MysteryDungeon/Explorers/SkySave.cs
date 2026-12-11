@@ -74,19 +74,14 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             public virtual int CroagunkShopNumber => 8;            
         }
 
-        public SkySave() : base()
+        public SkySave(BinaryFile file) : this(file.ReadArray())
         {
-            Offsets = new SkyOffsets();
         }
 
         public SkySave(IEnumerable<byte> rawData) : base(rawData)
         {
             Offsets = new SkyOffsets();
             Init();
-        }
-
-        public SkySave(BinaryFile file) : this(file.ReadArray())
-        {
         }
 
         public SkyOffsets Offsets { get; set; }

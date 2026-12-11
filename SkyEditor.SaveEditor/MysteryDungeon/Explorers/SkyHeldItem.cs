@@ -82,13 +82,13 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// If this flag is false, this item should be considered non-existant.
         /// </remarks>
         public bool IsValid { get; set; }
-        protected bool Flag1 { get; set; }
-        protected bool Flag2 { get; set; }
-        protected bool Flag3 { get; set; }
-        protected bool Flag4 { get; set; }
-        protected bool Flag5 { get; set; }
-        protected bool Flag6 { get; set; }
-        protected bool Flag7 { get; set; }
+        public bool Flag1 { get; set; }
+        public bool Flag2 { get; set; }
+        public bool Flag3 { get; set; }
+        public bool Flag4 { get; set; }
+        public bool Flag5 { get; set; }
+        public bool Flag6 { get; set; }
+        public bool Flag7 { get; set; }
 
         public ItemHolder Holder { get; set; }
 

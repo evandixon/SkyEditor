@@ -2,6 +2,7 @@
 using SkyEditor.SaveEditor.MysteryDungeon.Explorers;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -21,31 +22,39 @@ namespace SkyEditor.SaveEditor.ViewModels
             this.SpEpisodeParty = new SkySaveSpEpisodePartyViewModel(model);
             this.History = new SkySaveHistoryViewModel(model);
 
-            this.Tabs = [General, History];
+            this.Tabs = [General, Inventory, History];
         }
 
         private readonly SkySave model;
 
         public SkySave ToModel()
         {
-            // To-do: the rest
-            model.TeamName = this.General.TeamName;
+            this.General.UpdateModel(model);
+            this.Inventory.UpdateModel(model);
+            this.History.UpdateModel(model);
 
             return this.model;
         }
 
+        [Display(Name = "General")]
         public SkySaveGeneralViewModel General { get; }
 
+        [Display(Name = "Inventory")]
         public SkySaveInventoryViewModel Inventory { get; }
 
+        [Display(Name = "Stored Pokemon")]
         public SkySavePokemonStorageViewModel StoredPokemon { get; }
 
+        [Display(Name = "Party")]
         public SkySavePartyViewModel Party { get; }
 
+        [Display(Name = "Sp. Episode Party")]
         public SkySaveSpEpisodePartyViewModel SpEpisodeParty { get; }
 
+        [Display(Name = "History")]
         public SkySaveHistoryViewModel History { get; }
 
+        [Display(Name = "Tabs")]
         public List<ViewModel> Tabs { get; }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -68,13 +77,34 @@ namespace SkyEditor.SaveEditor.ViewModels
                 this.ExplorerRankPoints = model.ExplorerRankPoints;
             }
 
+            public void UpdateModel(SkySave model)
+            {
+                model.TeamName = this.TeamName;
+                model.HeldMoney = this.HeldMoney;
+                model.SpEpisodeHeldMoney= this.SpEpisodeHeldMoney;
+                model.StoredMoney = this.StoredMoney;
+                model.NumberOfAdventures = this.NumberOfAdventures;
+                model.ExplorerRankPoints = this.ExplorerRankPoints;
+            }
+
             public override string? Name => "skysaveviewmodel_general";
 
+            [Display(Name = "Team Name")]
             public string TeamName { get; set; }
+
+            [Display(Name = "Held Money")]
             public int HeldMoney { get; set; }
+
+            [Display(Name = "Sp. Episode Held Money")]
             public int SpEpisodeHeldMoney { get; set; }
+
+            [Display(Name = "Stored Money")]
             public int StoredMoney { get; set; }
+
+            [Display(Name = "Adventures")]
             public int NumberOfAdventures { get; set; }
+
+            [Display(Name = "Rank Points")]
             public int ExplorerRankPoints { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -92,20 +122,155 @@ namespace SkyEditor.SaveEditor.ViewModels
         {
             public SkySaveInventoryViewModel(SkySave model)
             {
-                this.StoredItems = model.StoredItems;
-                this.HeldItems = model.HeldItems;
-                this.SpEpisodeHeldItems = model.SpEpisodeHeldItems;
+                //this.StoredItems = model.StoredItems;
+                this.HeldItems = new SkySaveHeldItemsViewModel(model.HeldItems);
+                this.SpEpisodeHeldItems = new SkySaveHeldItemsViewModel(model.SpEpisodeHeldItems);
+
+                this.Tabs = [HeldItems, SpEpisodeHeldItems];
             }
 
-            public List<ExplorersItem> StoredItems { get; set; }
-            public List<SkyHeldItem> HeldItems { get; set; }
-            public List<SkyHeldItem> SpEpisodeHeldItems { get; set; }
+            //public SkySaveHeldItemsViewModel StoredItems { get; set; }
+            [Display(Name = "Held Items")]
+            public SkySaveHeldItemsViewModel HeldItems { get; set; }
+
+            [Display(Name = "Sp. Episode Held Items")]
+            public SkySaveHeldItemsViewModel SpEpisodeHeldItems { get; set; }
+
+            [Display(Name = "Tabs")]
+            public List<ViewModel> Tabs { get; set; }
+
+            public void UpdateModel(SkySave model)
+            {
+
+            }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
             {
-                yield return Table(() => StoredItems);
-                yield return Table(() => HeldItems);
-                yield return Table(() => SpEpisodeHeldItems);
+                yield return new TabsFieldDefinition(() => Tabs);
+            }
+        }
+
+        public class SkySaveHeldItemsViewModel : ViewModel
+        {
+            public SkySaveHeldItemsViewModel(List<SkyHeldItem> items)
+            {
+                Items = items.Select(i => new SkySaveHeldItemViewModel(i)).ToList();
+            }
+
+            public List<SkyHeldItem> ToModel()
+            {
+                return Items.Select(i => i.ToModel()).ToList();
+            }
+
+            [Display(Name = "Items")]
+            public List<SkySaveHeldItemViewModel> Items { get; set; }
+
+            protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+            {
+                yield return Table(() => Items);
+            }
+        }
+
+        public class SkySaveHeldItemViewModel : ViewModel
+        {
+            public SkySaveHeldItemViewModel() : this(new SkyHeldItem())
+            {
+            }
+
+            public SkySaveHeldItemViewModel(SkyHeldItem item)
+            {
+                this.ItemId = item.ID.ToString();
+                this.ContainedItemId = item.ContainedItemID.ToString();
+                this.Quantity = item.Quantity;
+                this.IsBox = item.IsBox;
+                this.IsUsedTM = item.IsUsedTM;
+                this.IsStackableItem = item.IsStackableItem;
+                this.IsValid = item.IsValid;
+                this.Flag1 = item.Flag1;
+                this.Flag2 = item.Flag2;
+                this.Flag3 = item.Flag3;
+                this.Flag4 = item.Flag4;
+                this.Flag5 = item.Flag5;
+                this.Flag6 = item.Flag6;
+                this.Flag7 = item.Flag7;
+                this.Holder = item.Holder;
+            }
+
+            public SkyHeldItem ToModel()
+            {
+                var item = new SkyHeldItem
+                {
+                    ID = int.TryParse(this.ItemId, out var itemId) ? itemId : 0,
+                    IsValid = this.IsValid,
+                    Flag1 = this.Flag1,
+                    Flag2 = this.Flag2,
+                    Flag3 = this.Flag3,
+                    Flag4 = this.Flag4,
+                    Flag5 = this.Flag5,
+                    Flag6 = this.Flag6,
+                    Flag7 = this.Flag7,
+                    Holder = this.Holder
+                };
+
+                if (int.TryParse(this.ContainedItemId, out var containedItemId) && (!item.IsUsedTM || containedItemId >= 188))
+                {
+                    item.ContainedItemID = containedItemId;
+                }
+
+                item.Quantity = this.Quantity;
+
+                return item;
+            }
+
+            [Display(Name = "Item")]
+            public string? ItemId { get; set; }
+
+            [Display(Name = "Contained Item")]
+            public string? ContainedItemId { get; set; }
+
+            [Display(Name = "Quantity")]
+            public int Quantity { get; set; }
+
+            [Display(Name = "Is Box")]
+            public bool IsBox { get; set; }
+
+            [Display(Name = "Is Used TM")]
+            public bool IsUsedTM { get; set; }
+
+            [Display(Name = "Is Stackable Item")]
+            public bool IsStackableItem { get; set; }
+
+            [Display(Name = "Is Valid")]
+            public bool IsValid { get; set; }
+
+            [Display(Name = "Flag 1")]
+            public bool Flag1 { get; set; }
+
+            [Display(Name = "Flag 2")]
+            public bool Flag2 { get; set; }
+
+            [Display(Name = "Flag 3")]
+            public bool Flag3 { get; set; }
+
+            [Display(Name = "Flag 4")]
+            public bool Flag4 { get; set; }
+
+            [Display(Name = "Flag 5")]
+            public bool Flag5 { get; set; }
+
+            [Display(Name = "Flag 6")]
+            public bool Flag6 { get; set; }
+
+            [Display(Name = "Flag 7")]
+            public bool Flag7 { get; set; }
+
+            [Display(Name = "Holder")]
+            public ItemHolder Holder { get; set; }
+
+            protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+            {
+                yield return new SingleSelectDropDownFormFieldDefinition(() => ItemId,
+                    Lists.SkyItems.Select(i => new ListItem(i.Value, i.Key.ToString())).ToList());
             }
         }
 
@@ -118,8 +283,13 @@ namespace SkyEditor.SaveEditor.ViewModels
                 this.StoredPokemon = model.StoredPokemon.Skip(5).ToList();
             }
 
+            [Display(Name = "Stored Player & Partner")]
             public List<SkyStoredPokemon> StoredPlayerPartner { get; set; }
+
+            [Display(Name = "Stored Sp. Episode Pokemon")]
             public List<SkyStoredPokemon> StoredSpEpisodePokemon { get; set; }
+
+            [Display(Name = "Stored Pokemon")]
             public List<SkyStoredPokemon> StoredPokemon { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -137,6 +307,7 @@ namespace SkyEditor.SaveEditor.ViewModels
                 this.ActivePokemon = model.ActivePokemon;
             }
 
+            [Display(Name = "Active Pokemon")]
             public List<SkyActivePokemon> ActivePokemon { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -152,6 +323,7 @@ namespace SkyEditor.SaveEditor.ViewModels
                 this.SpEpisodeActivePokemon = model.SpEpisodeActivePokemon;
             }
 
+            [Display(Name = "Sp. Episode Active Pokemon")]
             public List<SkyActivePokemon> SpEpisodeActivePokemon { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -170,11 +342,26 @@ namespace SkyEditor.SaveEditor.ViewModels
                 this.OriginalPartnerPokemon = new ExplorersPokemonIdViewModel(model.OriginalPartnerPokemon);
             }
 
+            public void UpdateModel(SkySave model)
+            {
+                model.OriginalPlayerName = this.OriginalPlayerName;
+                model.OriginalPartnerName = this.OriginalPartnerName;
+                model.OriginalPlayerPokemon = this.OriginalPlayerPokemon.ToModel();
+                model.OriginalPartnerPokemon = this.OriginalPartnerPokemon.ToModel();
+            }
+
             public override string? Name => "skysaveviewmodel_history";
 
+            [Display(Name = "Original Player Name")]
             public string OriginalPlayerName { get; set; }
+
+            [Display(Name = "Original Partner Name")]
             public string OriginalPartnerName { get; set; }
+
+            [Display(Name = "Original Player Pokemon")]
             public ExplorersPokemonIdViewModel OriginalPlayerPokemon { get; set; }
+
+            [Display(Name = "Original Partner Pokemon")]
             public ExplorersPokemonIdViewModel OriginalPartnerPokemon { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -199,8 +386,10 @@ namespace SkyEditor.SaveEditor.ViewModels
                 return new ExplorersPokemonId(int.Parse(PokemonId), IsFemale);
             }
 
+            [Display(Name = "Pokemon")]
             public string PokemonId { get; set; }
 
+            [Display(Name = "Is Female")]
             public bool IsFemale { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
