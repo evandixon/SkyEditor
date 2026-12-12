@@ -1,9 +1,12 @@
 ﻿@page "/editor"
 @using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.Forms
+@using Mimeo.DynamicUI.Extensions
+@using SkyEditor.Blazor.Client.Components
 @using SkyEditor.Core
 @using SkyEditor.IO.Binary
 @using SkyEditor.SaveEditor
+@using SkyEditor.SaveEditor.ViewModels
 
 @inject IJSRuntime JS
 
@@ -19,7 +22,7 @@
     {
         if (file.File is ViewModel viewModel)
         {
-            <DynamicEditForm ViewModel="viewModel" OnSubmit="viewModel => OnSaveClicked(file)" />
+            <DynamicEditForm ViewModel="viewModel" OnSubmit="viewModel => OnSaveClicked(file)" CustomFormFieldTypes="customFormFieldTypes" />
         }
     }
 }
@@ -28,6 +31,13 @@
 
     private IBrowserFile? file;
     private BlazorViewModel editorViewModel = new();
+    private static readonly Dictionary<string, Type> customFormFieldTypes = new()
+    {
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkySaveHeldItemViewModel>(x => x.ItemId)] = typeof(SkyHeldItemSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkySaveStoredItemViewModel>(x => x.ItemId)] = typeof(SkyStoredItemSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkyStoredPokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkyActivePokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField)
+    };
 
     protected override void OnInitialized()
     {

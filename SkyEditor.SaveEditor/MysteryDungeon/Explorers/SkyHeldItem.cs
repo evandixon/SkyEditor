@@ -97,9 +97,9 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             return new SkyHeldItem(this.ToBitBlock());
         }
 
-        public override bool Equals(object obj)
+        public override bool Equals(object? obj)
         {
-            return obj is SkyHeldItem && ToBitBlock().Bits.SequenceEqual((obj as SkyHeldItem).ToBitBlock().Bits);
+            return obj is SkyHeldItem skyHeldItem && ToBitBlock().Bits.SequenceEqual(skyHeldItem.ToBitBlock().Bits);
         }
 
         public override int GetHashCode()

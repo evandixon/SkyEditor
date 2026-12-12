@@ -168,4 +168,16 @@
   <data name="skysaveviewmodel_inventory_spepisodehelditems" xml:space="preserve">
     <value>Sp. Episode Held Items</value>
   </data>
+  <data name="skysaveviewmodel_inventory_storeditems" xml:space="preserve">
+    <value>Stored Items</value>
+  </data>
+  <data name="skysaveviewmodel_party" xml:space="preserve">
+    <value>Party</value>
+  </data>
+  <data name="skysaveviewmodel_spepisodeparty" xml:space="preserve">
+    <value>Sp. Episode Party</value>
+  </data>
+  <data name="skysaveviewmodel_storedpokemon" xml:space="preserve">
+    <value>Stored Pokemon</value>
+  </data>
 </root>
