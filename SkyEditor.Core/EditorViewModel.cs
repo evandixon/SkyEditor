@@ -28,6 +28,24 @@ namespace SkyEditor.Core
             return await OpenFile(binaryFile);
         }
 
+        public async Task<bool> OpenFile(Stream stream, string? filename = null)
+        {
+            var binaryFile = new BinaryFile(stream)
+            {
+                Filename = filename
+            };
+            return await OpenFile(binaryFile);
+        }
+
+        public async Task<bool> OpenFile(byte[] rawData, string? filename = null)
+        {
+            var binaryFile = new BinaryFile(rawData)
+            {
+                Filename = filename
+            };
+            return await OpenFile(binaryFile);
+        }
+
         public async Task<bool> OpenFile(BinaryFile binaryFile)
         {
             var fileExtension = Path.GetExtension(binaryFile.Filename)?.TrimStart('.') ?? string.Empty;

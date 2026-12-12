@@ -84,11 +84,11 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Extensions.Localization" Version="10.0.16" />
-    <PackageReference Include="SkyEditor.IO" Version="5.1.19" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
+    <ProjectReference Include="..\..\SkyEditor.IO\SkyEditor.IO\SkyEditor.IO.csproj" />
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
   </ItemGroup>
 

@@ -46,7 +46,7 @@
 @code {
 
     private int inputFileKey;
-    private BlazorViewModel editorViewModel = new();
+    private EditorViewModel editorViewModel = new();
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
         [StringLocalizerExtensions.GetPropertyNameKey<SkySaveHeldItemViewModel>(x => x.ItemId)] = typeof(SkyHeldItemSummaryField),
@@ -91,25 +91,12 @@
     private async Task LoadFile(PickedFile pickedFile)
     {
         editorViewModel.OpenFiles.Clear();
-        await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024));
+        await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024), pickedFile.Name);
     }
 
     private async Task OnSaveClicked(FileViewModel file)
     {
         using var binaryFile = await file.FileType.Save(file.File);
         await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", await binaryFile.ReadArrayAsync());
-    }
-
-
-    private class BlazorViewModel : EditorViewModel
-    {
-        public async Task OpenFile(byte[] data)
-        {
-            var memoryStream = new MemoryStream(data);
-
-            var binaryFile = new BinaryFile(memoryStream);
-            //binaryFile.Filename = file.Name;
-            await base.OpenFile(binaryFile);
-        }
     }
 }
