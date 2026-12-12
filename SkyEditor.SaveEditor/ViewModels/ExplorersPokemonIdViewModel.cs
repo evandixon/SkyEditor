@@ -13,8 +13,8 @@ namespace SkyEditor.SaveEditor.ViewModels
     {
         public ExplorersPokemonIdViewModel(ExplorersPokemonId id)
         {
-            PokemonId = id.ID.ToString();
-            IsFemale = id.IsFemale;
+            _pokemonId = id.ID.ToString();
+            _isFemale = id.IsFemale;
         }
 
         public ExplorersPokemonId ToModel()
@@ -23,10 +23,30 @@ namespace SkyEditor.SaveEditor.ViewModels
         }
 
         [Display(Name = "Pokemon")]
-        public string PokemonId { get; set; }
+        public string PokemonId
+        {
+            get => _pokemonId;
+            set
+            {
+                if (_pokemonId == value) return;
+                _pokemonId = value;
+                RaisePropertyChanged(nameof(PokemonId));
+            }
+        }
+        private string _pokemonId;
 
         [Display(Name = "Is Female")]
-        public bool IsFemale { get; set; }
+        public bool IsFemale
+        {
+            get => _isFemale;
+            set
+            {
+                if (_isFemale == value) return;
+                _isFemale = value;
+                RaisePropertyChanged(nameof(IsFemale));
+            }
+        }
+        private bool _isFemale;
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {

@@ -22,7 +22,23 @@ namespace SkyEditor.SaveEditor.ViewModels
             this.StoredPokemon = new SkySavePokemonStorageViewModel(model);
             this.History = new SkySaveHistoryViewModel(model);
 
+            LinkPartyToStoredPokemon(this.Party.Pokemon, "In Party");
+            LinkPartyToStoredPokemon(this.SpEpisodeParty.Pokemon, "In Sp. Episode Party");
+
             this.Tabs = [General, Party, SpEpisodeParty, StoredItems, StoredPokemon, History];
+        }
+
+        private void LinkPartyToStoredPokemon(SkySavePartyViewModel party, string partyLabel)
+        {
+            foreach (var active in party.ActivePokemon)
+            {
+                if (active.RosterNumber >= 0 && active.RosterNumber < StoredPokemon.StoredPokemon.Count)
+                {
+                    var stored = StoredPokemon.StoredPokemon[active.RosterNumber];
+                    active.LinkStoredPokemon(stored);
+                    stored.LinkActivePokemon(active, partyLabel);
+                }
+            }
         }
 
         private readonly SkySave model;
