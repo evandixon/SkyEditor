@@ -1,8 +1,9 @@
-﻿@page "/ds-rom-patcher"
+@page "/ds-rom-patcher"
 @using Microsoft.JSInterop
 @using VCDiff.Shared
-@inject IJSRuntime JS
-@rendermode InteractiveWebAssembly
+@using SkyEditor.Blazor.Client.Services
+@inject IFileDialogService FileDialogs
+@rendermode AppRenderMode.Interactive
 
 <PageTitle>DS ROM Patcher</PageTitle>
 
@@ -18,12 +19,12 @@
 <div class="container">
     <div class="mb-3">
         <label for="romFile" class="form-label">ROM File:</label>
-        <InputFile id="romFile" OnChange="OnRomFileSelected" class="form-control" />
+        <FileInput Id="romFile" Title="Select ROM" OnFileSelected="OnRomFileSelected" />
     </div>
 
     <div class="mb-3">
         <label for="patchFile" class="form-label">Patch File:</label>
-        <InputFile id="patchFile" OnChange="OnPatchFileSelected" class="form-control" />
+        <FileInput Id="patchFile" Title="Select patch" OnFileSelected="OnPatchFileSelected" />
     </div>
 
     <div class="mb-3">
@@ -46,24 +47,24 @@
 </div>
 
 @code {
-    private IBrowserFile? romFile;
-    private IBrowserFile? patchFile;
+    private PickedFile? romFile;
+    private PickedFile? patchFile;
     private string statusMessage = string.Empty;
     private string alertClass = "alert-info";
     private bool isProcessing = false;
 
     private bool CanApplyPatch => romFile != null && patchFile != null && !isProcessing;
 
-    private void OnRomFileSelected(InputFileChangeEventArgs e)
+    private void OnRomFileSelected(PickedFile file)
     {
-        romFile = e.File;
+        romFile = file;
         statusMessage = $"ROM file selected: {romFile.Name}";
         alertClass = "alert-info";
     }
 
-    private void OnPatchFileSelected(InputFileChangeEventArgs e)
+    private void OnPatchFileSelected(PickedFile file)
     {
-        patchFile = e.File;
+        patchFile = file;
         statusMessage = $"Patch file selected: {patchFile.Name}";
         alertClass = "alert-info";
     }
@@ -80,21 +81,13 @@
 
         try
         {
-            var romBytes = new byte[romFile.Size];
-            using (var romReadStream = romFile.OpenReadStream(maxAllowedSize: 512 * 1024 * 1024))
-            {
-                Console.WriteLine("Reading ROM bytes");
-                await romReadStream.ReadExactlyAsync(romBytes);
-                Console.WriteLine("Finished reading ROM bytes");
-            }
+            Console.WriteLine("Reading ROM bytes");
+            var romBytes = await romFile.ReadAllBytesAsync(512 * 1024 * 1024);
+            Console.WriteLine("Finished reading ROM bytes");
 
-            var patchBytes = new byte[patchFile.Size];
-            using (var patchReadStream = patchFile.OpenReadStream(maxAllowedSize: 512 * 1024 * 1024))
-            {
-                Console.WriteLine("Reading patch bytes");
-                await patchReadStream.ReadExactlyAsync(patchBytes);
-                Console.WriteLine("Finished reading patch bytes");
-            }
+            Console.WriteLine("Reading patch bytes");
+            var patchBytes = await patchFile.ReadAllBytesAsync(512 * 1024 * 1024);
+            Console.WriteLine("Finished reading patch bytes");
 
             using var outputStream = new MemoryStream();
             var romReader = new VCDiff.Shared.ByteBuffer(romBytes);
@@ -111,14 +104,14 @@
 
             if (result == VCDiff.Includes.VCDiffResult.SUCCESS)
             {
-                statusMessage = $"Patch applied successfully! Bytes written: {bytesWritten}. Downloading...";
+                statusMessage = $"Patch applied successfully! Bytes written: {bytesWritten}. Saving...";
                 alertClass = "alert-success";
                 StateHasChanged();
 
                 var outputFileName = Path.GetFileNameWithoutExtension(romFile.Name) + "_patched" + Path.GetExtension(romFile.Name);
-                await DownloadFile(outputFileName, outputStream.ToArray());
+                await FileDialogs.SaveFileAsync(outputFileName, outputStream.ToArray());
 
-                statusMessage = $"Download complete! File: {outputFileName}";
+                statusMessage = $"Save complete! File: {outputFileName}";
             }
             else
             {
@@ -138,12 +131,6 @@
             isProcessing = false;
             StateHasChanged();
         }
-    }
-
-    private async Task DownloadFile(string fileName, byte[] data)
-    {
-        using var streamRef = new DotNetStreamReference(new MemoryStream(data));
-        await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
     }
 
     private static string FormatBytes(long bytes)

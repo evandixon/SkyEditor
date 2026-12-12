@@ -1,0 +1,48 @@
+@using SkyEditor.Blazor.Client.Services
+@inject IFileDialogService FileDialogs
+
+@if (FileDialogs.IsNative)
+{
+    <div class="input-group">
+        <button id="@Id" type="button" class="btn btn-outline-secondary" @onclick="BrowseAsync">Browse...</button>
+        <input type="text" class="form-control" readonly value="@selectedName" placeholder="No file selected" />
+    </div>
+}
+else
+{
+    <InputFile id="@Id" OnChange="OnBrowserFileChanged" class="form-control" />
+}
+
+@code {
+    private string? selectedName;
+
+    [Parameter] public string? Id { get; set; }
+
+    [Parameter] public string Title { get; set; } = "Select a file";
+
+    [Parameter] public EventCallback<PickedFile> OnFileSelected { get; set; }
+
+    private async Task BrowseAsync()
+    {
+        var picked = await FileDialogs.OpenFileAsync(Title);
+        if (picked != null)
+        {
+            selectedName = picked.Name;
+            await OnFileSelected.InvokeAsync(picked);
+        }
+    }
+
+    private async Task OnBrowserFileChanged(InputFileChangeEventArgs e)
+    {
+        var file = e.File;
+        selectedName = file.Name;
+        var picked = new PickedFile(file.Name, file.Size, async maxSize =>
+        {
+            var bytes = new byte[file.Size];
+            using var stream = file.OpenReadStream(maxAllowedSize: maxSize);
+            await stream.ReadExactlyAsync(bytes);
+            return bytes;
+        });
+        await OnFileSelected.InvokeAsync(picked);
+    }
+}

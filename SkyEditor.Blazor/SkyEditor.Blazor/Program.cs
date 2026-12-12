@@ -1,4 +1,5 @@
 using Radzen;
+using SkyEditor.Blazor.Client;
 using SkyEditor.Blazor.Client.Pages;
 using SkyEditor.Blazor.Components;
 
@@ -15,7 +16,7 @@ namespace SkyEditor.Blazor
                 .AddInteractiveWebAssemblyComponents()
                 .AddInteractiveServerComponents();
 
-            builder.Services.AddRadzenComponents();
+            builder.Services.AddSkyEditorClientServices();
 
             var app = builder.Build();
 

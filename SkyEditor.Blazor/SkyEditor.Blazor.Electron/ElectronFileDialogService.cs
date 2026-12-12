@@ -1,0 +1,69 @@
+using ElectronNET.API;
+using ElectronNET.API.Entities;
+using SkyEditor.Blazor.Client.Services;
+using ElectronApi = ElectronNET.API.Electron;
+
+namespace SkyEditor.Blazor.Electron
+{
+    /// <summary>
+    /// Native file access via Electron dialogs and the local file system.
+    /// Safe to use directly because in the Electron host the server runs on the user's machine.
+    /// </summary>
+    public class ElectronFileDialogService : IFileDialogService
+    {
+        public bool IsNative => true;
+
+        public async Task<PickedFile?> OpenFileAsync(string title)
+        {
+            var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
+            if (window == null)
+            {
+                return null;
+            }
+
+            var options = new OpenDialogOptions
+            {
+                Title = title,
+                Properties = new[] { OpenDialogProperty.openFile },
+                Filters = new[] { new FileFilter { Name = "All Files", Extensions = new[] { "*" } } }
+            };
+
+            var paths = await ElectronApi.Dialog.ShowOpenDialogAsync(window, options);
+            var path = paths?.FirstOrDefault();
+            if (string.IsNullOrEmpty(path))
+            {
+                return null;
+            }
+
+            var size = new FileInfo(path).Length;
+            return new PickedFile(Path.GetFileName(path), size, async maxSize =>
+            {
+                if (size > maxSize)
+                {
+                    throw new InvalidOperationException($"File is too large ({size} bytes; maximum is {maxSize}).");
+                }
+
+                return await File.ReadAllBytesAsync(path);
+            });
+        }
+
+        public async Task SaveFileAsync(string suggestedName, byte[] data)
+        {
+            var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
+            if (window == null)
+            {
+                return;
+            }
+
+            var path = await ElectronApi.Dialog.ShowSaveDialogAsync(window, new SaveDialogOptions
+            {
+                DefaultPath = suggestedName
+            });
+
+            if (!string.IsNullOrEmpty(path))
+            {
+                await File.WriteAllBytesAsync(path, data);
+            }
+        }
+    }
+}

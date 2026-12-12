@@ -7,16 +7,17 @@
 @using SkyEditor.IO.Binary
 @using SkyEditor.SaveEditor
 @using SkyEditor.SaveEditor.ViewModels
-@rendermode InteractiveWebAssembly
+@rendermode AppRenderMode.Interactive
 
-@inject IJSRuntime JS
+@using SkyEditor.Blazor.Client.Services
+@inject IFileDialogService FileDialogs
 @inject DialogService DialogService
 
 <PageTitle>Editor</PageTitle>
 
 <h1>Sky Editor</h1>
 
-<InputFile @key="inputFileKey" OnChange="OnFileSelected" class="form-control" />
+<FileInput @key="inputFileKey" Title="Open save file" OnFileSelected="OnFileSelected" />
 
 @if (editorViewModel != null)
 {
@@ -44,7 +45,6 @@
 
 @code {
 
-    private IBrowserFile? file;
     private int inputFileKey;
     private BlazorViewModel editorViewModel = new();
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
@@ -61,17 +61,15 @@
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
     }
 
-    private async Task OnFileSelected(InputFileChangeEventArgs e)
+    private async Task OnFileSelected(PickedFile pickedFile)
     {
-        file = e.File;
         try
         {
-            await LoadFile();
+            await LoadFile(pickedFile);
         }
         finally
         {
-            // Recreate the InputFile so its selection is cleared
-            file = null;
+            // Recreate the FileInput so its selection is cleared
             inputFileKey++;
         }
     }
@@ -90,38 +88,24 @@
         }
     }
 
-    private async Task LoadFile()
+    private async Task LoadFile(PickedFile pickedFile)
     {
-        if (file == null)
-        {
-            throw new InvalidOperationException("File cannot be null");
-        }
-
         editorViewModel.OpenFiles.Clear();
-        await editorViewModel.OpenFile(file);
+        await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024));
     }
 
     private async Task OnSaveClicked(FileViewModel file)
     {
         using var binaryFile = await file.FileType.Save(file.File);
-        await DownloadFile(file.Name ?? "file.sav", await binaryFile.ReadArrayAsync());
+        await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", await binaryFile.ReadArrayAsync());
     }
 
-    
-    private async Task DownloadFile(string fileName, byte[] data)
-    {
-        using var streamRef = new DotNetStreamReference(new MemoryStream(data));
-        await JS.InvokeVoidAsync("downloadFileFromStream", fileName, streamRef);
-    }
 
     private class BlazorViewModel : EditorViewModel
     {
-        public async Task OpenFile(IBrowserFile file)
+        public async Task OpenFile(byte[] data)
         {
-            var memoryStream = new MemoryStream();
-            using var fileStream = file.OpenReadStream(maxAllowedSize: 1 * 1024 * 1024);
-            await fileStream.CopyToAsync(memoryStream);
-            memoryStream.Seek(0, SeekOrigin.Begin);
+            var memoryStream = new MemoryStream(data);
 
             var binaryFile = new BinaryFile(memoryStream);
             //binaryFile.Filename = file.Name;

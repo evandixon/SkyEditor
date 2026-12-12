@@ -13,11 +13,7 @@ namespace SkyEditor.Blazor.Client
         {
             var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
-            builder.Services.AddRadzenComponents();
-            builder.Services.AddLocalization();
-            builder.Services.AddSingleton<IStringLocalizer, StringLocalizer<Language>>();
-            builder.Services.AddSingleton<IDateTimeConverter, DateTimeConverter>();
-            builder.Services.AddSingleton<TaskRunningService>();
+            builder.Services.AddSkyEditorClientServices();
 
             await builder.Build().RunAsync();
         }

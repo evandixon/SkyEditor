@@ -1,0 +1,24 @@
+namespace SkyEditor.Blazor.Client.Services
+{
+    /// <summary>
+    /// A file chosen by the user, independent of whether it came from a browser or the native file system.
+    /// </summary>
+    public sealed record PickedFile(string Name, long Size, Func<long, Task<byte[]>> ReadAllBytesAsync);
+
+    /// <summary>
+    /// Abstracts file open/save so pages work both in a browser (upload/download) and in Electron (native dialogs).
+    /// </summary>
+    public interface IFileDialogService
+    {
+        /// <summary>
+        /// True when native file dialogs are available (Electron). When false, pages should use browser upload controls.
+        /// </summary>
+        bool IsNative { get; }
+
+        /// <summary>Shows a native open dialog. Only valid when <see cref="IsNative"/> is true.</summary>
+        Task<PickedFile?> OpenFileAsync(string title);
+
+        /// <summary>Saves a file: a browser download, or a native save dialog.</summary>
+        Task SaveFileAsync(string suggestedName, byte[] data);
+    }
+}

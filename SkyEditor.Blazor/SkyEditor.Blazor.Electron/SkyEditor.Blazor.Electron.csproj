@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!--
+    Electron host for SkyEditor. Runs the same Client components as SkyEditor.Blazor, but inside an Electron window.
+    Pages using AppRenderMode.Interactive (Editor, DS ROM Patcher) run as InteractiveServer here so they can use native file access;
+    all other pages still run as WebAssembly.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+	  <AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
+  </PropertyGroup>
+
+
+	<PropertyGroup Label="ElectronNetCommon">
+		<ElectronPackageId>sky-editor</ElectronPackageId>
+		<Title>SkyEditor</Title>
+		<Description>A Blazor app running in Electron.</Description>
+		<Version>1.0.0</Version>
+		<Company>My Company</Company>
+		<Copyright>Copyright © $(Company)</Copyright>
+		<ElectronVersion>45.5.0</ElectronVersion>
+		<ElectronBuilderVersion>26.18.0</ElectronBuilderVersion>
+		<ElectronSingleInstance>true</ElectronSingleInstance>
+	</PropertyGroup>
+
+  <ItemGroup>
+	  <ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
+	  <ProjectReference Include="..\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj" />
+    <PackageReference Include="ElectronNET.Core.API" Version="0.7.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
+    <PackageReference Include="ElectronNET.Core" Version="0.7.0" />
+    <PackageReference Include="ElectronNET.Core.AspNet" Version="0.7.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include=".electron\.npmrc">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
+  </ItemGroup>
+
+</Project>
