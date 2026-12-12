@@ -1,9 +1,10 @@
+#if !WEB_ONLY
 using ElectronNET.API;
 using ElectronNET.API.Entities;
 using SkyEditor.Blazor.Client.Services;
 using ElectronApi = ElectronNET.API.Electron;
 
-namespace SkyEditor.Blazor.Electron
+namespace SkyEditor.Blazor.Services
 {
     /// <summary>
     /// Native file access via Electron dialogs and the local file system.
@@ -67,3 +68,4 @@ namespace SkyEditor.Blazor.Electron
         }
     }
 }
+#endif

@@ -1,16 +1,61 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk.Web">
 
-  <PropertyGroup>
-    <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
-  </PropertyGroup>
+	<!--
+    SkyEditor host. By default it runs inside Electron; pass the web flag on the command line to run as a regular ASP.NET Core web app.
+    The DebugWeb and ReleaseWeb configurations define WEB_ONLY and omit all Electron dependencies.
+  -->
+	<PropertyGroup>
+		<TargetFramework>net11.0</TargetFramework>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+		<Configurations>Debug;Release;DebugWeb;ReleaseWeb</Configurations>
+		<AspNetCoreHostingModel>OutOfProcess</AspNetCoreHostingModel>
+		<PackageId>SkyEditor.Blazor</PackageId>
+	</PropertyGroup>
 
-  <ItemGroup>
-    <ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
-    <ProjectReference Include="..\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj" />
-    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
-  </ItemGroup>
+	<PropertyGroup Condition="'$(Configuration)' == 'DebugWeb'">
+		<DebugSymbols>true</DebugSymbols>
+		<DebugType>portable</DebugType>
+		<Optimize>false</Optimize>
+		<DefineConstants>$(DefineConstants);DEBUG;TRACE;WEB_ONLY</DefineConstants>
+	</PropertyGroup>
+
+	<PropertyGroup Condition="'$(Configuration)' == 'ReleaseWeb'">
+		<DebugType>portable</DebugType>
+		<Optimize>true</Optimize>
+		<DefineConstants>$(DefineConstants);TRACE;WEB_ONLY</DefineConstants>
+	</PropertyGroup>
+
+	<PropertyGroup Label="ElectronNetCommon">
+		<ElectronPackageId>sky-editor</ElectronPackageId>
+		<Title>SkyEditor</Title>
+		<Description>A Blazor app running in Electron.</Description>
+		<Version>1.0.0</Version>
+		<Company>My Company</Company>
+		<Copyright>Copyright © $(Company)</Copyright>
+		<ElectronVersion>45.5.0</ElectronVersion>
+		<ElectronBuilderVersion>26.18.0</ElectronBuilderVersion>
+		<ElectronSingleInstance>true</ElectronSingleInstance>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
+		<ProjectReference Include="..\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
+	</ItemGroup>
+
+	<!-- Electron dependencies; omitted from the *Web configurations. -->
+	<ItemGroup Condition="'$(Configuration)' != 'DebugWeb' And '$(Configuration)' != 'ReleaseWeb'">
+		<PackageReference Include="ElectronNET.Core.API" Version="0.7.0" />
+		<PackageReference Include="ElectronNET.Core" Version="0.7.0" />
+		<PackageReference Include="ElectronNET.Core.AspNet" Version="0.7.0" />
+	</ItemGroup>
+
+	<ItemGroup Condition="'$(Configuration)' != 'DebugWeb' And '$(Configuration)' != 'ReleaseWeb'">
+		<None Include=".electron\.npmrc">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</None>
+	</ItemGroup>
 
 </Project>
