@@ -16,13 +16,13 @@ namespace SkyEditor.SaveEditor.ViewModels
             this.model = model;
 
             this.General = new SkySaveGeneralViewModel(model);
+            this.Party = new SkySavePartyGroupViewModel("skysaveviewmodel_party", model.ActivePokemon, model.HeldItems);
+            this.SpEpisodeParty = new SkySavePartyGroupViewModel("skysaveviewmodel_spepisodeparty", model.SpEpisodeActivePokemon, model.SpEpisodeHeldItems);
+            this.StoredItems = new SkySaveStoredItemsViewModel("skysaveviewmodel_inventory_storeditems", model.StoredItems);
             this.StoredPokemon = new SkySavePokemonStorageViewModel(model);
-            this.Party = new SkySavePartyViewModel("skysaveviewmodel_party", model.ActivePokemon);
-            this.SpEpisodeParty = new SkySavePartyViewModel("skysaveviewmodel_spepisodeparty", model.SpEpisodeActivePokemon);
-            this.Inventory = new SkySaveInventoryViewModel(model, this.Party, this.SpEpisodeParty);
             this.History = new SkySaveHistoryViewModel(model);
 
-            this.Tabs = [General, Inventory, Party, SpEpisodeParty, StoredPokemon, History];
+            this.Tabs = [General, Party, SpEpisodeParty, StoredItems, StoredPokemon, History];
         }
 
         private readonly SkySave model;
@@ -30,10 +30,12 @@ namespace SkyEditor.SaveEditor.ViewModels
         public SkySave ToModel()
         {
             this.General.UpdateModel(model);
-            this.Inventory.UpdateModel(model);
+            model.ActivePokemon = this.Party.Pokemon.ToModel();
+            model.HeldItems = this.Party.Bag.ToModel();
+            model.SpEpisodeActivePokemon = this.SpEpisodeParty.Pokemon.ToModel();
+            model.SpEpisodeHeldItems = this.SpEpisodeParty.Bag.ToModel();
+            model.StoredItems = this.StoredItems.ToModel();
             this.StoredPokemon.UpdateModel(model);
-            model.ActivePokemon = this.Party.ToModel();
-            model.SpEpisodeActivePokemon = this.SpEpisodeParty.ToModel();
             this.History.UpdateModel(model);
 
             return this.model;
@@ -42,10 +44,10 @@ namespace SkyEditor.SaveEditor.ViewModels
         public override bool HideFieldNames => true;
 
         private SkySaveGeneralViewModel General { get; }
-        private SkySaveInventoryViewModel Inventory { get; }
+        private SkySavePartyGroupViewModel Party { get; }
+        private SkySavePartyGroupViewModel SpEpisodeParty { get; }
+        private SkySaveStoredItemsViewModel StoredItems { get; }
         private SkySavePokemonStorageViewModel StoredPokemon { get; }
-        private SkySavePartyViewModel Party { get; }
-        private SkySavePartyViewModel SpEpisodeParty { get; }
         private SkySaveHistoryViewModel History { get; }
 
         public List<ViewModel> Tabs { get; }

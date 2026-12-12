@@ -174,6 +174,12 @@
   <data name="skysaveviewmodel_party" xml:space="preserve">
     <value>Party</value>
   </data>
+  <data name="skysaveviewmodel_party_bag" xml:space="preserve">
+    <value>Bag</value>
+  </data>
+  <data name="skysaveviewmodel_party_pokemon" xml:space="preserve">
+    <value>Pokemon</value>
+  </data>
   <data name="skysaveviewmodel_spepisodeparty" xml:space="preserve">
     <value>Sp. Episode Party</value>
   </data>

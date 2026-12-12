@@ -232,6 +232,24 @@ namespace SkyEditor.Blazor.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Bag.
+        /// </summary>
+        internal static string skysaveviewmodel_party_bag {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_party_bag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pokemon.
+        /// </summary>
+        internal static string skysaveviewmodel_party_pokemon {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_party_pokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Sp. Episode Party.
         /// </summary>
         internal static string skysaveviewmodel_spepisodeparty {
