@@ -19,7 +19,7 @@
     {
         if (file.File is ViewModel viewModel)
         {
-            <DynamicEditForm ViewModel="viewModel" HideFieldNames="true" OnSubmit="viewModel => OnSaveClicked(file)" />
+            <DynamicEditForm ViewModel="viewModel" OnSubmit="viewModel => OnSaveClicked(file)" />
         }
     }
 }

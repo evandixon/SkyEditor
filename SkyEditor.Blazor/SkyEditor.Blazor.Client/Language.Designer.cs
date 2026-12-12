@@ -185,5 +185,32 @@ namespace SkyEditor.Blazor.Client {
                 return ResourceManager.GetString("skysaveviewmodel_history", resourceCulture);
             }
         }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Inventory.
+        /// </summary>
+        internal static string skysaveviewmodel_inventory {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_inventory", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Held Items.
+        /// </summary>
+        internal static string skysaveviewmodel_inventory_helditems {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_inventory_helditems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Sp. Episode Held Items.
+        /// </summary>
+        internal static string skysaveviewmodel_inventory_spepisodehelditems {
+            get {
+                return ResourceManager.GetString("skysaveviewmodel_inventory_spepisodehelditems", resourceCulture);
+            }
+        }
     }
 }

@@ -36,25 +36,15 @@ namespace SkyEditor.SaveEditor.ViewModels
             return this.model;
         }
 
-        [Display(Name = "General")]
-        public SkySaveGeneralViewModel General { get; }
+        public override bool HideFieldNames => true;
 
-        [Display(Name = "Inventory")]
-        public SkySaveInventoryViewModel Inventory { get; }
+        private SkySaveGeneralViewModel General { get; }
+        private SkySaveInventoryViewModel Inventory { get; }
+        private SkySavePokemonStorageViewModel StoredPokemon { get; }
+        private SkySavePartyViewModel Party { get; }
+        private SkySaveSpEpisodePartyViewModel SpEpisodeParty { get; }
+        private SkySaveHistoryViewModel History { get; }
 
-        [Display(Name = "Stored Pokemon")]
-        public SkySavePokemonStorageViewModel StoredPokemon { get; }
-
-        [Display(Name = "Party")]
-        public SkySavePartyViewModel Party { get; }
-
-        [Display(Name = "Sp. Episode Party")]
-        public SkySaveSpEpisodePartyViewModel SpEpisodeParty { get; }
-
-        [Display(Name = "History")]
-        public SkySaveHistoryViewModel History { get; }
-
-        [Display(Name = "Tabs")]
         public List<ViewModel> Tabs { get; }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -65,7 +55,7 @@ namespace SkyEditor.SaveEditor.ViewModels
             };
         }
 
-        public class SkySaveGeneralViewModel : ViewModel
+        public class SkySaveGeneralViewModel : SectionViewModel
         {
             public SkySaveGeneralViewModel(SkySave model)
             {
@@ -77,6 +67,8 @@ namespace SkyEditor.SaveEditor.ViewModels
                 this.ExplorerRankPoints = model.ExplorerRankPoints;
             }
 
+            public override string? HeaderName => "skysaveviewmodel_general";
+
             public void UpdateModel(SkySave model)
             {
                 model.TeamName = this.TeamName;
@@ -87,7 +79,7 @@ namespace SkyEditor.SaveEditor.ViewModels
                 model.ExplorerRankPoints = this.ExplorerRankPoints;
             }
 
-            public override string? Name => "skysaveviewmodel_general";
+            public string TabName => "skysaveviewmodel_general";
 
             [Display(Name = "Team Name")]
             public string TeamName { get; set; }
@@ -118,30 +110,31 @@ namespace SkyEditor.SaveEditor.ViewModels
             }
         }
 
-        public class SkySaveInventoryViewModel : ViewModel
+        public class SkySaveInventoryViewModel : SectionViewModel
         {
             public SkySaveInventoryViewModel(SkySave model)
             {
                 //this.StoredItems = model.StoredItems;
-                this.HeldItems = new SkySaveHeldItemsViewModel(model.HeldItems);
-                this.SpEpisodeHeldItems = new SkySaveHeldItemsViewModel(model.SpEpisodeHeldItems);
+                this.HeldItems = new SkySaveHeldItemsViewModel("skysaveviewmodel_inventory_helditems", model.HeldItems);
+                this.SpEpisodeHeldItems = new SkySaveHeldItemsViewModel("skysaveviewmodel_inventory_spepisodehelditems", model.SpEpisodeHeldItems);
 
                 this.Tabs = [HeldItems, SpEpisodeHeldItems];
             }
 
-            //public SkySaveHeldItemsViewModel StoredItems { get; set; }
-            [Display(Name = "Held Items")]
-            public SkySaveHeldItemsViewModel HeldItems { get; set; }
+            public override bool HideFieldNames => true;
+            public override string? HeaderName => "skysaveviewmodel_inventory";
 
-            [Display(Name = "Sp. Episode Held Items")]
-            public SkySaveHeldItemsViewModel SpEpisodeHeldItems { get; set; }
+            //public SkySaveHeldItemsViewModel StoredItems { get; set; }
+            private SkySaveHeldItemsViewModel HeldItems { get; set; }
+            private SkySaveHeldItemsViewModel SpEpisodeHeldItems { get; set; }
 
             [Display(Name = "Tabs")]
             public List<ViewModel> Tabs { get; set; }
 
             public void UpdateModel(SkySave model)
             {
-
+                model.HeldItems = this.HeldItems.ToModel();
+                model.SpEpisodeHeldItems = this.SpEpisodeHeldItems.ToModel();
             }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -150,17 +143,23 @@ namespace SkyEditor.SaveEditor.ViewModels
             }
         }
 
-        public class SkySaveHeldItemsViewModel : ViewModel
+        public class SkySaveHeldItemsViewModel : SectionViewModel
         {
-            public SkySaveHeldItemsViewModel(List<SkyHeldItem> items)
+            public SkySaveHeldItemsViewModel(string name, List<SkyHeldItem> items)
             {
+                HeaderName = name;
                 Items = items.Select(i => new SkySaveHeldItemViewModel(i)).ToList();
             }
+
+            public override bool HideFieldNames => true;
 
             public List<SkyHeldItem> ToModel()
             {
                 return Items.Select(i => i.ToModel()).ToList();
             }
+
+            public override string? HeaderName { get; }
+
 
             [Display(Name = "Items")]
             public List<SkySaveHeldItemViewModel> Items { get; set; }
@@ -332,7 +331,7 @@ namespace SkyEditor.SaveEditor.ViewModels
             }
         }
 
-        public class SkySaveHistoryViewModel : ViewModel
+        public class SkySaveHistoryViewModel : SectionViewModel
         {
             public SkySaveHistoryViewModel(SkySave model)
             {
@@ -350,7 +349,7 @@ namespace SkyEditor.SaveEditor.ViewModels
                 model.OriginalPartnerPokemon = this.OriginalPartnerPokemon.ToModel();
             }
 
-            public override string? Name => "skysaveviewmodel_history";
+            public override string? HeaderName => "skysaveviewmodel_history";
 
             [Display(Name = "Original Player Name")]
             public string OriginalPlayerName { get; set; }

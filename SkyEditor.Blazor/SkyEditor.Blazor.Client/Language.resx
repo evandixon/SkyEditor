@@ -159,4 +159,13 @@
   <data name="skysaveviewmodel_history" xml:space="preserve">
     <value>History</value>
   </data>
+  <data name="skysaveviewmodel_inventory" xml:space="preserve">
+    <value>Inventory</value>
+  </data>
+  <data name="skysaveviewmodel_inventory_helditems" xml:space="preserve">
+    <value>Held Items</value>
+  </data>
+  <data name="skysaveviewmodel_inventory_spepisodehelditems" xml:space="preserve">
+    <value>Sp. Episode Held Items</value>
+  </data>
 </root>
