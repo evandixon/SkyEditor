@@ -52,7 +52,7 @@ namespace SkyEditor.SaveEditor.ViewModels
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return new CustomFormFieldDefinition(() => PokemonId);
+            yield return new CustomFormFieldDefinition(() => PokemonId, nameof(ExplorersPokemonIdViewModel));
         }
     }
 }

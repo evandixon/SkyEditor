@@ -240,7 +240,7 @@ namespace SkyEditor.SaveEditor.ViewModels
 
         protected override IEnumerable<FormFieldDefinition> GetListFormFields()
         {
-            yield return new CustomFormFieldDefinition(() => ItemId);
+            yield return new CustomFormFieldDefinition(() => ItemId, nameof(SkySaveHeldItemViewModel));
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

@@ -316,13 +316,13 @@ namespace SkyEditor.SaveEditor.ViewModels
 
         protected override IEnumerable<FormFieldDefinition> GetListFormFields()
         {
-            yield return new CustomFormFieldDefinition(() => Name);
+            yield return new CustomFormFieldDefinition(() => Name, nameof(SkyStoredPokemonViewModel));
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
             yield return FormField(() => Name);
-            yield return new CustomFormFieldDefinition(() => ID);
+            yield return new CustomFormFieldDefinition(() => ID, nameof(ExplorersPokemonIdViewModel));
             yield return FormField(() => Level);
             yield return FormField(() => HP);
             yield return FormField(() => Attack);
@@ -336,10 +336,10 @@ namespace SkyEditor.SaveEditor.ViewModels
             yield return FormField(() => MetFloor);
             yield return FormField(() => EvolvedAtLevel1);
             yield return FormField(() => EvolvedAtLevel2);
-            yield return new CustomFormFieldDefinition(() => Attack1);
-            yield return new CustomFormFieldDefinition(() => Attack2);
-            yield return new CustomFormFieldDefinition(() => Attack3);
-            yield return new CustomFormFieldDefinition(() => Attack4);
+            yield return new CustomFormFieldDefinition(() => Attack1, nameof(ExplorersAttackViewModel));
+            yield return new CustomFormFieldDefinition(() => Attack2, nameof(ExplorersAttackViewModel));
+            yield return new CustomFormFieldDefinition(() => Attack3, nameof(ExplorersAttackViewModel));
+            yield return new CustomFormFieldDefinition(() => Attack4, nameof(ExplorersAttackViewModel));
             yield return FormField(() => IQMap);
             yield return FormField(() => IsValid);
             yield return FormField(() => Unk1);

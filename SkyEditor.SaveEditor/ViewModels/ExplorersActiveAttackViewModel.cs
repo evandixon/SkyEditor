@@ -150,7 +150,7 @@ namespace SkyEditor.SaveEditor.ViewModels
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return new CustomFormFieldDefinition(() => MoveId);
+            yield return new CustomFormFieldDefinition(() => MoveId, nameof(ExplorersActiveAttackViewModel));
         }
     }
 }
