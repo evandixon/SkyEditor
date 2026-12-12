@@ -20,23 +20,23 @@ builder.Services.AddSkyEditorClientServices();
 // Override the browser upload/download implementation with native dialogs.
 builder.Services.AddScoped<IFileDialogService, ElectronFileDialogService>();
 
-//builder.Services.AddElectron();
-//builder.UseElectron(args, async () =>
-//{
-//    var options = new BrowserWindowOptions
-//    {
-//        Show = false,
-//        IsRunningBlazor = true, // required for Blazor apps
-//    };
+builder.Services.AddElectron();
+builder.UseElectron(args, async () =>
+{
+    var options = new BrowserWindowOptions
+    {
+        Show = false,
+        IsRunningBlazor = true, // required for Blazor apps
+    };
 
-//    if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
-//    {
-//        options.AutoHideMenuBar = true;
-//    }
+    if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
+    {
+        options.AutoHideMenuBar = true;
+    }
 
-//    var browserWindow = await Electron.WindowManager.CreateWindowAsync(options);
-//    //browserWindow.OnReadyToShow += () => browserWindow.Show();
-//});
+    var browserWindow = await Electron.WindowManager.CreateWindowAsync(options);
+    browserWindow.OnReadyToShow += () => browserWindow.Show();
+});
 
 
 var app = builder.Build();
