@@ -67,7 +67,22 @@
         [StringLocalizerExtensions.GetPropertyNameKey<SkySaveHeldItemViewModel>(x => x.ItemId)] = typeof(SkyHeldItemSummaryField),
         [StringLocalizerExtensions.GetPropertyNameKey<SkySaveStoredItemViewModel>(x => x.ItemId)] = typeof(SkyStoredItemSummaryField),
         [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField),
-        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField)
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<ExplorersPokemonIdViewModel>(x => x.PokemonId)] = typeof(ExplorersPokemonIdField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.ID)] = typeof(ExplorersPokemonIdField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.ID)] = typeof(ExplorersPokemonIdField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveHistoryViewModel>(x => x.OriginalPlayerPokemon)] = typeof(ExplorersPokemonIdField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveHistoryViewModel>(x => x.OriginalPartnerPokemon)] = typeof(ExplorersPokemonIdField),
+        [StringLocalizerExtensions.GetPropertyNameKey<ExplorersActiveAttackViewModel>(x => x.MoveId)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<ExplorersAttackViewModel>(x => x.MoveId)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Attack1)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Attack2)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Attack3)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Attack4)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.Attack1)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.Attack2)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.Attack3)] = typeof(ExplorersAttackField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.Attack4)] = typeof(ExplorersAttackField)
     };
 
     protected override void OnInitialized()

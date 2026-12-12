@@ -1,0 +1,36 @@
+@using Mimeo.DynamicUI
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.SaveEditor
+@using SkyEditor.SaveEditor.ViewModels
+@inherits FormFieldBase<ExplorersPokemonIdViewModel?>
+
+@{
+    var pokemonId = Value ?? ViewModel as ExplorersPokemonIdViewModel;
+}
+
+@if (pokemonId != null)
+{
+    var checkboxId = $"is-female-{Id}";
+
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem" Wrap="FlexWrap.Wrap">
+        <RadzenDropDown id="@Id"
+                        Data="@PokemonOptions"
+                        TextProperty="Name"
+                        ValueProperty="Value"
+                        @bind-Value="pokemonId.PokemonId"
+                        Disabled="@(ReadOnly || Disabled)"
+                        AllowFiltering="true"
+                        FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                        Style="flex: 1; min-width: 12rem;" />
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.35rem">
+            <RadzenCheckBox @bind-Value="pokemonId.IsFemale" TValue="bool" Name="@checkboxId" Disabled="@(ReadOnly || Disabled)" />
+            <RadzenLabel Text="Is Female" Component="@checkboxId" />
+        </RadzenStack>
+    </RadzenStack>
+}
+
+@code {
+    private static readonly List<ListItem> PokemonOptions =
+        Lists.ExplorersPokemon.Select(p => new ListItem(p.Value, p.Key.ToString())).ToList();
+}

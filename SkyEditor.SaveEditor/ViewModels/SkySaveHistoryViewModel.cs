@@ -45,8 +45,8 @@ namespace SkyEditor.SaveEditor.ViewModels
         {
             yield return FormField(() => OriginalPlayerName);
             yield return FormField(() => OriginalPartnerName);
-            yield return FormField(() => OriginalPlayerPokemon);
-            yield return FormField(() => OriginalPartnerPokemon);
+            yield return new CustomFormFieldDefinition(() => OriginalPlayerPokemon);
+            yield return new CustomFormFieldDefinition(() => OriginalPartnerPokemon);
         }
     }
 }

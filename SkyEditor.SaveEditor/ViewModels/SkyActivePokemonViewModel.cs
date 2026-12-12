@@ -348,7 +348,7 @@ namespace SkyEditor.SaveEditor.ViewModels
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
             yield return FormField(() => Name);
-            yield return FormField(() => ID);
+            yield return new CustomFormFieldDefinition(() => ID);
             yield return FormField(() => Level);
             yield return FormField(() => CurrentHP);
             yield return FormField(() => MaxHP);
@@ -361,10 +361,10 @@ namespace SkyEditor.SaveEditor.ViewModels
             yield return FormField(() => Tactic);
             yield return new SingleSelectDropDownFormFieldDefinition(() => MetAt, SkyLocationOptions);
             yield return FormField(() => MetFloor);
-            yield return FormField(() => Attack1);
-            yield return FormField(() => Attack2);
-            yield return FormField(() => Attack3);
-            yield return FormField(() => Attack4);
+            yield return new CustomFormFieldDefinition(() => Attack1);
+            yield return new CustomFormFieldDefinition(() => Attack2);
+            yield return new CustomFormFieldDefinition(() => Attack3);
+            yield return new CustomFormFieldDefinition(() => Attack4);
             yield return FormField(() => IQMap);
             yield return FormField(() => IsValid);
             yield return FormField(() => Unk1);

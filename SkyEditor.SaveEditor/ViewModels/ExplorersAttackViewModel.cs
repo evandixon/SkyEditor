@@ -11,9 +11,6 @@ namespace SkyEditor.SaveEditor.ViewModels
 {
     public class ExplorersAttackViewModel : ViewModel
     {
-        private static readonly List<ListItem> ExplorersMoveOptions =
-            Lists.ExplorersMoves.Select(m => new ListItem(m.Value, m.Key.ToString())).ToList();
-
         public ExplorersAttackViewModel() : this(new ExplorersAttack())
         {
         }
@@ -119,14 +116,11 @@ namespace SkyEditor.SaveEditor.ViewModels
         }
         private bool _isSet;
 
+        public override bool HideFieldNames => true;
+
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return new SingleSelectDropDownFormFieldDefinition(() => MoveId, ExplorersMoveOptions);
-            yield return FormField(() => PowerBoost);
-            yield return FormField(() => IsValid);
-            yield return FormField(() => IsLinked);
-            yield return FormField(() => IsSwitched);
-            yield return FormField(() => IsSet);
+            yield return new CustomFormFieldDefinition(() => MoveId);
         }
     }
 }

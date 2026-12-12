@@ -48,11 +48,11 @@ namespace SkyEditor.SaveEditor.ViewModels
         }
         private bool _isFemale;
 
+        public override bool HideFieldNames => true;
+
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return new SingleSelectDropDownFormFieldDefinition(() => PokemonId, 
-                Lists.ExplorersPokemon.Select(p => new ListItem(p.Value, p.Key.ToString())).ToList());
-            yield return FormField(() => IsFemale);
+            yield return new CustomFormFieldDefinition(() => PokemonId);
         }
     }
 }
