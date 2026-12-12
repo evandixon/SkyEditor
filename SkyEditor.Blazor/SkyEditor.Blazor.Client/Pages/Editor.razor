@@ -49,10 +49,10 @@
     private BlazorViewModel editorViewModel = new();
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
-        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkySaveHeldItemViewModel>(x => x.ItemId)] = typeof(SkyHeldItemSummaryField),
-        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkySaveStoredItemViewModel>(x => x.ItemId)] = typeof(SkyStoredItemSummaryField),
-        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkyStoredPokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField),
-        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveViewModel.SkyActivePokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField)
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveHeldItemViewModel>(x => x.ItemId)] = typeof(SkyHeldItemSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkySaveStoredItemViewModel>(x => x.ItemId)] = typeof(SkyStoredItemSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyStoredPokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField),
+        [StringLocalizerExtensions.GetPropertyNameKey<SkyActivePokemonViewModel>(x => x.Name)] = typeof(SkyPokemonSummaryField)
     };
 
     protected override void OnInitialized()

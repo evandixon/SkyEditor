@@ -2,7 +2,7 @@
 @using SkyEditor.SaveEditor.ViewModels
 @inherits FormFieldBase<string?>
 
-@if (ViewModel is SkySaveViewModel.SkySaveStoredItemViewModel item)
+@if (ViewModel is SkySaveStoredItemViewModel item)
 {
     <span>
         @item.GetItemDisplayName()@if (item.IsStackableItem)

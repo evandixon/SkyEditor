@@ -2,7 +2,7 @@
 @using SkyEditor.SaveEditor.ViewModels
 @inherits FormFieldBase<string?>
 
-@if (ViewModel is SkySaveViewModel.SkySaveHeldItemViewModel item)
+@if (ViewModel is SkySaveHeldItemViewModel item)
 {
     var setFlags = item.GetSetFlagNumbers();
     var holderName = item.GetHolderDisplayName();
