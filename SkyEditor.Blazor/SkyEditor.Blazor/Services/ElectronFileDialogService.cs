@@ -45,22 +45,31 @@ namespace SkyEditor.Blazor.Services
                 }
 
                 return await File.ReadAllBytesAsync(path);
+            }, path);
+        }
+
+        public async Task SaveFileToPathAsync(string path, byte[] data)
+        {
+            await File.WriteAllBytesAsync(path, data);
+        }
+
+        public async Task<string?> ShowSaveFileDialogAsync(string suggestedName)
+        {
+            var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
+            if (window == null)
+            {
+                return null;
+            }
+
+            return await ElectronApi.Dialog.ShowSaveDialogAsync(window, new SaveDialogOptions
+            {
+                DefaultPath = suggestedName
             });
         }
 
         public async Task SaveFileAsync(string suggestedName, byte[] data)
         {
-            var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
-            if (window == null)
-            {
-                return;
-            }
-
-            var path = await ElectronApi.Dialog.ShowSaveDialogAsync(window, new SaveDialogOptions
-            {
-                DefaultPath = suggestedName
-            });
-
+            var path = await ShowSaveFileDialogAsync(suggestedName);
             if (!string.IsNullOrEmpty(path))
             {
                 await File.WriteAllBytesAsync(path, data);

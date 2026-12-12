@@ -1,7 +1,20 @@
 @page "/"
-@rendermode InteractiveWebAssembly
+@using SkyEditor.Blazor.Client.Services
+@inject IFileDialogService FileDialogs
+@inject NavigationManager Navigation
 
 <PageTitle>Home</PageTitle>
+
+@code {
+    protected override void OnInitialized()
+    {
+        // In Electron, the editor is the whole app
+        if (FileDialogs.IsNative)
+        {
+            Navigation.NavigateTo("editor", replace: true);
+        }
+    }
+}
 
 <h1>Sky Editor</h1>
 

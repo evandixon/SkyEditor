@@ -1,5 +1,18 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --rz-menu-top-item-color: #000;
+    --rz-menu-top-item-hover-color: #000;
+    --rz-menu-top-item-selected-color: #000;
+    --rz-menu-top-item-icon-color: #000;
+    --rz-menu-top-item-icon-hover-color: #000;
+    --rz-menu-top-item-icon-selected-color: #000;
+    --rz-menu-top-item-background-color: #fff;
+    --rz-menu-top-item-hover-background-color: #ccc;
+    --rz-menu-top-item-selected-background-color: #ccc;
+    --rz-tabs-tab-padding-inline: 0.25rem;
+    --rz-tabs-tab-padding-block: 0.25rem;
+    --rz-tabs-tab-text-transform: none;
+    --rz-tabs-padding: 0.5rem;
 }
 
 a, .btn-link {
@@ -57,4 +70,8 @@ h1:focus {
 
 .form-floating > .form-control-plaintext:focus::placeholder, .form-floating > .form-control:focus::placeholder {
     text-align: start;
+}
+
+.rz-fieldset {
+    margin: 5px;
 }

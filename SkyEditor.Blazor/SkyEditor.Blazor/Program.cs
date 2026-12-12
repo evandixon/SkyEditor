@@ -20,12 +20,17 @@ namespace SkyEditor.Blazor
 
 #if WEB_ONLY
             webMode = true;
+            AppRenderMode.Interactive = RenderMode.InteractiveWebAssembly;
 #else
             var electronMode = !webMode;
             if (electronMode)
             {
-                // Pages that use AppRenderMode.Interactive run in the given mode in Electron.
-                // This must be set before any component renders.
+                // Pages that use AppRenderMode.Interactive run on the (local) server in Electron, so they can
+                // reach the Electron services (native dialogs, file system). This must be set before any component renders.
+                AppRenderMode.Interactive = RenderMode.InteractiveServer;
+            }
+            else
+            {
                 AppRenderMode.Interactive = RenderMode.InteractiveWebAssembly;
             }
 #endif
@@ -33,9 +38,14 @@ namespace SkyEditor.Blazor
             var builder = WebApplication.CreateBuilder(args);
 
             // Add services to the container.
-            builder.Services.AddRazorComponents()
-                .AddInteractiveWebAssemblyComponents()
-                .AddInteractiveServerComponents();
+            var razorComponents = builder.Services.AddRazorComponents()
+                .AddInteractiveWebAssemblyComponents();
+#if !WEB_ONLY
+            if (electronMode)
+            {
+                razorComponents.AddInteractiveServerComponents();
+            }
+#endif
 
             builder.Services.AddSkyEditorClientServices();
 
@@ -46,12 +56,15 @@ namespace SkyEditor.Blazor
                 builder.Services.AddScoped<IFileDialogService, ElectronFileDialogService>();
 
                 builder.Services.AddElectron();
+
                 builder.UseElectron(args, async () =>
                 {
+                    bool isDark = await Electron.NativeTheme.ShouldUseDarkColorsAsync();
                     var options = new BrowserWindowOptions
                     {
                         Show = false,
                         IsRunningBlazor = true, // required for Blazor apps
+                        BackgroundColor = isDark ? "#1e1e1e" : "#ffffff",
                     };
 
                     if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())
@@ -88,10 +101,15 @@ namespace SkyEditor.Blazor
             app.UseAntiforgery();
 
             app.MapStaticAssets();
-            app.MapRazorComponents<Components.App>()
+            var razorApp = app.MapRazorComponents<Components.App>()
                 .AddInteractiveWebAssemblyRenderMode()
-                .AddInteractiveServerRenderMode()
                 .AddAdditionalAssemblies(typeof(Client._Imports).Assembly);
+#if !WEB_ONLY
+            if (electronMode)
+            {
+                razorApp.AddInteractiveServerRenderMode();
+            }
+#endif
 
             await app.RunAsync();
         }

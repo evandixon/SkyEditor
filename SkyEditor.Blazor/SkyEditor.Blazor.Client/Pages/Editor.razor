@@ -13,15 +13,20 @@
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
 
-<PageTitle>Editor</PageTitle>
+<PageTitle>Sky Editor</PageTitle>
 
-<h1>Sky Editor</h1>
+<RadzenMenu>
+    <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
+    <RadzenMenuItem Icon"save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
+    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
+    <RadzenMenuItem Icon="settings" Text="Tools">
+        <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
+    </RadzenMenuItem>
+</RadzenMenu>
 
-<FileInput @key="inputFileKey" Title="Open save file" OnFileSelected="OnFileSelected" />
-
-@if (editorViewModel != null)
+@if (editorViewModel.OpenFiles.Count > 0)
 {
-    <RadzenTabs>
+    <RadzenTabs @bind-SelectedIndex="selectedTabIndex">
         <Tabs>
             @foreach (var file in editorViewModel.OpenFiles.ToList())
             {
@@ -34,7 +39,11 @@
                     <ChildContent>
                         @if (file.File is ViewModel viewModel)
                         {
-                            <DynamicEditForm ViewModel="viewModel" OnSubmit="viewModel => OnSaveClicked(file)" CustomFormFieldTypes="customFormFieldTypes" />
+                            <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
+                        }
+                        else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
+                        {
+                            <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
                         }
                     </ChildContent>
                 </RadzenTabsItem>
@@ -45,8 +54,14 @@
 
 @code {
 
-    private int inputFileKey;
     private EditorViewModel editorViewModel = new();
+    private int selectedTabIndex;
+    private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
+    // Maps view models without a file type to the views that display them
+    private static readonly Dictionary<Type, Type> viewTypes = new()
+    {
+        [typeof(DsPatcherViewModel)] = typeof(DsPatcher)
+    };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
         [StringLocalizerExtensions.GetPropertyNameKey<SkySaveHeldItemViewModel>(x => x.ItemId)] = typeof(SkyHeldItemSummaryField),
@@ -61,17 +76,27 @@
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
     }
 
-    private async Task OnFileSelected(PickedFile pickedFile)
+    private async Task OnOpenFileClicked(MenuItemEventArgs args)
     {
-        try
+        PickedFile? pickedFile;
+        if (FileDialogs.IsNative)
+        {
+            pickedFile = await FileDialogs.OpenFileAsync("Open file");
+        }
+        else
+        {
+            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file") as PickedFile;
+        }
+
+        if (pickedFile != null)
         {
             await LoadFile(pickedFile);
         }
-        finally
-        {
-            // Recreate the FileInput so its selection is cleared
-            inputFileKey++;
-        }
+    }
+
+    private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
+    {
+        OpenDsPatcher();
     }
 
     private async Task OnCloseClicked(FileViewModel fileToClose)
@@ -90,13 +115,87 @@
 
     private async Task LoadFile(PickedFile pickedFile)
     {
-        editorViewModel.OpenFiles.Clear();
-        await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024), pickedFile.Name);
+        if (pickedFile.FullPath != null)
+        {
+            await editorViewModel.OpenFile(pickedFile.FullPath);
+        }
+        else
+        {
+            await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024), pickedFile.Name);
+        }
+
+        selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
     }
 
-    private async Task OnSaveClicked(FileViewModel file)
+    private void OpenDsPatcher()
     {
-        using var binaryFile = await file.FileType.Save(file.File);
-        await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", await binaryFile.ReadArrayAsync());
+        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is DsPatcherViewModel);
+        if (existing == null)
+        {
+            var viewModel = new DsPatcherViewModel();
+            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
+        }
+        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
+    }
+
+    private async Task<byte[]> GetSaveBytes(FileViewModel file)
+    {
+        if (file.FileType == null)
+        {
+            throw new InvalidOperationException("File must have a file type to be saved");
+        }
+
+        using var binaryFile = await file.FileType.SaveAsNew(file.File);
+        return await binaryFile.ReadArrayAsync();
+    }
+
+    /// <summary>Saves to the file's original location (Electron only).</summary>
+    private async Task OnSaveClicked(MenuItemEventArgs args)
+    {
+        var file = activeFile;
+        if (file?.CanSave != true || file.Filename == null)
+        {
+            return;
+        }
+        if (file.FileType == null)
+        {
+            throw new InvalidOperationException("File must have a file type to be saved");
+        }
+
+        if (file.BinaryFile != null)
+        {
+            await editorViewModel.SaveFile(file);
+        }
+        else
+        {
+            await file.FileType.SaveToFile(file.File, file.Filename);
+        }
+    }
+
+    /// <summary>Saves a copy: a native save dialog in Electron, a browser download otherwise.</summary>
+    private async Task OnSaveAsClicked(MenuItemEventArgs args)
+    {
+        var file = activeFile;
+        if (file?.CanSave != true)
+        {
+            return;
+        }
+        if (file.FileType == null)
+        {
+            throw new InvalidOperationException("File must have a file type to be saved");
+        }
+
+        if (FileDialogs.IsNative)
+        {
+            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav");
+            if (!string.IsNullOrEmpty(path))
+            {
+                await file.FileType.SaveToFile(file.File, path);
+            }
+        }
+        else
+        {
+            await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", await GetSaveBytes(file));
+        }
     }
 }

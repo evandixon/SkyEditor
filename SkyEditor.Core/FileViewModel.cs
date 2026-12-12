@@ -1,4 +1,5 @@
-﻿using System;
+﻿using SkyEditor.IO.Binary;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
@@ -12,6 +13,19 @@ namespace SkyEditor.Core
         public string? Filename { get; set; }
         public required object File { get; set; }
 
-        public required IFileType FileType { get; set; }
+        /// <summary>
+        /// The original binary file that was opened, if any.
+        /// </summary>
+        public BinaryFile? BinaryFile { get; set; }
+
+        /// <summary>
+        /// The file type used to load and save <see cref="File"/>, or null if this "file" isn't backed by a file or file type.
+        /// </summary>
+        public IFileType? FileType { get; set; }
+
+        /// <summary>
+        /// True if this file can be saved. Currently, that means it has a file type.
+        /// </summary>
+        public bool CanSave => FileType != null;
     }
 }

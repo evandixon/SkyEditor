@@ -22,9 +22,26 @@ namespace SkyEditor.Core
             }
         }
 
-        public async Task<bool> OpenFile(Uri filename)
+        /// <summary>
+        /// Opens a "file" that isn't backed by any file or file type, such as a tool or utility.
+        /// </summary>
+        /// <param name="name">Display name</param>
+        /// <param name="content">The object to be displayed by the UI</param>
+        public FileViewModel OpenCustom(string name, object content)
         {
-            var binaryFile = new BinaryFile(filename.LocalPath);
+            var viewModel = new FileViewModel
+            {
+                Name = name,
+                File = content,
+                FileType = null
+            };
+            OpenFiles.Add(viewModel);
+            return viewModel;
+        }
+
+        public async Task<bool> OpenFile(string filename)
+        {
+            var binaryFile = new BinaryFile(filename);
             return await OpenFile(binaryFile);
         }
 
@@ -60,13 +77,25 @@ namespace SkyEditor.Core
                         Name = Path.GetFileName(binaryFile.Filename) ?? string.Empty,
                         Filename = binaryFile.Filename,
                         File = await fileType.Load(binaryFile),
-                        FileType = fileType
+                        FileType = fileType,
+                        BinaryFile = binaryFile
                     });
                     return true;
                 }
             }
 
             return false;
+        }
+
+        public async Task SaveFile(FileViewModel file)
+        {
+            if (file.FileType == null || file.BinaryFile == null)
+            {
+                throw new InvalidOperationException("Cannot save a file without a FileType and BinaryFile.");
+            }
+
+            await file.FileType.SaveTo(file.File, file.BinaryFile);
+            await file.BinaryFile.Save();
         }
     }
 }

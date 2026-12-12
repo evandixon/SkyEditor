@@ -12,3 +12,15 @@
     window.URL.revokeObjectURL(url);
     document.body.removeChild(a);
 };
+
+window.themeInterop = {
+    isDarkMode: () => {
+        return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    },
+    listenForThemeChanges: (dotNetHelper) => {
+        const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+        mediaQuery.addEventListener('change', (e) => {
+            dotNetHelper.invokeMethodAsync('OnSystemThemeChanged', e.matches);
+        });
+    }
+};

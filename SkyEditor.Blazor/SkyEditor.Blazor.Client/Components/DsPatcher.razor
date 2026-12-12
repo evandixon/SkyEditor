@@ -1,11 +1,8 @@
-@page "/ds-rom-patcher"
 @using Microsoft.JSInterop
 @using VCDiff.Shared
 @using SkyEditor.Blazor.Client.Services
+@using SkyEditor.Core
 @inject IFileDialogService FileDialogs
-@rendermode AppRenderMode.Interactive
-
-<PageTitle>DS ROM Patcher</PageTitle>
 
 <h1>DS ROM Patcher</h1>
 
@@ -47,6 +44,9 @@
 </div>
 
 @code {
+    [Parameter, EditorRequired]
+    public DsPatcherViewModel ViewModel { get; set; } = null!;
+
     private PickedFile? romFile;
     private PickedFile? patchFile;
     private string statusMessage = string.Empty;
@@ -77,7 +77,6 @@
         isProcessing = true;
         statusMessage = "Applying patch...";
         alertClass = "alert-info";
-        StateHasChanged();
 
         try
         {
@@ -129,7 +128,6 @@
         finally
         {
             isProcessing = false;
-            StateHasChanged();
         }
     }
 

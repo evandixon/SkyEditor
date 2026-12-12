@@ -20,7 +20,7 @@ namespace SkyEditor.SaveEditor
                 FileMimeTypes = ["application/x-skyeditor-skysave"],
                 CanLoadDelegate = file => SkySave.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new SkySaveViewModel(new SkySave(file))),
-                SaveDelegate = file => (file as SkySaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be SkySaveViewModel")
+                SaveAsNewDelegate = file => (file as SkySaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be SkySaveViewModel")
             }
         };
     }
