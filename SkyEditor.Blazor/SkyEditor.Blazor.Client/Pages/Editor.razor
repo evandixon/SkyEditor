@@ -9,27 +9,42 @@
 @using SkyEditor.SaveEditor.ViewModels
 
 @inject IJSRuntime JS
+@inject DialogService DialogService
 
 <PageTitle>Editor</PageTitle>
 
 <h1>Sky Editor</h1>
 
-<InputFile OnChange="OnFileSelected" class="form-control" />
+<InputFile @key="inputFileKey" OnChange="OnFileSelected" class="form-control" />
 
 @if (editorViewModel != null)
 {
-    @foreach (var file in editorViewModel.OpenFiles)
-    {
-        if (file.File is ViewModel viewModel)
-        {
-            <DynamicEditForm ViewModel="viewModel" OnSubmit="viewModel => OnSaveClicked(file)" CustomFormFieldTypes="customFormFieldTypes" />
-        }
-    }
+    <RadzenTabs>
+        <Tabs>
+            @foreach (var file in editorViewModel.OpenFiles.ToList())
+            {
+                <RadzenTabsItem @key="file">
+                    <Template>
+                        <span>@file.Name</span>
+                        <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.ExtraSmall"
+                                      title="Close" Click="@(() => OnCloseClicked(file))" @onclick:stopPropagation="true" />
+                    </Template>
+                    <ChildContent>
+                        @if (file.File is ViewModel viewModel)
+                        {
+                            <DynamicEditForm ViewModel="viewModel" OnSubmit="viewModel => OnSaveClicked(file)" CustomFormFieldTypes="customFormFieldTypes" />
+                        }
+                    </ChildContent>
+                </RadzenTabsItem>
+            }
+        </Tabs>
+    </RadzenTabs>
 }
 
 @code {
 
     private IBrowserFile? file;
+    private int inputFileKey;
     private BlazorViewModel editorViewModel = new();
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
@@ -48,7 +63,30 @@
     private async Task OnFileSelected(InputFileChangeEventArgs e)
     {
         file = e.File;
-        await LoadFile();
+        try
+        {
+            await LoadFile();
+        }
+        finally
+        {
+            // Recreate the InputFile so its selection is cleared
+            file = null;
+            inputFileKey++;
+        }
+    }
+
+    private async Task OnCloseClicked(FileViewModel fileToClose)
+    {
+        var confirmed = await DialogService.Confirm(
+            $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
+            "Close file",
+            new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+
+        if (confirmed == true)
+        {
+            editorViewModel.OpenFiles.Remove(fileToClose);
+            StateHasChanged();
+        }
     }
 
     private async Task LoadFile()
