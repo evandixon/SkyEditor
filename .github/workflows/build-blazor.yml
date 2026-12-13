@@ -19,8 +19,13 @@ jobs:
         include:
           - rid: win-x64
             os: windows-latest
+            artifact_path: artifacts/win-x64/*.exe
           - rid: linux-x64
             os: ubuntu-latest
+            artifact_path: artifacts/linux-x64/*.tar.xz
+          - rid: osx-x64
+            os: macos-latest
+            artifact_path: artifacts/osx-x64/*.dmg
 
     steps:
       - name: Checkout SkyEditor
@@ -58,5 +63,13 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: SkyEditor.Blazor-${{ matrix.rid }}
-          path: ${{ github.workspace }}/artifacts/${{ matrix.rid }}
+          path: ${{ github.workspace }}/${{ matrix.artifact_path }}
+          if-no-files-found: error
+
+      - name: Upload unpacked artifact (win-x64)
+        if: matrix.rid == 'win-x64'
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyEditor.Blazor-win-x64-unpacked
+          path: ${{ github.workspace }}/artifacts/win-x64/win-unpacked
           if-no-files-found: error
