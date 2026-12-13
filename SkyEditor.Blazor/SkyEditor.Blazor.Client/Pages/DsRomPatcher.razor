@@ -1,0 +1,12 @@
+@page "/ds-rom-patcher"
+@using SkyEditor.Blazor.Client.Components
+@using SkyEditor.Core
+@rendermode AppRenderMode.Interactive
+
+<PageTitle>DS ROM Patcher</PageTitle>
+
+<DsPatcher ViewModel="viewModel" />
+
+@code {
+    private DsPatcherViewModel viewModel = new();
+}
