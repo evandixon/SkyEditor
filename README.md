@@ -19,3 +19,8 @@ Supported games:
 ## Tools
 
 - DS Patcher - A proof-of-concept xdelta patcher intended to some day use its own format (see SkyEditor.DsRomPatcher)
+
+## AI Disclosure
+
+Portions of the UI, boilerplate, and refactoring were accelerated using an LLM working from architectural specifications. 
+All core logic, library architecture, and final code reviews were written, directed, and verified by humans.
