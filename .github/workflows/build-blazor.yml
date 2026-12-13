@@ -1,0 +1,67 @@
+name: Build SkyEditor.Blazor
+
+on:
+  push:
+    branches:
+      - master
+  pull_request:
+    branches:
+      - master
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Build (${{ matrix.rid }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: win-x64
+            os: windows-latest
+          - rid: linux-x64
+            os: ubuntu-latest
+
+    steps:
+      - name: Checkout SkyEditor
+        uses: actions/checkout@v4
+        with:
+          path: SkyEditor
+
+      - name: Checkout DynamicUI
+        uses: actions/checkout@v4
+        with:
+          repository: evandixon/DynamicUI
+          path: DynamicUI
+
+      - name: Checkout SkyEditor.IO
+        uses: actions/checkout@v4
+        with:
+          repository: evandixon/SkyEditor.IO
+          path: SkyEditor.IO
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 'lts/*'
+
+      - name: Publish SkyEditor.Blazor (${{ matrix.rid }})
+        shell: bash
+        run: |
+          dotnet publish SkyEditor/SkyEditor.Blazor/SkyEditor.Blazor/SkyEditor.Blazor.csproj \
+            -c Release \
+            -r ${{ matrix.rid }} \
+            -o "${{ github.workspace }}/publish-work/${{ matrix.rid }}" \
+            -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SkyEditor.Blazor-${{ matrix.rid }}
+          path: ${{ github.workspace }}/artifacts/${{ matrix.rid }}
+          if-no-files-found: error
