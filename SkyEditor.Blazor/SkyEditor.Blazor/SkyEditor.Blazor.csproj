@@ -42,7 +42,7 @@
 	<ItemGroup>
 		<ProjectReference Include="..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
 		<ProjectReference Include="..\SkyEditor.Blazor.Client\SkyEditor.Blazor.Client.csproj" />
-		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="10.0.3" />
+		<PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.Server" Version="11.0.1" />
 	</ItemGroup>
 
 	<!-- Electron dependencies; omitted from the *Web configurations. -->

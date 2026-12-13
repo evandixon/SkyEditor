@@ -186,7 +186,7 @@ namespace SkyEditor.DsRomPatcher
                     var fileName = Path.Combine(modifiedDirectory, itemTrimmed);
 
                     var parentDir = Path.GetDirectoryName(Path.Combine(modTempFiles, itemTrimmed));
-                    if (!outputFileSystem.DirectoryExists(parentDir))
+                    if (!string.IsNullOrEmpty(parentDir) && !outputFileSystem.DirectoryExists(parentDir))
                     {
                         outputFileSystem.CreateDirectory(parentDir);
                     }
@@ -195,7 +195,7 @@ namespace SkyEditor.DsRomPatcher
 
                     var outputPath = Path.Combine(modTempFiles, item.TrimStart('\\'));
                     var outputDirectory = Path.GetDirectoryName(outputPath);
-                    if (!outputFileSystem.DirectoryExists(outputDirectory))
+                    if (!string.IsNullOrEmpty(outputDirectory) && !outputFileSystem.DirectoryExists(outputDirectory))
                     {
                         outputFileSystem.CreateDirectory(outputDirectory);
                     }
@@ -212,7 +212,7 @@ namespace SkyEditor.DsRomPatcher
                     bool patchMade = false;
 
                     var parentDir = Path.GetDirectoryName(Path.Combine(modTempFiles, itemTrimmed));
-                    if (!outputFileSystem.DirectoryExists(parentDir))
+                    if (!string.IsNullOrEmpty(parentDir) && !outputFileSystem.DirectoryExists(parentDir))
                     {
                         outputFileSystem.CreateDirectory(parentDir);
                     }
@@ -460,6 +460,10 @@ namespace SkyEditor.DsRomPatcher
                 foreach (var fileAnalysis in analysis.Files)
                 {
                     var sourceFile = fileAnalysis.SourceFile;
+                    if (string.IsNullOrEmpty(sourceFile))
+                    {
+                        continue;
+                    }
                     filesModified.Add(sourceFile);
 
                     foreach (var patch in fileAnalysis.Patches)

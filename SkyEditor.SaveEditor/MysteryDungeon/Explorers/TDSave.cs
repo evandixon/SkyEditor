@@ -37,11 +37,6 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             public virtual int ActivePokemonCount => 4;
         }
 
-        public TDSave()
-        {
-            Offsets = new TDOffsets();
-        }
-
         public TDSave(BinaryFile file) : this(file.ReadArray())
         {
         }
@@ -135,7 +130,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// <summary>
         /// The team name of the main game's exploration team
         /// </summary>
-        public string TeamName { get; set; }
+        public string TeamName { get; set; } = default!;
 
         ///// <summary>
         ///// The money held by the player in the main game
@@ -217,7 +212,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// <summary>
         /// The items in the bag in the main game
         /// </summary>
-        public List<TDHeldItem> HeldItems { get; set; }
+        public List<TDHeldItem> HeldItems { get; set; } = default!;
 
         private void LoadItems(int baseOffset)
         {
@@ -327,7 +322,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             }
         }
 
-        public List<TDStoredPokemon> StoredPokemon { get; set; }
+        public List<TDStoredPokemon> StoredPokemon { get; set; } = default!;
 
         #endregion
 
@@ -367,9 +362,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         private int ActivePokemon2RosterIndex { get; set; }
         private int ActivePokemon3RosterIndex { get; set; }
         private int ActivePokemon4RosterIndex { get; set; }
-        public List<TDActivePokemon> ActivePokemon { get; set; }
-        public List<TDActivePokemon> SpEpisodeActivePokemon { get; set; }
-
+        public List<TDActivePokemon> ActivePokemon { get; set; } = default!;
         #endregion
 
         #region Functions

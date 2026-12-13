@@ -11,7 +11,7 @@ namespace SkyEditor.SaveEditor
     {
         private static readonly Assembly thisAssembly = Assembly.GetExecutingAssembly();
         private static readonly string[] manifestResourceNames = thisAssembly.GetManifestResourceNames();
-        private static readonly Dictionary<string, string> resourceNameMap = new Dictionary<string, string>();
+        private static readonly Dictionary<string, string?> resourceNameMap = new Dictionary<string, string?>();
 
         public static string GetStringResource(string name)
         {
@@ -39,12 +39,14 @@ namespace SkyEditor.SaveEditor
                 resourceNameMap.Add(name, resname);
             }
 
-            if (resourceNameMap[name] == null)
+            var resourceName = resourceNameMap[name];
+            if (resourceName == null)
             {
-                return null;
+                throw new InvalidOperationException($"Resource '{name}' not found.");
             }
 
-            using (var resource = thisAssembly.GetManifestResourceStream(resourceNameMap[name]))
+            using (var resource = thisAssembly.GetManifestResourceStream(resourceName)
+                ?? throw new InvalidOperationException($"Resource stream '{resourceName}' not found."))
             using (var reader = new StreamReader(resource))
             {
                 return reader.ReadToEnd();

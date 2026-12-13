@@ -43,11 +43,6 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
 
         protected virtual RBOffsets CreateOffsets() => new RBOffsets();
 
-        public RBSave()
-        {
-            Offsets = CreateOffsets();
-        }
-
         public RBSave(BinaryFile file) : this(file.ReadArray())
         {
         }
@@ -124,7 +119,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         /// <summary>
         /// The team name of the main game's exploration team
         /// </summary>
-        public string TeamName { get; set; }
+        public string TeamName { get; set; } = default!;
 
         /// <summary>
         /// The money held by the player in the main game
@@ -201,12 +196,12 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         /// <summary>
         /// The items stored in Kangaskhan's warehouse
         /// </summary>
-        public List<RBStoredItem> StoredItems { get; set; }
+        public List<RBStoredItem> StoredItems { get; set; } = default!;
 
         /// <summary>
         /// The items in the bag in the main game
         /// </summary>
-        public List<RBHeldItem> HeldItems { get; set; }
+        public List<RBHeldItem> HeldItems { get; set; } = default!;
 
         private void LoadItems(int baseOffset)
         {
@@ -317,7 +312,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
             }
         }
 
-        public List<RBStoredPokemon> StoredPokemon { get; set; }
+        public List<RBStoredPokemon> StoredPokemon { get; set; } = default!;
 
         #endregion
 
@@ -368,11 +363,12 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        public virtual async Task<bool> IsOfType(BinaryFile file)
+        public static async Task<bool> IsOfType(BinaryFile file)
         {
-            if (file.Length > Offsets.ChecksumEnd)
+            var offsets = new RBOffsets();
+            if (file.Length > offsets.ChecksumEnd)
             {
-                return await file.ReadUInt32Async(0) == Checksums.Calculate32BitChecksum(file, 4, Offsets.ChecksumEnd);
+                return await file.ReadUInt32Async(0) == Checksums.Calculate32BitChecksum(file, 4, offsets.ChecksumEnd);
             }
             else
             {

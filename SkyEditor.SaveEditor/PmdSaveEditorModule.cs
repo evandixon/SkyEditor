@@ -35,7 +35,7 @@ namespace SkyEditor.SaveEditor
                 Name = "Red/Blue Rescue Team Save File",
                 FileExtensions = ["sav"],
                 FileMimeTypes = ["application/x-skyeditor-rbsave"],
-                CanLoadDelegate = file => new RBSave().IsOfType(file),
+                CanLoadDelegate = file => RBSave.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new RBSaveViewModel(new RBSave(file))),
                 SaveAsNewDelegate = file => (file as RBSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be RBSaveViewModel")
             },
@@ -44,7 +44,7 @@ namespace SkyEditor.SaveEditor
                 Name = "Red/Blue Rescue Team Save File (EU)",
                 FileExtensions = ["sav"],
                 FileMimeTypes = ["application/x-skyeditor-rbsave-eu"],
-                CanLoadDelegate = file => new RBSaveEU().IsOfType(file),
+                CanLoadDelegate = file => RBSaveEU.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new RBSaveViewModel(new RBSaveEU(file))),
                 SaveAsNewDelegate = file => (file as RBSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be RBSaveViewModel")
             }

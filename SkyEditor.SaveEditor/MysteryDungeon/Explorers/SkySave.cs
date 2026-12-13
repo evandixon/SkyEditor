@@ -167,7 +167,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// <summary>
         /// The team name of the main game's exploration team
         /// </summary>
-        public string TeamName { get; set; }
+        public string TeamName { get; set; } = default!;
 
         /// <summary>
         /// The money held by the player in the main game
@@ -261,22 +261,22 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// <summary>
         /// The items stored in Kangaskhan's warehouse
         /// </summary>
-        public List<ExplorersItem> StoredItems { get; set; }
+        public List<ExplorersItem> StoredItems { get; set; } = default!;
 
         /// <summary>
         /// The items in the bag in the main game
         /// </summary>
-        public List<SkyHeldItem> HeldItems { get; set; }
+        public List<SkyHeldItem> HeldItems { get; set; } = default!;
 
         /// <summary>
         /// The items in the bag in the special episode
         /// </summary>
-        public List<SkyHeldItem> SpEpisodeHeldItems { get; set; }
+        public List<SkyHeldItem> SpEpisodeHeldItems { get; set; } = default!;
 
         /// <summary>
         /// The items in the bag in friend rescue
         /// </summary>
-        public List<SkyHeldItem> FriendRescueHeldItems { get; set; }
+        public List<SkyHeldItem> FriendRescueHeldItems { get; set; } = default!;
 
         private void LoadItems(int baseOffset)
         {
@@ -444,7 +444,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             }
         }
 
-        public List<SkyStoredPokemon> StoredPokemon { get; set; }
+        public List<SkyStoredPokemon> StoredPokemon { get; set; } = default!;
 
         #endregion
 
@@ -548,8 +548,8 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         private int ActivePokemon2RosterIndex { get; set; }
         private int ActivePokemon3RosterIndex { get; set; }
         private int ActivePokemon4RosterIndex { get; set; }
-        public List<SkyActivePokemon> ActivePokemon { get; set; }
-        public List<SkyActivePokemon> SpEpisodeActivePokemon { get; set; }
+        public List<SkyActivePokemon> ActivePokemon { get; set; } = default!;
+        public List<SkyActivePokemon> SpEpisodeActivePokemon { get; set; } = default!;
 
         #endregion
 
@@ -579,7 +579,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             }
         }
 
-        public List<SkyQuicksavePokemon> QuicksavePokemon { get; set; }
+        public List<SkyQuicksavePokemon> QuicksavePokemon { get; set; } = default!;
 
         #endregion
 
@@ -588,22 +588,22 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// <summary>
         /// The original player Pokémon species. Used in-game for special episodes.
         /// </summary>
-        public ExplorersPokemonId OriginalPlayerPokemon { get; set; }
+        public ExplorersPokemonId OriginalPlayerPokemon { get; set; } = default!;
 
         /// <summary>
         /// The original partner Pokémon species. Used in-game for special episodes.
         /// </summary>
-        public ExplorersPokemonId OriginalPartnerPokemon { get; set; }
+        public ExplorersPokemonId OriginalPartnerPokemon { get; set; } = default!;
 
         /// <summary>
         /// The original player name. Used in-game for special episodes.
         /// </summary>
-        public string OriginalPlayerName { get; set; }
+        public string OriginalPlayerName { get; set; } = default!;
 
         /// <summary>
         /// The original partner name. Used in-game for special episodes.
         /// </summary>
-        public string OriginalPartnerName { get; set; }
+        public string OriginalPartnerName { get; set; } = default!;
 
         private void LoadHistory(int baseOffset)
         {

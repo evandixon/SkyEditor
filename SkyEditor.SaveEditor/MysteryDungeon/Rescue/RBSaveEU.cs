@@ -26,10 +26,6 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
 
         protected override RBOffsets CreateOffsets() => new RBEUOffsets();
 
-        public RBSaveEU() : base()
-        {
-        }
-
         public RBSaveEU(BinaryFile file) : this(file.ReadArray())
         {
         }
@@ -39,15 +35,16 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         }
 
         /// <summary>
-        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Time and Darkness.
+        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Red and Blue Rescue Team (EU).
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        public override async Task<bool> IsOfType(BinaryFile file)
+        public static new async Task<bool> IsOfType(BinaryFile file)
         {
-            if (file.Length > Offsets.ChecksumEnd)
+            var offsets = new RBEUOffsets();
+            if (file.Length > offsets.ChecksumEnd)
             {
-                return await file.ReadUInt32Async(0) == (Checksums.Calculate32BitChecksum(file, 4, Offsets.ChecksumEnd) - 1);
+                return await file.ReadUInt32Async(0) == (Checksums.Calculate32BitChecksum(file, 4, offsets.ChecksumEnd) - 1);
             }
             else
             {

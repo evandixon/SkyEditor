@@ -28,7 +28,16 @@ namespace SkyEditor.Blazor.Client.Services
         public async Task SaveFileAsync(string suggestedName, byte[] data)
         {
             using var streamRef = new DotNetStreamReference(new MemoryStream(data));
-            await js.InvokeVoidAsync("downloadFileFromStream", suggestedName, streamRef);
+            try
+            {
+                await js.InvokeVoidAsync("downloadFileFromStream", suggestedName, streamRef);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
         }
     }
 }

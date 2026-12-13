@@ -46,16 +46,25 @@ else
         {
             _objRef = DotNetObjectReference.Create(this);
 
-            // 1. Detect initial OS theme
-            bool isDark = await JS.InvokeAsync<bool>("themeInterop.isDarkMode");
+            try
+            {
+                // 1. Detect initial OS theme
+                bool isDark = await JS.InvokeAsync<bool>("themeInterop.isDarkMode");
 
-            // The dark theme doesn't actually work yet
-            isDark = false;
+                // The dark theme doesn't actually work yet
+                isDark = false;
 
-            ApplyRadzenTheme(isDark);
+                ApplyRadzenTheme(isDark);
 
-            // 2. Listen for OS theme changes while app is running
-            await JS.InvokeVoidAsync("themeInterop.listenForThemeChanges", _objRef);
+                // 2. Listen for OS theme changes while app is running
+                await JS.InvokeVoidAsync("themeInterop.listenForThemeChanges", _objRef);
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
         }
     }
 

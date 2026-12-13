@@ -40,7 +40,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             return bits;
         }
 
-        private BitBlock Unknown { get; set; }
+        private BitBlock Unknown { get; set; } = new BitBlock(11);
 
         /// <summary>
         /// Whether or not the current move is valid.

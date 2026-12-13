@@ -11,9 +11,9 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
 {
     internal class Program
     {
-        private static readonly string ModTempDir = "temp";
-        private static readonly bool SupportsAdd = true;
-        private static readonly bool SupportsDelete = true;
+        //private static readonly string ModTempDir = "temp";
+        //private static readonly bool SupportsAdd = true;
+        //private static readonly bool SupportsDelete = true;
 
         static async Task Main(string[] args)
         {
