@@ -24,8 +24,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mimeo.DynamicUI", "..\Dynam
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Mimeo.DynamicUI.Blazor", "..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj", "{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.IO", "..\SkyEditor.IO\SkyEditor.IO\SkyEditor.IO.csproj", "{9B573695-D9D9-5E91-9388-70C450665EFF}"
-EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = ".github", ".github", "{36CFA0E7-5651-4A76-8641-7BD27F9E29D8}"
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{4E8D6BC1-CA09-49AC-B0DA-F988D22784A8}"
@@ -241,30 +239,6 @@ Global
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.ReleaseWeb|x64.Build.0 = Release|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.ReleaseWeb|x86.ActiveCfg = Release|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.ReleaseWeb|x86.Build.0 = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Debug|x64.ActiveCfg = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Debug|x64.Build.0 = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Debug|x86.ActiveCfg = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Debug|x86.Build.0 = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.DebugWeb|Any CPU.ActiveCfg = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.DebugWeb|Any CPU.Build.0 = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.DebugWeb|x64.ActiveCfg = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.DebugWeb|x64.Build.0 = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.DebugWeb|x86.ActiveCfg = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.DebugWeb|x86.Build.0 = Debug|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Release|Any CPU.Build.0 = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Release|x64.ActiveCfg = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Release|x64.Build.0 = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Release|x86.ActiveCfg = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.Release|x86.Build.0 = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.ReleaseWeb|Any CPU.ActiveCfg = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.ReleaseWeb|Any CPU.Build.0 = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.ReleaseWeb|x64.ActiveCfg = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.ReleaseWeb|x64.Build.0 = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.ReleaseWeb|x86.ActiveCfg = Release|Any CPU
-		{9B573695-D9D9-5E91-9388-70C450665EFF}.ReleaseWeb|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
