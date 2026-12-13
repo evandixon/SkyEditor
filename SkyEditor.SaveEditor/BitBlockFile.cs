@@ -48,7 +48,7 @@ namespace SkyEditor.SaveEditor
         {
             PreSave();
             var f = new BinaryFile(new MemoryStream());
-            f.SetLength((int)Math.Ceiling(Bits.Count / (decimal)8) - 1);
+            f.SetLength((int)Math.Ceiling(Bits.Count / (decimal)8));
             for (int i = 0; i < f.Length; i++)
             {
                 await f.WriteAsync(i, (byte)Bits.GetInt(i, 0, 8));
