@@ -27,12 +27,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           path: SkyEditor
-
-      - name: Checkout DynamicUI
-        uses: actions/checkout@v4
-        with:
-          repository: evandixon/DynamicUI
-          path: DynamicUI
+          submodules: true
 
       - name: Checkout SkyEditor.IO
         uses: actions/checkout@v4
