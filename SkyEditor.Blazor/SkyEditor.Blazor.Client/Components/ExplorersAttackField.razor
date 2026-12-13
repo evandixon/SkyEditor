@@ -8,40 +8,7 @@
     var target = Value ?? ViewModel;
 }
 
-@if (target is ExplorersActiveAttackViewModel activeAttack)
-{
-    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Stretch" Gap="0.75rem" Wrap="FlexWrap.Wrap">
-        @RenderCheckBox("Is Valid", activeAttack.IsValid, v => activeAttack.IsValid = v)
-
-        <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem" Style="flex: 1; min-width: 12rem;">
-            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Attack</RadzenText>
-            <RadzenDropDown id="@Id"
-                            Data="@MoveOptions"
-                            TextProperty="Name"
-                            ValueProperty="Value"
-                            @bind-Value="activeAttack.MoveId"
-                            Disabled="@(ReadOnly || Disabled)"
-                            AllowFiltering="true"
-                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
-                            Style="width: 100%;" />
-        </RadzenStack>
-
-        <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem">
-            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">PP</RadzenText>
-            <RadzenNumeric @bind-Value="activeAttack.PP" TValue="int" Disabled="@(ReadOnly || Disabled)" Style="width: 5.5rem;" />
-        </RadzenStack>
-
-        <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem">
-            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Ginseng</RadzenText>
-            <RadzenNumeric @bind-Value="activeAttack.PowerBoost" TValue="int" Disabled="@(ReadOnly || Disabled)" Style="width: 5.5rem;" />
-        </RadzenStack>
-
-        @RenderCheckBox("Linked", activeAttack.IsLinked, v => activeAttack.IsLinked = v)
-        @RenderCheckBox("Set", activeAttack.IsSet, v => activeAttack.IsSet = v)
-        @RenderCheckBox("Sealed", activeAttack.IsSealed, v => activeAttack.IsSealed = v)
-    </RadzenStack>
-}
-else if (target is ExplorersAttackViewModel storedAttack)
+@if (target is ExplorersAttackViewModel storedAttack)
 {
     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Stretch" Gap="0.75rem" Wrap="FlexWrap.Wrap">
         @RenderCheckBox("Is Valid", storedAttack.IsValid, v => storedAttack.IsValid = v)

@@ -30,7 +30,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             Unk3 = bits.GetRange(48, 22);
             ID = new ExplorersPokemonId(bits.GetInt(0, 70, 11));
             CurrentHP = bits.GetInt(0, 81, 10);
-            MaxHP = bits.GetInt(0, 81, 10);
+            MaxHP = bits.GetInt(0, 91, 10);
             Attack = bits.GetInt(0, 101, 8);
             SpAttack = bits.GetInt(0, 109, 8);
             Defense = bits.GetInt(0, 117, 8);

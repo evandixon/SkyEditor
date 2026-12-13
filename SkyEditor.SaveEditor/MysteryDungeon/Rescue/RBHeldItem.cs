@@ -47,13 +47,13 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         }
 
         public bool IsValid { get; set; }
-        private bool Flag1 { get; set; }
-        private bool Flag2 { get; set; }
-        private bool Flag3 { get; set; }
-        private bool Flag4 { get; set; }
-        private bool Flag5 { get; set; }
-        private bool Flag6 { get; set; }
-        private bool Flag7 { get; set; }
+        public bool Flag1 { get; set; }
+        public bool Flag2 { get; set; }
+        public bool Flag3 { get; set; }
+        public bool Flag4 { get; set; }
+        public bool Flag5 { get; set; }
+        public bool Flag6 { get; set; }
+        public bool Flag7 { get; set; }
         public int ID { get; set; }
 
         /// <remarks>For sticks and other stackable items, this is the number in the stack.  For used TMs, this is the contained move</remarks>

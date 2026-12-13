@@ -100,7 +100,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             bits.SetRange(263, ExplorersAttack.BitLength, Attack3.ToBitBlock());
             bits.SetRange(284, ExplorersAttack.BitLength, Attack4.ToBitBlock());
             bits.SetStringPMD(0, 305, 10, Name);
-            bits.SetRange(385, 2, Unk2);
+            bits.SetRange(385, 3, Unk2);
             return bits;
         }
 

@@ -42,6 +42,10 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             Offsets = new TDOffsets();
         }
 
+        public TDSave(BinaryFile file) : this(file.ReadArray())
+        {
+        }
+
         public TDSave(IEnumerable<byte> rawData) : base(rawData)
         {
             Offsets = new TDOffsets();
@@ -193,7 +197,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
 
         private void LoadGeneral(int baseOffset)
         {
-            TeamName = Bits.GetStringPMD(0, baseOffset + Offsets.TeamNameStart, Offsets.TeamNameLength);
+            TeamName = Bits.GetStringPMD(baseOffset, Offsets.TeamNameStart, Offsets.TeamNameLength);
         }
 
         private void SaveGeneral()
@@ -239,7 +243,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             HeldItems = new List<TDHeldItem>();
 
             // - Main Game
-            for (int i = 0; i < 50; i++)
+            for (int i = 0; i < Offsets.HeldItemCount; i++)
             {
                 var item = new TDHeldItem(Bits.GetRange(baseOffset * 8 + Offsets.HeldItemOffset + (i * Offsets.HeldItemLength), Offsets.HeldItemLength));
                 if (item.IsValid)
@@ -275,7 +279,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             //Bits.SetRange(Offsets.StoredItemOffset + 11 * 1000, 11 * 1000, parameters);
 
             // Held items
-            for (int i = 0; i < 50; i++)
+            for (int i = 0; i < Offsets.HeldItemCount; i++)
             {
                 var index = Offsets.HeldItemOffset + i * Offsets.HeldItemLength;
                 if (HeldItems.Count > i)
@@ -405,7 +409,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
             SaveActivePokemon();
 
             // Copy primary save to backup save
-            Bits.SetRange(Offsets.BackupSaveStart + 4, Bits.GetRange(4, Offsets.BackupSaveStart - 4));
+            Bits.SetRange(Offsets.BackupSaveStart * 8 + 4, Bits.GetRange(4, Offsets.BackupSaveStart * 8 - 4));
 
             // Checksums
             RecalculateChecksums();
@@ -418,17 +422,37 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Time and Darkness.
         /// </summary>
         /// <param name="file">The file to be checked</param>
+        /// <param name="offsets">The offsets to check against</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
-        public async Task<bool> IsOfType(BinaryFile file)
+        public static async Task<bool> IsOfType(BinaryFile file, TDOffsets offsets)
         {
-            if (file.Length > Offsets.ChecksumEnd)
+            if (file.Length > offsets.ChecksumEnd)
             {
-                return await file.ReadUInt32Async(0) == Checksums.Calculate32BitChecksum(file, 4, Offsets.ChecksumEnd);
+                if (await file.ReadUInt32Async(0) == Checksums.Calculate32BitChecksum(file, 4, offsets.ChecksumEnd))
+                {
+                    return true;
+                }
             }
-            else
+
+            if (file.Length > offsets.BackupSaveStart + offsets.ChecksumEnd)
             {
-                return false;
+                if (await file.ReadUInt32Async(offsets.BackupSaveStart) == Checksums.Calculate32BitChecksum(file, offsets.BackupSaveStart + 4, offsets.BackupSaveStart + offsets.ChecksumEnd))
+                {
+                    return true;
+                }
             }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Time and Darkness.
+        /// </summary>
+        /// <param name="file">The file to be checked</param>
+        /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
+        public static Task<bool> IsOfType(BinaryFile file)
+        {
+            return IsOfType(file, new TDOffsets());
         }
 
         public override byte[] ToByteArray()

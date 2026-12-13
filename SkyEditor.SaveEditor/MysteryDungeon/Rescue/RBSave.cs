@@ -41,14 +41,20 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
             public virtual int StoredPokemonCount => 407 + 6;
         }
 
+        protected virtual RBOffsets CreateOffsets() => new RBOffsets();
+
         public RBSave()
         {
-            Offsets = new RBOffsets();
+            Offsets = CreateOffsets();
+        }
+
+        public RBSave(BinaryFile file) : this(file.ReadArray())
+        {
         }
 
         public RBSave(IEnumerable<byte> rawData) : base(rawData)
         {
-            Offsets = new RBOffsets();
+            Offsets = CreateOffsets();
             Init();
         }
 

@@ -1,0 +1,8 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.SaveEditor.ViewModels
+@inherits FormFieldBase<string?>
+
+@if (ViewModel is RBSaveStoredItemViewModel item)
+{
+    <span>@($"{item.GetItemDisplayName()} ({item.Quantity})")</span>
+}

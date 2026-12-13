@@ -186,4 +186,34 @@
   <data name="skysaveviewmodel_storedpokemon" xml:space="preserve">
     <value>Stored Pokemon</value>
   </data>
+  <data name="tdsaveviewmodel_general" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="tdsaveviewmodel_party" xml:space="preserve">
+    <value>Party</value>
+  </data>
+  <data name="tdsaveviewmodel_party_bag" xml:space="preserve">
+    <value>Bag</value>
+  </data>
+  <data name="tdsaveviewmodel_party_pokemon" xml:space="preserve">
+    <value>Pokemon</value>
+  </data>
+  <data name="tdsaveviewmodel_storedpokemon" xml:space="preserve">
+    <value>Stored Pokemon</value>
+  </data>
+  <data name="rbsaveviewmodel_allpokemon" xml:space="preserve">
+    <value>All Pokemon</value>
+  </data>
+  <data name="rbsaveviewmodel_general" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="rbsaveviewmodel_helditems" xml:space="preserve">
+    <value>Held Items</value>
+  </data>
+  <data name="rbsaveviewmodel_storeditems" xml:space="preserve">
+    <value>Stored Items</value>
+  </data>
+  <data name="rbsaveviewmodel_storedpokemon" xml:space="preserve">
+    <value>Stored Pokemon</value>
+  </data>
 </root>

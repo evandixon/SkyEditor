@@ -24,14 +24,18 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
             public override int StoredPokemonOffset => (0x5B7 * 8 + 3) - (323 * 9);
         }
 
+        protected override RBOffsets CreateOffsets() => new RBEUOffsets();
+
         public RBSaveEU() : base()
         {
-            Offsets = new RBEUOffsets();
+        }
+
+        public RBSaveEU(BinaryFile file) : this(file.ReadArray())
+        {
         }
 
         public RBSaveEU(IEnumerable<byte> rawData) : base(rawData)
         {
-            Offsets = new RBEUOffsets();
         }
 
         /// <summary>

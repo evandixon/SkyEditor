@@ -1,0 +1,17 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.SaveEditor.ViewModels
+@inherits FormFieldBase<string?>
+
+@if (ViewModel is RBSaveHeldItemViewModel item)
+{
+    var setFlags = item.GetSetFlagNumbers();
+
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+        <span>@item.GetItemDisplayName()</span>
+
+        @if (setFlags.Count > 0)
+        {
+            <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@($"Flags: {string.Join(", ", setFlags)}")" />
+        }
+    </RadzenStack>
+}

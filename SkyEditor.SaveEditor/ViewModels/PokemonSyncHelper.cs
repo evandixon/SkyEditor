@@ -78,6 +78,73 @@ namespace SkyEditor.SaveEditor.ViewModels
             }
         }
 
+        public static void SyncActiveToStored(TDActivePokemonViewModel active, TDStoredPokemonViewModel stored)
+        {
+            if (stored.IsSyncing)
+            {
+                return;
+            }
+
+            stored.IsSyncing = true;
+            try
+            {
+                stored.Name = active.Name;
+                CopyId(active.ID, stored.ID);
+                stored.Level = active.Level;
+                stored.HP = active.MaxHP;
+                stored.Attack = active.Attack;
+                stored.Defense = active.Defense;
+                stored.SpAttack = active.SpAttack;
+                stored.SpDefense = active.SpDefense;
+                stored.Exp = active.Exp;
+                stored.IQ = active.IQ;
+                stored.MetAt = active.MetAt;
+                stored.MetFloor = active.MetFloor;
+                CopyAttackToStored(active.Attack1, stored.Attack1);
+                CopyAttackToStored(active.Attack2, stored.Attack2);
+                CopyAttackToStored(active.Attack3, stored.Attack3);
+                CopyAttackToStored(active.Attack4, stored.Attack4);
+            }
+            finally
+            {
+                stored.IsSyncing = false;
+            }
+        }
+
+        public static void SyncStoredToActive(TDStoredPokemonViewModel stored, TDActivePokemonViewModel active)
+        {
+            if (active.IsSyncing)
+            {
+                return;
+            }
+
+            active.IsSyncing = true;
+            try
+            {
+                active.Name = stored.Name;
+                CopyId(stored.ID, active.ID);
+                active.Level = stored.Level;
+                active.MaxHP = stored.HP;
+                active.CurrentHP = stored.HP;
+                active.Attack = stored.Attack;
+                active.Defense = stored.Defense;
+                active.SpAttack = stored.SpAttack;
+                active.SpDefense = stored.SpDefense;
+                active.Exp = stored.Exp;
+                active.IQ = stored.IQ;
+                active.MetAt = stored.MetAt;
+                active.MetFloor = stored.MetFloor;
+                CopyAttackToActive(stored.Attack1, active.Attack1);
+                CopyAttackToActive(stored.Attack2, active.Attack2);
+                CopyAttackToActive(stored.Attack3, active.Attack3);
+                CopyAttackToActive(stored.Attack4, active.Attack4);
+            }
+            finally
+            {
+                active.IsSyncing = false;
+            }
+        }
+
         private static void CopyId(ExplorersPokemonIdViewModel source, ExplorersPokemonIdViewModel target)
         {
             target.PokemonId = source.PokemonId;

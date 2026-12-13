@@ -1,0 +1,53 @@
+@using Mimeo.DynamicUI
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.SaveEditor
+@using SkyEditor.SaveEditor.ViewModels
+@inherits FormFieldBase<object?>
+
+@{
+    var target = Value ?? ViewModel;
+}
+
+@if (target is RBAttackViewModel attack)
+{
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Stretch" Gap="0.75rem" Wrap="FlexWrap.Wrap">
+        @RenderCheckBox("Is Valid", attack.IsValid, v => attack.IsValid = v)
+
+        <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem" Style="flex: 1; min-width: 12rem;">
+            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Attack</RadzenText>
+            <RadzenDropDown id="@Id"
+                            Data="@MoveOptions"
+                            TextProperty="Name"
+                            ValueProperty="Value"
+                            @bind-Value="attack.MoveId"
+                            Disabled="@(ReadOnly || Disabled)"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Style="width: 100%;" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Vertical" Gap="0.25rem">
+            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Ginseng</RadzenText>
+            <RadzenNumeric @bind-Value="attack.PowerBoost" TValue="int" Disabled="@(ReadOnly || Disabled)" Style="width: 5.5rem;" />
+        </RadzenStack>
+
+        @RenderCheckBox("Linked", attack.IsLinked, v => attack.IsLinked = v)
+        @RenderCheckBox("Switched", attack.IsSwitched, v => attack.IsSwitched = v)
+        @RenderCheckBox("Set", attack.IsSet, v => attack.IsSet = v)
+    </RadzenStack>
+}
+
+@code {
+    private static readonly List<ListItem> MoveOptions =
+        Lists.RBMoves.Select(m => new ListItem(m.Value, m.Key.ToString())).ToList();
+
+    private RenderFragment RenderCheckBox(string label, bool value, Action<bool> setter) => __builder =>
+    {
+        <RadzenStack Orientation="Orientation.Vertical" AlignItems="AlignItems.Center" Gap="0.25rem">
+            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@label</RadzenText>
+            <div style="display: flex; align-items: center; justify-content: center; flex: 1;">
+                <RadzenCheckBox Value="@value" ValueChanged="@((bool v) => setter(v))" TValue="bool" Disabled="@(ReadOnly || Disabled)" />
+            </div>
+        </RadzenStack>
+    };
+}

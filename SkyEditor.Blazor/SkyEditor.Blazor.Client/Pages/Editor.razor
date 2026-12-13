@@ -66,10 +66,17 @@
         [nameof(SkySaveHeldItemViewModel)] = typeof(SkyHeldItemSummaryField),
         [nameof(SkySaveStoredItemViewModel)] = typeof(SkyStoredItemSummaryField),
         [nameof(SkyStoredPokemonViewModel)] = typeof(SkyPokemonSummaryField),
-        [nameof(SkyActivePokemonViewModel)] = typeof(SkyPokemonSummaryField),
+        [nameof(SkyActivePokemonViewModel)] = typeof(SkyActivePokemonSummaryField),
         [nameof(ExplorersPokemonIdViewModel)] = typeof(ExplorersPokemonIdField),
-        [nameof(ExplorersActiveAttackViewModel)] = typeof(ExplorersAttackField),
-        [nameof(ExplorersAttackViewModel)] = typeof(ExplorersAttackField)
+        [nameof(ExplorersActiveAttackViewModel)] = typeof(ExplorersActiveAttackField),
+        [nameof(ExplorersAttackViewModel)] = typeof(ExplorersAttackField),
+        [nameof(TDSaveHeldItemViewModel)] = typeof(TDHeldItemSummaryField),
+        [nameof(TDStoredPokemonViewModel)] = typeof(TDStoredPokemonSummaryField),
+        [nameof(TDActivePokemonViewModel)] = typeof(TDActivePokemonSummaryField),
+        [nameof(RBSaveHeldItemViewModel)] = typeof(RBHeldItemSummaryField),
+        [nameof(RBSaveStoredItemViewModel)] = typeof(RBStoredItemSummaryField),
+        [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
+        [nameof(RBAttackViewModel)] = typeof(RBAttackField)
     };
 
     protected override void OnInitialized()
@@ -117,13 +124,22 @@
 
     private async Task LoadFile(PickedFile pickedFile)
     {
+        bool opened;
         if (pickedFile.FullPath != null)
         {
-            await editorViewModel.OpenFile(pickedFile.FullPath);
+            opened = await editorViewModel.OpenFile(pickedFile.FullPath);
         }
         else
         {
-            await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024), pickedFile.Name);
+            opened = await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024), pickedFile.Name);
+        }
+
+        if (!opened)
+        {
+            await DialogService.Alert(
+                $"No supported file type was found for '{pickedFile.Name}'.",
+                "Unsupported File");
+            return;
         }
 
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);

@@ -31,9 +31,10 @@ namespace SkyEditor.SaveEditor.MysteryDungeon
             int offset = 0;
             foreach (var item in lines.Split('\n'))
             {
-                if (!lines.Trim().StartsWith("#"))
+                var trimmed = item.Trim();
+                if (!string.IsNullOrEmpty(trimmed) && !trimmed.StartsWith("#"))
                 {
-                    output.Add(FromLine(lines.Trim(), offset));
+                    output.Add(FromLine(trimmed, offset));
                     offset += output.Last().Length;
                 }
             }
