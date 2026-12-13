@@ -14,6 +14,7 @@ else
 }
 
 @code {
+    private const long MaxBrowserFileSize = 4L * 1024 * 1024 * 1024;
     private string? selectedName;
 
     [Parameter] public string? Id { get; set; }
@@ -36,13 +37,14 @@ else
     {
         var file = e.File;
         selectedName = file.Name;
-        var picked = new PickedFile(file.Name, file.Size, async maxSize =>
+        var picked = new PickedFile(file.Name, file.Size, async () =>
         {
             var bytes = new byte[file.Size];
-            using var stream = file.OpenReadStream(maxAllowedSize: maxSize);
+            using var stream = file.OpenReadStream(maxAllowedSize: MaxBrowserFileSize);
             await stream.ReadExactlyAsync(bytes);
             return bytes;
-        });
+        }, 
+        () => Task.FromResult(file.OpenReadStream(maxAllowedSize: MaxBrowserFileSize)));
         await OnFileSelected.InvokeAsync(picked);
     }
 }

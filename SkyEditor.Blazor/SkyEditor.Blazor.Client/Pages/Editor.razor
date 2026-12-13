@@ -2,13 +2,14 @@
 @using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.Forms
 @using SkyEditor.Blazor.Client.Components
+@using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
-@using SkyEditor.IO.Binary
+@using SkyEditor.IO.FileSystem
+@using SkyEditor.RomEditor
 @using SkyEditor.SaveEditor
 @using SkyEditor.SaveEditor.ViewModels
 @rendermode AppRenderMode.Interactive
 
-@using SkyEditor.Blazor.Client.Services
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
 
@@ -76,13 +77,15 @@
         [nameof(RBSaveHeldItemViewModel)] = typeof(RBHeldItemSummaryField),
         [nameof(RBSaveStoredItemViewModel)] = typeof(RBStoredItemSummaryField),
         [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
-        [nameof(RBAttackViewModel)] = typeof(RBAttackField)
+        [nameof(RBAttackViewModel)] = typeof(RBAttackField),
+        [nameof(IFileSystem)] = typeof(FileSystemBrowserField)
     };
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
+        editorViewModel.RegisterModule(new RomEditorModule());
     }
 
     private async Task OnOpenFileClicked(MenuItemEventArgs args)
@@ -118,6 +121,8 @@
         if (confirmed == true)
         {
             editorViewModel.OpenFiles.Remove(fileToClose);
+            (fileToClose.File as IDisposable)?.Dispose();
+            fileToClose.BinaryFile?.Dispose();
             StateHasChanged();
         }
     }
@@ -129,9 +134,13 @@
         {
             opened = await editorViewModel.OpenFile(pickedFile.FullPath);
         }
+        else if (pickedFile.OpenReadStreamAsync != null)
+        {
+            opened = await editorViewModel.OpenFile(await pickedFile.OpenReadStreamAsync(), pickedFile.Name);
+        }
         else
         {
-            opened = await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(1 * 1024 * 1024), pickedFile.Name);
+            opened = await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(), pickedFile.Name);
         }
 
         if (!opened)

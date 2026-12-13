@@ -81,11 +81,11 @@
         try
         {
             Console.WriteLine("Reading ROM bytes");
-            var romBytes = await romFile.ReadAllBytesAsync(512 * 1024 * 1024);
+            var romBytes = await romFile.ReadAllBytesAsync();
             Console.WriteLine("Finished reading ROM bytes");
 
             Console.WriteLine("Reading patch bytes");
-            var patchBytes = await patchFile.ReadAllBytesAsync(512 * 1024 * 1024);
+            var patchBytes = await patchFile.ReadAllBytesAsync();
             Console.WriteLine("Finished reading patch bytes");
 
             using var outputStream = new MemoryStream();

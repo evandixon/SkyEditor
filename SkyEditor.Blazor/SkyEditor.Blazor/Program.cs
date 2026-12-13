@@ -66,7 +66,7 @@ namespace SkyEditor.Blazor
                         IsRunningBlazor = true, // required for Blazor apps
                         BackgroundColor = isDark ? "#1e1e1e" : "#ffffff",
                         Height = 800,
-                        Width = 1000,
+                        Width = 1200,
                     };
 
                     if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux())

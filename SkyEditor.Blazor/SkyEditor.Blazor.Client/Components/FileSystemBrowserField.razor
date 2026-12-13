@@ -1,0 +1,649 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.IO.FileSystem
+@inherits FormFieldBase<IFileSystem?>
+@inject IFileDialogService FileDialogs
+
+@if (Value == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No file system available.</RadzenText>
+}
+else
+{
+    <RadzenRow Gap="1rem">
+        <RadzenColumn Size="12" SizeMD="5">
+            <RadzenCard Style="padding: 0.5rem;">
+                <RadzenTree Data="@rootNodes"
+                            Value="@selectedNodeObj"
+                            ValueChanged="@OnSelectedNodeChanged"
+                            Expand="@OnNodeExpand"
+                            Style="width: 100%; height: 520px; overflow: auto;">
+                    <RadzenTreeLevel TextProperty="@nameof(FileSystemNode.Name)"
+                                     ChildrenProperty="@nameof(FileSystemNode.Children)"
+                                     HasChildren="@(item => item is FileSystemNode n && n.IsDirectory)"
+                                     Expanded="@(item => item is FileSystemNode n && n.IsExpanded)">
+                        <Template Context="context">
+                            @if (context.Value is FileSystemNode node)
+                            {
+                                <RadzenIcon Icon="@(node.IsDirectory ? "folder" : "insert_drive_file")" Style="margin-right: 0.35rem; vertical-align: middle;" />
+                                <span>@node.Name</span>
+                            }
+                        </Template>
+                    </RadzenTreeLevel>
+                </RadzenTree>
+            </RadzenCard>
+        </RadzenColumn>
+
+        <RadzenColumn Size="12" SizeMD="7">
+            <RadzenCard>
+                @if (selectedNodeObj is FileSystemNode selected)
+                {
+                    <RadzenStack Gap="0.75rem">
+                        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                            <RadzenIcon Icon="@(selected.IsDirectory ? "folder" : "insert_drive_file")" />
+                            <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@selected.Name</RadzenText>
+                        </RadzenStack>
+
+                        <RadzenStack Gap="0.25rem">
+                            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Path:</strong> @selected.FullPath</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Type:</strong> @(selected.IsDirectory ? "Directory" : "File")</RadzenText>
+                            @if (!selected.IsDirectory)
+                            {
+                                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Size:</strong> @FormatSize(GetFileLengthSafe(selected.FullPath))</RadzenText>
+                            }
+                            else
+                            {
+                                var counts = GetDirectoryCounts(selected);
+                                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Contents:</strong> @counts.Directories folder(s), @counts.Files file(s)</RadzenText>
+                            }
+                        </RadzenStack>
+
+                        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                            @if (!selected.IsDirectory)
+                            {
+                                <RadzenButton Text="Download"
+                                              Icon="download"
+                                              Click="@(() => DownloadFileAsync(selected))"
+                                              Disabled="@isBusy" />
+
+                                @if (FileDialogs.IsNative)
+                                {
+                                    <RadzenButton Text="Upload New Version"
+                                                  Icon="upload"
+                                                  ButtonStyle="ButtonStyle.Secondary"
+                                                  Click="@(() => ReplaceFileNativeAsync(selected))"
+                                                  Disabled="@isBusy" />
+                                }
+                                else
+                                {
+                                    <label class="rz-button rz-button-md rz-variant-filled rz-secondary rz-shade-default"
+                                           style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                                        <RadzenIcon Icon="upload" />
+                                        <span>Upload New Version</span>
+                                        <InputFile OnChange="@(e => ReplaceFileBrowserAsync(e, selected))" style="display: none;" disabled="@isBusy" />
+                                    </label>
+                                }
+                            }
+                            else
+                            {
+                                @if (FileDialogs.IsNative)
+                                {
+                                    <RadzenButton Text="Add New File"
+                                                  Icon="note_add"
+                                                  Click="@(() => AddFileNativeAsync(selected))"
+                                                  Disabled="@isBusy" />
+                                    <RadzenButton Text="Download Directory"
+                                                  Icon="folder_zip"
+                                                  ButtonStyle="ButtonStyle.Secondary"
+                                                  Click="@(() => DownloadDirectoryAsync(selected))"
+                                                  Disabled="@isBusy" />
+                                }
+                                else
+                                {
+                                    <label class="rz-button rz-button-md rz-variant-filled rz-primary rz-shade-default"
+                                           style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                                        <RadzenIcon Icon="note_add" />
+                                        <span>Add New File</span>
+                                        <InputFile OnChange="@(e => AddFileBrowserAsync(e, selected))" style="display: none;" disabled="@isBusy" />
+                                    </label>
+                                }
+                            }
+                        </RadzenStack>
+
+                        @if (isDownloading)
+                        {
+                            <RadzenStack Gap="0.25rem">
+                                @if (!string.IsNullOrEmpty(downloadProgressText))
+                                {
+                                    <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@downloadProgressText</RadzenText>
+                                }
+                                <RadzenProgressBar Value="@downloadProgress"
+                                                   Max="100"
+                                                   Mode="@(isProgressIndeterminate ? ProgressBarMode.Indeterminate : ProgressBarMode.Determinate)"
+                                                   ShowValue="@(!isProgressIndeterminate)" />
+                            </RadzenStack>
+                        }
+
+                        @if (!string.IsNullOrEmpty(statusMessage))
+                        {
+                            <RadzenAlert AlertStyle="@statusAlertStyle" ShowIcon="true" AllowClose="true" Close="@(() => statusMessage = null)">
+                                @statusMessage
+                            </RadzenAlert>
+                        }
+                    </RadzenStack>
+                }
+                else
+                {
+                    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                        Select a file or directory from the tree to view its details.
+                    </RadzenText>
+                }
+            </RadzenCard>
+        </RadzenColumn>
+    </RadzenRow>
+}
+
+@code {
+    private const long MaxBrowserUploadSize = 4L * 1024 * 1024 * 1024;
+
+    private IFileSystem? loadedFileSystem;
+    private List<FileSystemNode> rootNodes = [];
+    private object? selectedNodeObj;
+    private bool isBusy;
+    private bool isDownloading;
+    private bool isProgressIndeterminate;
+    private double downloadProgress;
+    private string? downloadProgressText;
+    private string? statusMessage;
+    private AlertStyle statusAlertStyle = AlertStyle.Info;
+    private CancellationTokenSource? statusDismissCts;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+
+        if (!ReferenceEquals(Value, loadedFileSystem))
+        {
+            loadedFileSystem = Value;
+            selectedNodeObj = null;
+            statusMessage = null;
+            InitializeRoot();
+        }
+    }
+
+    private void InitializeRoot()
+    {
+        rootNodes.Clear();
+        if (Value == null)
+        {
+            return;
+        }
+
+        var root = new FileSystemNode
+        {
+            FullPath = "/",
+            Name = "/",
+            IsDirectory = true,
+            IsExpanded = true
+        };
+        LoadChildren(root);
+        rootNodes.Add(root);
+        selectedNodeObj = root;
+    }
+
+    private void OnSelectedNodeChanged(object? newValue)
+    {
+        if (newValue is FileSystemNode node)
+        {
+            selectedNodeObj = node;
+        }
+        else if (selectedNodeObj == null && rootNodes.Count > 0)
+        {
+            selectedNodeObj = rootNodes[0];
+        }
+    }
+
+    private void OnNodeExpand(TreeExpandEventArgs args)
+    {
+        if (args.Value is FileSystemNode node && node.IsDirectory)
+        {
+            node.IsExpanded = true;
+            if (!node.ChildrenLoaded)
+            {
+                LoadChildren(node);
+            }
+            if (args.Children != null)
+            {
+                args.Children.Data = node.Children;
+                args.Children.TextProperty = nameof(FileSystemNode.Name);
+                args.Children.HasChildren = item => item is FileSystemNode child && child.IsDirectory;
+            }
+        }
+    }
+
+    private void LoadChildren(FileSystemNode directoryNode)
+    {
+        if (Value == null || !directoryNode.IsDirectory)
+        {
+            return;
+        }
+
+        var children = new List<FileSystemNode>();
+
+        foreach (var dirPath in Value.GetDirectories(directoryNode.FullPath, true).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            var normalized = NormalizePath(dirPath);
+            children.Add(new FileSystemNode
+            {
+                FullPath = normalized,
+                Name = GetDisplayName(normalized),
+                IsDirectory = true
+            });
+        }
+
+        foreach (var filePath in Value.GetFiles(directoryNode.FullPath, "*", true).OrderBy(p => p, StringComparer.OrdinalIgnoreCase))
+        {
+            var normalized = NormalizePath(filePath);
+            children.Add(new FileSystemNode
+            {
+                FullPath = normalized,
+                Name = GetDisplayName(normalized),
+                IsDirectory = false
+            });
+        }
+
+        directoryNode.Children = children;
+        directoryNode.ChildrenLoaded = true;
+    }
+
+    private long GetFileLengthSafe(string path)
+    {
+        if (Value == null)
+        {
+            return 0;
+        }
+
+        try
+        {
+            return Value.GetFileLength(path);
+        }
+        catch (FileNotFoundException)
+        {
+            // NdsFileSystem.GetFileLength has a bug for virtualized files; fall back to reading bytes.
+            return Value.ReadAllBytes(path).LongLength;
+        }
+    }
+
+    private (int Directories, int Files) GetDirectoryCounts(FileSystemNode directoryNode)
+    {
+        if (!directoryNode.ChildrenLoaded)
+        {
+            LoadChildren(directoryNode);
+        }
+
+        var dirs = directoryNode.Children?.Count(c => c.IsDirectory) ?? 0;
+        var files = directoryNode.Children?.Count(c => !c.IsDirectory) ?? 0;
+        return (dirs, files);
+    }
+
+    private async Task DownloadFileAsync(FileSystemNode node)
+    {
+        if (Value == null || node.IsDirectory)
+        {
+            return;
+        }
+
+        isBusy = true;
+        isDownloading = true;
+        isProgressIndeterminate = true;
+        downloadProgress = 0;
+        downloadProgressText = $"Downloading '{node.Name}'...";
+        statusMessage = null;
+        try
+        {
+            var bytes = Value.ReadAllBytes(node.FullPath);
+            await FileDialogs.SaveFileAsync(node.Name, bytes);
+            SetStatus($"Downloaded '{node.Name}'.", AlertStyle.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Failed to download '{node.Name}': {ex.Message}", AlertStyle.Danger);
+        }
+        finally
+        {
+            isDownloading = false;
+            downloadProgressText = null;
+            isBusy = false;
+        }
+    }
+
+    private async Task ReplaceFileNativeAsync(FileSystemNode node)
+    {
+        if (Value == null || node.IsDirectory)
+        {
+            return;
+        }
+
+        var picked = await FileDialogs.OpenFileAsync($"Select replacement for {node.Name}");
+        if (picked == null)
+        {
+            return;
+        }
+
+        await WritePickedFileAsync(picked, node.FullPath, $"Replaced '{node.Name}' with '{picked.Name}'.");
+    }
+
+    private async Task ReplaceFileBrowserAsync(InputFileChangeEventArgs e, FileSystemNode node)
+    {
+        if (Value == null || node.IsDirectory)
+        {
+            return;
+        }
+
+        await WriteBrowserFileAsync(e.File, node.FullPath, $"Replaced '{node.Name}' with '{e.File.Name}'.");
+    }
+
+    private async Task AddFileNativeAsync(FileSystemNode directoryNode)
+    {
+        if (Value == null || !directoryNode.IsDirectory)
+        {
+            return;
+        }
+
+        var picked = await FileDialogs.OpenFileAsync("Add new file");
+        if (picked == null)
+        {
+            return;
+        }
+
+        var targetPath = CombinePath(directoryNode.FullPath, picked.Name);
+        if (await WritePickedFileAsync(picked, targetPath, $"Added '{picked.Name}' to '{directoryNode.FullPath}'."))
+        {
+            directoryNode.ChildrenLoaded = false;
+            LoadChildren(directoryNode);
+        }
+    }
+
+    private async Task AddFileBrowserAsync(InputFileChangeEventArgs e, FileSystemNode directoryNode)
+    {
+        if (Value == null || !directoryNode.IsDirectory)
+        {
+            return;
+        }
+
+        var targetPath = CombinePath(directoryNode.FullPath, e.File.Name);
+        if (await WriteBrowserFileAsync(e.File, targetPath, $"Added '{e.File.Name}' to '{directoryNode.FullPath}'."))
+        {
+            directoryNode.ChildrenLoaded = false;
+            LoadChildren(directoryNode);
+        }
+    }
+
+    private async Task<bool> WritePickedFileAsync(PickedFile picked, string targetPath, string successMessage)
+    {
+        if (Value == null)
+        {
+            return false;
+        }
+
+        isBusy = true;
+        statusMessage = null;
+        try
+        {
+            if (picked.OpenReadStreamAsync != null)
+            {
+                using var source = await picked.OpenReadStreamAsync();
+                using var dest = Value.OpenFileWriteOnly(targetPath);
+                dest.SetLength(0);
+                await source.CopyToAsync(dest);
+            }
+            else
+            {
+                var bytes = await picked.ReadAllBytesAsync();
+                using var dest = Value.OpenFileWriteOnly(targetPath);
+                dest.SetLength(0);
+                await dest.WriteAsync(bytes);
+            }
+
+            SetStatus(successMessage, AlertStyle.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Failed to write '{targetPath}': {ex.Message}", AlertStyle.Danger);
+            return false;
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task<bool> WriteBrowserFileAsync(IBrowserFile file, string targetPath, string successMessage)
+    {
+        if (Value == null)
+        {
+            return false;
+        }
+
+        isBusy = true;
+        statusMessage = null;
+        try
+        {
+            using var source = file.OpenReadStream(MaxBrowserUploadSize);
+            using var dest = Value.OpenFileWriteOnly(targetPath);
+            dest.SetLength(0);
+            await source.CopyToAsync(dest);
+
+            SetStatus(successMessage, AlertStyle.Success);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Failed to write '{targetPath}': {ex.Message}", AlertStyle.Danger);
+            return false;
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task DownloadDirectoryAsync(FileSystemNode directoryNode)
+    {
+        if (Value == null || !directoryNode.IsDirectory || !FileDialogs.IsNative)
+        {
+            return;
+        }
+
+        var selectedFolder = await FileDialogs.ShowOpenFolderDialogAsync($"Select destination folder for {directoryNode.Name}");
+        if (string.IsNullOrEmpty(selectedFolder))
+        {
+            return;
+        }
+
+        isBusy = true;
+        isDownloading = true;
+        isProgressIndeterminate = true;
+        downloadProgress = 0;
+        downloadProgressText = "Scanning files...";
+        statusMessage = null;
+        await InvokeAsync(StateHasChanged);
+
+        try
+        {
+            var destinationRoot = directoryNode.FullPath == "/"
+                ? selectedFolder
+                : Path.Combine(selectedFolder, directoryNode.Name);
+
+            var filesToExport = await Task.Run(() => CollectFilesRecursive(Value, directoryNode.FullPath, destinationRoot));
+
+            if (filesToExport.Count == 0)
+            {
+                SetStatus($"No files found in '{directoryNode.FullPath}'.", AlertStyle.Info);
+                return;
+            }
+
+            isProgressIndeterminate = false;
+            int completed = 0;
+            int total = filesToExport.Count;
+            downloadProgressText = $"Downloading 0 / {total} files...";
+            await InvokeAsync(StateHasChanged);
+
+            var lastUiUpdate = DateTime.UtcNow;
+            await Task.Run(async () =>
+            {
+                foreach (var (sourceFile, destFile) in filesToExport)
+                {
+                    var destDir = Path.GetDirectoryName(destFile);
+                    if (!string.IsNullOrEmpty(destDir))
+                    {
+                        Directory.CreateDirectory(destDir);
+                    }
+
+                    using (var src = Value.OpenFileReadOnly(sourceFile))
+                    using (var dst = File.Create(destFile))
+                    {
+                        src.CopyTo(dst);
+                    }
+
+                    completed++;
+                    var now = DateTime.UtcNow;
+                    if (completed == total || (now - lastUiUpdate).TotalMilliseconds >= 100)
+                    {
+                        lastUiUpdate = now;
+                        downloadProgress = Math.Round(completed * 100.0 / total, 1);
+                        downloadProgressText = $"Downloading {completed} / {total} files...";
+                        await InvokeAsync(StateHasChanged);
+                    }
+                }
+            });
+
+            SetStatus($"Downloaded {total} file(s) from '{directoryNode.FullPath}' to '{destinationRoot}'.", AlertStyle.Success);
+        }
+        catch (Exception ex)
+        {
+            SetStatus($"Failed to download directory: {ex.Message}", AlertStyle.Danger);
+        }
+        finally
+        {
+            isDownloading = false;
+            downloadProgressText = null;
+            isBusy = false;
+        }
+    }
+
+    private static List<(string SourceFile, string DestFile)> CollectFilesRecursive(IFileSystem fs, string sourceDir, string destDir)
+    {
+        var results = new List<(string, string)>();
+
+        foreach (var filePath in fs.GetFiles(sourceDir, "*", true))
+        {
+            var fileName = GetDisplayName(NormalizePath(filePath));
+            results.Add((filePath, Path.Combine(destDir, fileName)));
+        }
+
+        foreach (var subDir in fs.GetDirectories(sourceDir, true))
+        {
+            var normalizedSubDir = NormalizePath(subDir);
+            var dirName = GetDisplayName(normalizedSubDir);
+            results.AddRange(CollectFilesRecursive(fs, normalizedSubDir, Path.Combine(destDir, dirName)));
+        }
+
+        return results;
+    }
+
+    private void SetStatus(string message, AlertStyle style)
+    {
+        statusDismissCts?.Cancel();
+        statusDismissCts?.Dispose();
+        statusDismissCts = null;
+
+        statusMessage = message;
+        statusAlertStyle = style;
+
+        if (style == AlertStyle.Success)
+        {
+            var cts = new CancellationTokenSource();
+            statusDismissCts = cts;
+            _ = AutoDismissStatusAsync(cts.Token);
+        }
+    }
+
+    private async Task AutoDismissStatusAsync(CancellationToken token)
+    {
+        try
+        {
+            await Task.Delay(TimeSpan.FromSeconds(4), token);
+            if (!token.IsCancellationRequested)
+            {
+                statusMessage = null;
+                await InvokeAsync(StateHasChanged);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+        }
+    }
+
+    public override void Dispose()
+    {
+        statusDismissCts?.Cancel();
+        statusDismissCts?.Dispose();
+        statusDismissCts = null;
+        base.Dispose();
+    }
+
+    private static string NormalizePath(string path)
+    {
+        var normalized = path.Replace('\\', '/').TrimEnd('/');
+        if (string.IsNullOrEmpty(normalized))
+        {
+            return "/";
+        }
+        return normalized;
+    }
+
+    private static string CombinePath(string dirPath, string name)
+    {
+        return dirPath == "/" ? "/" + name : dirPath.TrimEnd('/') + "/" + name;
+    }
+
+    private static string GetDisplayName(string normalizedPath)
+    {
+        if (normalizedPath == "/")
+        {
+            return "/";
+        }
+
+        var lastSlash = normalizedPath.LastIndexOf('/');
+        return lastSlash >= 0 ? normalizedPath[(lastSlash + 1)..] : normalizedPath;
+    }
+
+    private static string FormatSize(long bytes)
+    {
+        string[] units = ["bytes", "KB", "MB", "GB"];
+        double value = bytes;
+        int unitIndex = 0;
+        while (value >= 1024 && unitIndex < units.Length - 1)
+        {
+            value /= 1024;
+            unitIndex++;
+        }
+
+        return unitIndex == 0
+            ? $"{bytes:N0} bytes"
+            : $"{bytes:N0} bytes ({value:0.##} {units[unitIndex]})";
+    }
+
+    private sealed class FileSystemNode
+    {
+        public required string FullPath { get; init; }
+        public required string Name { get; init; }
+        public required bool IsDirectory { get; init; }
+        public bool IsExpanded { get; set; }
+        public bool ChildrenLoaded { get; set; }
+        public List<FileSystemNode> Children { get; set; } = [];
+    }
+}
