@@ -29,24 +29,24 @@ jobs:
 
     steps:
       - name: Checkout SkyEditor
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           path: SkyEditor
           submodules: true
 
       - name: Checkout SkyEditor.IO
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           repository: evandixon/SkyEditor.IO
           path: SkyEditor.IO
 
       - name: Setup .NET
-        uses: actions/setup-dotnet@v4
+        uses: actions/setup-dotnet@v6
         with:
           dotnet-version: '11.0.x'
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
 
@@ -60,7 +60,7 @@ jobs:
             -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
 
       - name: Upload artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SkyEditor.Blazor-${{ matrix.rid }}
           path: ${{ github.workspace }}/${{ matrix.artifact_path }}
@@ -68,7 +68,7 @@ jobs:
 
       - name: Upload unpacked artifact (win-x64)
         if: matrix.rid == 'win-x64'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: SkyEditor.Blazor-win-x64-unpacked
           path: ${{ github.workspace }}/artifacts/win-x64/win-unpacked
