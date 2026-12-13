@@ -1,4 +1,5 @@
 ﻿using SkyEditor.IO.Binary;
+using SkyEditor.Utilities.AsyncFor;
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
@@ -23,17 +24,18 @@ namespace SkyEditor.Core
         }
 
         /// <summary>
-        /// Opens a "file" that isn't backed by any file or file type, such as a tool or utility.
+        /// Opens a "file" that isn't backed by any file on disk, such as a tool or utility, or an in-memory model.
         /// </summary>
         /// <param name="name">Display name</param>
         /// <param name="content">The object to be displayed by the UI</param>
-        public FileViewModel OpenCustom(string name, object content)
+        /// <param name="fileType">Optional file type if this object can be saved</param>
+        public FileViewModel OpenCustom(string name, object content, IFileType? fileType = null)
         {
             var viewModel = new FileViewModel
             {
                 Name = name,
                 File = content,
-                FileType = null
+                FileType = fileType
             };
             OpenFiles.Add(viewModel);
             return viewModel;
@@ -87,14 +89,14 @@ namespace SkyEditor.Core
             return false;
         }
 
-        public async Task SaveFile(FileViewModel file)
+        public async Task SaveFile(FileViewModel file, ProgressReportToken? progressReportToken = null)
         {
             if (file.FileType == null || file.BinaryFile == null)
             {
                 throw new InvalidOperationException("Cannot save a file without a FileType and BinaryFile.");
             }
 
-            await file.FileType.SaveTo(file.File, file.BinaryFile);
+            await file.FileType.SaveTo(file.File, file.BinaryFile, progressReportToken);
             await file.BinaryFile.Save();
         }
     }

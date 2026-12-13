@@ -19,7 +19,7 @@ namespace SkyEditor.SaveEditor
                 FileMimeTypes = ["application/x-skyeditor-skysave"],
                 CanLoadDelegate = file => SkySave.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new SkySaveViewModel(new SkySave(file))),
-                SaveAsNewDelegate = file => (file as SkySaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be SkySaveViewModel")
+                SaveAsNewDelegate = (file, _) => (file as SkySaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be SkySaveViewModel")
             },
             new FileType
             {
@@ -28,7 +28,7 @@ namespace SkyEditor.SaveEditor
                 FileMimeTypes = ["application/x-skyeditor-tdsave"],
                 CanLoadDelegate = file => TDSave.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new TDSaveViewModel(new TDSave(file))),
-                SaveAsNewDelegate = file => (file as TDSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be TDSaveViewModel")
+                SaveAsNewDelegate = (file, _) => (file as TDSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be TDSaveViewModel")
             },
             new FileType
             {
@@ -37,7 +37,7 @@ namespace SkyEditor.SaveEditor
                 FileMimeTypes = ["application/x-skyeditor-rbsave"],
                 CanLoadDelegate = file => RBSave.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new RBSaveViewModel(new RBSave(file))),
-                SaveAsNewDelegate = file => (file as RBSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be RBSaveViewModel")
+                SaveAsNewDelegate = (file, _) => (file as RBSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be RBSaveViewModel")
             },
             new FileType
             {
@@ -46,7 +46,7 @@ namespace SkyEditor.SaveEditor
                 FileMimeTypes = ["application/x-skyeditor-rbsave-eu"],
                 CanLoadDelegate = file => RBSaveEU.IsOfType(file),
                 LoadDelegate = file => Task.FromResult<object>(new RBSaveViewModel(new RBSaveEU(file))),
-                SaveAsNewDelegate = file => (file as RBSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be RBSaveViewModel")
+                SaveAsNewDelegate = (file, _) => (file as RBSaveViewModel)?.ToModel().ToBinary() ?? throw new ArgumentException("File must be RBSaveViewModel")
             }
         };
     }

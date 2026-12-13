@@ -4,11 +4,14 @@
 @using SkyEditor.Blazor.Client.Components
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
+@using System.Collections.Specialized
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor
 @using SkyEditor.SaveEditor
 @using SkyEditor.SaveEditor.ViewModels
+@using SkyEditor.Utilities.AsyncFor
 @rendermode AppRenderMode.Interactive
+@implements IDisposable
 
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
@@ -21,6 +24,7 @@
     <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
         <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
+        <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
 </RadzenMenu>
 
@@ -60,7 +64,8 @@
     // Maps view models without a file type to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
     {
-        [typeof(DsPatcherViewModel)] = typeof(DsPatcher)
+        [typeof(DsPatcherViewModel)] = typeof(DsPatcher),
+        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder)
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
@@ -84,8 +89,23 @@
     protected override void OnInitialized()
     {
         base.OnInitialized();
+        editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
         editorViewModel.RegisterModule(new RomEditorModule());
+    }
+
+    private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        if (e.Action == NotifyCollectionChangedAction.Add && editorViewModel.OpenFiles.Count > 0)
+        {
+            selectedTabIndex = editorViewModel.OpenFiles.Count - 1;
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+
+    public void Dispose()
+    {
+        editorViewModel.OpenFiles.CollectionChanged -= OnOpenFilesChanged;
     }
 
     private async Task OnOpenFileClicked(MenuItemEventArgs args)
@@ -109,6 +129,11 @@
     private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
     {
         OpenDsPatcher();
+    }
+
+    private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
+    {
+        OpenNdsRomBuilder();
     }
 
     private async Task OnCloseClicked(FileViewModel fileToClose)
@@ -165,15 +190,50 @@
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
     }
 
-    private async Task<byte[]> GetSaveBytes(FileViewModel file)
+    private void OpenNdsRomBuilder()
+    {
+        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is NdsRomBuilderViewModel);
+        if (existing == null)
+        {
+            var viewModel = new NdsRomBuilderViewModel(editorViewModel);
+            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
+        }
+        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
+    }
+
+    private async Task<byte[]> GetSaveBytes(FileViewModel file, ProgressReportToken? progressReportToken = null)
     {
         if (file.FileType == null)
         {
             throw new InvalidOperationException("File must have a file type to be saved");
         }
 
-        using var binaryFile = await file.FileType.SaveAsNew(file.File);
+        using var binaryFile = await file.FileType.SaveAsNew(file.File, progressReportToken);
         return await binaryFile.ReadArrayAsync();
+    }
+
+    private async Task RunSaveWithProgressAsync(string title, string message, Func<ProgressReportToken, Task> saveAction)
+    {
+        var token = new ProgressReportToken { IsIndeterminate = true };
+        var result = await DialogService.OpenAsync<SaveProgressDialog>(
+            title,
+            new Dictionary<string, object?>
+            {
+                [nameof(SaveProgressDialog.ProgressToken)] = token,
+                [nameof(SaveProgressDialog.Message)] = message,
+                [nameof(SaveProgressDialog.SaveAction)] = saveAction
+            },
+            new DialogOptions
+            {
+                ShowClose = false,
+                CloseDialogOnOverlayClick = false,
+                CloseDialogOnEsc = false
+            });
+
+        if (result is Exception ex)
+        {
+            await DialogService.Alert($"Failed to save file: {ex.Message}", "Save Error");
+        }
     }
 
     /// <summary>Saves to the file's original location (Electron only).</summary>
@@ -189,14 +249,17 @@
             throw new InvalidOperationException("File must have a file type to be saved");
         }
 
-        if (file.BinaryFile != null)
+        await RunSaveWithProgressAsync("Saving", $"Saving '{file.Name}'...", async token =>
         {
-            await editorViewModel.SaveFile(file);
-        }
-        else
-        {
-            await file.FileType.SaveToFile(file.File, file.Filename);
-        }
+            if (file.BinaryFile != null)
+            {
+                await editorViewModel.SaveFile(file, token);
+            }
+            else
+            {
+                await file.FileType.SaveToFile(file.File, file.Filename, token);
+            }
+        });
     }
 
     /// <summary>Saves a copy: a native save dialog in Electron, a browser download otherwise.</summary>
@@ -217,12 +280,19 @@
             var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav");
             if (!string.IsNullOrEmpty(path))
             {
-                await file.FileType.SaveToFile(file.File, path);
+                await RunSaveWithProgressAsync("Saving", $"Saving '{Path.GetFileName(path)}'...", async token =>
+                {
+                    await file.FileType.SaveToFile(file.File, path, token);
+                });
             }
         }
         else
         {
-            await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", await GetSaveBytes(file));
+            await RunSaveWithProgressAsync("Saving", $"Preparing '{file.Name ?? "file.sav"}'...", async token =>
+            {
+                var bytes = await GetSaveBytes(file, token);
+                await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", bytes);
+            });
         }
     }
 }
