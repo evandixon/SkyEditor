@@ -7,6 +7,15 @@
     <NoDefaultLaunchSettingsFile>true</NoDefaultLaunchSettingsFile>
     <StaticWebAssetProjectMode>Default</StaticWebAssetProjectMode>
     <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    <Configurations>Debug;Release;DebugWeb;ReleaseWeb</Configurations>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'DebugWeb'">
+    <DefineConstants>$(DefineConstants);WEB_ONLY</DefineConstants>
+  </PropertyGroup>
+
+  <PropertyGroup Condition="'$(Configuration)' == 'ReleaseWeb'">
+    <DefineConstants>$(DefineConstants);WEB_ONLY</DefineConstants>
   </PropertyGroup>
 
   <ItemGroup>
@@ -19,7 +28,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\DynamicUI\Mimeo.DynamicUI.Blazor\Mimeo.DynamicUI.Blazor.csproj" />
-    <ProjectReference Include="..\..\SkyEditor.RomEditor\SkyEditor.RomEditor.csproj" />
+    <ProjectReference Include="..\..\SkyEditor.RomEditor\SkyEditor.RomEditor.csproj" Condition="'$(Configuration)' != 'DebugWeb' And '$(Configuration)' != 'ReleaseWeb'" />
     <ProjectReference Include="..\..\SkyEditor.SaveEditor\SkyEditor.SaveEditor.csproj" />
   </ItemGroup>
 

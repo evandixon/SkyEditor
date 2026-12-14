@@ -1,7 +1,5 @@
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.NdsToolkit
-@using SkyEditor.RomEditor
-@using SkyEditor.RomEditor.ViewModels
 @using SkyEditor.Utilities.AsyncFor
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
@@ -132,6 +130,7 @@ else
 
     private void OnOpenRomClicked()
     {
+#if !WEB_ONLY
         if (loadedRom == null)
         {
             return;
@@ -141,7 +140,8 @@ else
             ? $"{gameTitle}.nds"
             : Path.GetFileName(selectedDirectory?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? "rom.nds";
 
-        var romFileType = new RomEditorModule().FileTypes.First();
-        ViewModel.Editor.OpenCustom(displayName, new NdsRomViewModel(loadedRom), romFileType);
+        var romFileType = new SkyEditor.RomEditor.RomEditorModule().FileTypes.First();
+        ViewModel.Editor.OpenCustom(displayName, new SkyEditor.RomEditor.ViewModels.NdsRomViewModel(loadedRom), romFileType);
+#endif
     }
 }

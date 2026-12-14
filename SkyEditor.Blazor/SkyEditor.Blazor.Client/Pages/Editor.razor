@@ -6,7 +6,6 @@
 @using SkyEditor.Core
 @using System.Collections.Specialized
 @using SkyEditor.IO.FileSystem
-@using SkyEditor.RomEditor
 @using SkyEditor.SaveEditor
 @using SkyEditor.SaveEditor.ViewModels
 @using SkyEditor.Utilities.AsyncFor
@@ -91,7 +90,9 @@
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
-        editorViewModel.RegisterModule(new RomEditorModule());
+#if !WEB_ONLY
+        editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule());
+#endif
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)

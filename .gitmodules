@@ -2,3 +2,6 @@
 	path = DynamicUI
 	url = https://github.com/evandixon/DynamicUI.git
 	branch = skyeditor-fixes
+[submodule "DotNet3dsToolkit"]
+	path = DotNet3dsToolkit
+	url = https://github.com/evandixon/DotNet3dsToolkit.git
