@@ -65,11 +65,14 @@
     private int selectedTabIndex;
     private Func<string, IFileSystem, Task> openFileFromFileSystemCallback => OpenFileFromFileSystemAsync;
     private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
-    // Maps view models without a file type to the views that display them
+    // Maps non-DynamicUI models and view models to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
     {
         [typeof(DsPatcherViewModel)] = typeof(DsPatcher),
-        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder)
+        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder),
+#if !WEB_ONLY
+        [typeof(SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp)] = typeof(BgpEditor),
+#endif
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {

@@ -1,0 +1,58 @@
+<div class="bgp-editor">
+    @if (!string.IsNullOrEmpty(imageDataUrl))
+    {
+        <RadzenStack Gap="0.75rem">
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                <strong>Dimensions:</strong> @width × @height
+            </RadzenText>
+            <div>
+                <img src="@imageDataUrl"
+                     alt="BGP Image"
+                     width="@width"
+                     height="@height"
+                     style="image-rendering: pixelated; border: 1px solid var(--rz-border-color, #ccc);" />
+            </div>
+        </RadzenStack>
+    }
+    else if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">
+            @errorMessage
+        </RadzenAlert>
+    }
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public object ViewModel { get; set; } = null!;
+
+    private string? imageDataUrl;
+    private int width;
+    private int height;
+    private string? errorMessage;
+
+    protected override void OnParametersSet()
+    {
+        imageDataUrl = null;
+        errorMessage = null;
+
+#if !WEB_ONLY
+        if (ViewModel is SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+        {
+            try
+            {
+                var bitmap = bgp.GetImage();
+                using var skImage = SkiaSharp.SKImage.FromBitmap(bitmap);
+                using var data = skImage.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
+                width = skImage.Width;
+                height = skImage.Height;
+                imageDataUrl = $"data:image/png;base64,{Convert.ToBase64String(data.ToArray())}";
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Failed to render BGP image: {ex.Message}";
+            }
+        }
+#endif
+    }
+}

@@ -216,6 +216,12 @@ namespace SkyEditor.RomEditor
                 file => Task.FromResult(Ssb.IsOfType(file.Filename)),
                 (vm, _) => Task.FromResult(new BinaryFile(((SsbViewModel)vm).ToModel().ToByteArray()))),
             CreateBinaryFileType(
+                "Explorers Background Image (BGP)",
+                ["bgp"],
+                async file => await Bgp.OpenFile(file).ConfigureAwait(false),
+                file => Bgp.IsOfType(file),
+                (vm, _) => Task.FromResult(new BinaryFile(((Bgp)vm).ToBytes()))),
+            CreateBinaryFileType(
                 "GTI Actor Data Info",
                 ["bin"],
                 async file => new ActorDataInfoGtiViewModel(await ActorDataInfoGti.OpenFile(await ReadAllBytesAsync(file).ConfigureAwait(false)).ConfigureAwait(false)),
