@@ -1,4 +1,5 @@
 ﻿using SkyEditor.IO.Binary;
+using SkyEditor.IO.FileSystem;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -17,6 +18,11 @@ namespace SkyEditor.Core
         /// The original binary file that was opened, if any.
         /// </summary>
         public BinaryFile? BinaryFile { get; set; }
+
+        /// <summary>
+        /// The file system from which this file or directory was opened, if any.
+        /// </summary>
+        public IFileSystem? FileSystem { get; set; }
 
         /// <summary>
         /// The file type used to load and save <see cref="File"/>, or null if this "file" isn't backed by a file or file type.

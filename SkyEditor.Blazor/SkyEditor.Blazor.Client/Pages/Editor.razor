@@ -5,6 +5,7 @@
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
 @using System.Collections.Specialized
+@using SkyEditor.IO.Binary
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.SaveEditor
 @using SkyEditor.SaveEditor.ViewModels
@@ -19,7 +20,8 @@
 
 <RadzenMenu>
     <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
-    <RadzenMenuItem Icon"save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
+    <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
+    <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
     <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
         <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
@@ -40,14 +42,16 @@
                                       title="Close" Click="@(() => OnCloseClicked(file))" @onclick:stopPropagation="true" />
                     </Template>
                     <ChildContent>
-                        @if (file.File is ViewModel viewModel)
-                        {
-                            <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
-                        }
-                        else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
-                        {
-                            <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
-                        }
+                        <CascadingValue Value="openFileFromFileSystemCallback" IsFixed="true">
+                            @if (file.File is ViewModel viewModel)
+                            {
+                                <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
+                            }
+                            else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
+                            {
+                                <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
+                            }
+                        </CascadingValue>
                     </ChildContent>
                 </RadzenTabsItem>
             }
@@ -59,6 +63,7 @@
 
     private EditorViewModel editorViewModel = new();
     private int selectedTabIndex;
+    private Func<string, IFileSystem, Task> openFileFromFileSystemCallback => OpenFileFromFileSystemAsync;
     private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
     // Maps view models without a file type to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
@@ -127,6 +132,33 @@
         }
     }
 
+    private async Task OnOpenDirectoryClicked(MenuItemEventArgs args)
+    {
+        if (!FileDialogs.IsNative)
+        {
+            return;
+        }
+
+        var selectedDirectory = await FileDialogs.ShowOpenFolderDialogAsync("Open directory");
+        if (string.IsNullOrEmpty(selectedDirectory))
+        {
+            return;
+        }
+
+        var opened = await editorViewModel.OpenDirectory(selectedDirectory);
+        if (!opened)
+        {
+            var selectedType = await PromptForFileTypeAsync(selectedDirectory, isDirectory: true);
+            if (selectedType == null)
+            {
+                return;
+            }
+            await editorViewModel.OpenDirectory(selectedDirectory, PhysicalFileSystem.Instance, selectedType);
+        }
+
+        selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+    }
+
     private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
     {
         OpenDsPatcher();
@@ -155,29 +187,67 @@
 
     private async Task LoadFile(PickedFile pickedFile)
     {
-        bool opened;
+        BinaryFile binaryFile;
         if (pickedFile.FullPath != null)
         {
-            opened = await editorViewModel.OpenFile(pickedFile.FullPath);
+            binaryFile = new BinaryFile(pickedFile.FullPath, PhysicalFileSystem.Instance) { Filename = pickedFile.FullPath };
         }
         else if (pickedFile.OpenReadStreamAsync != null)
         {
-            opened = await editorViewModel.OpenFile(await pickedFile.OpenReadStreamAsync(), pickedFile.Name);
+            binaryFile = new BinaryFile(await pickedFile.OpenReadStreamAsync()) { Filename = pickedFile.Name };
         }
         else
         {
-            opened = await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(), pickedFile.Name);
+            binaryFile = new BinaryFile(await pickedFile.ReadAllBytesAsync()) { Filename = pickedFile.Name };
         }
 
+        var opened = await editorViewModel.OpenFile(binaryFile, pickedFile.FullPath != null ? PhysicalFileSystem.Instance : null);
         if (!opened)
         {
-            await DialogService.Alert(
-                $"No supported file type was found for '{pickedFile.Name}'.",
-                "Unsupported File");
-            return;
+            var selectedType = await PromptForFileTypeAsync(pickedFile.Name, isDirectory: false);
+            if (selectedType == null)
+            {
+                binaryFile.Dispose();
+                return;
+            }
+            await editorViewModel.OpenFile(binaryFile, selectedType, pickedFile.FullPath != null ? PhysicalFileSystem.Instance : null);
         }
 
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+    }
+
+    private async Task OpenFileFromFileSystemAsync(string path, IFileSystem fileSystem)
+    {
+        var binaryFile = new BinaryFile(path, fileSystem) { Filename = path };
+        var opened = await editorViewModel.OpenFile(binaryFile, fileSystem);
+        if (!opened)
+        {
+            var selectedType = await PromptForFileTypeAsync(Path.GetFileName(path), isDirectory: false);
+            if (selectedType == null)
+            {
+                binaryFile.Dispose();
+                return;
+            }
+            await editorViewModel.OpenFile(binaryFile, selectedType, fileSystem);
+        }
+
+        selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+        StateHasChanged();
+    }
+
+    private async Task<IFileType?> PromptForFileTypeAsync(string itemName, bool isDirectory)
+    {
+        var result = await DialogService.OpenAsync<ChooseFileTypeDialog>(
+            "Choose File Type",
+            new Dictionary<string, object?>
+            {
+                [nameof(ChooseFileTypeDialog.ItemName)] = itemName,
+                [nameof(ChooseFileTypeDialog.FileTypes)] = editorViewModel.FileTypes,
+                [nameof(ChooseFileTypeDialog.IsDirectory)] = isDirectory
+            },
+            new DialogOptions { Width = "520px", CloseDialogOnOverlayClick = true });
+
+        return result as IFileType;
     }
 
     private void OpenDsPatcher()

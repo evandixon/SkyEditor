@@ -1,4 +1,5 @@
 ﻿using SkyEditor.IO.Binary;
+using SkyEditor.IO.FileSystem;
 using SkyEditor.Utilities.AsyncFor;
 using System;
 using System.Collections.Generic;
@@ -12,6 +13,8 @@ namespace SkyEditor.Core
     public class EditorViewModel
     {
         protected readonly List<IFileType> fileTypes = [];
+
+        public IReadOnlyList<IFileType> FileTypes => fileTypes;
 
         public ObservableCollection<FileViewModel> OpenFiles { get; set; } = [];
 
@@ -41,10 +44,14 @@ namespace SkyEditor.Core
             return viewModel;
         }
 
-        public async Task<bool> OpenFile(string filename)
+        public async Task<bool> OpenFile(string filename, IFileSystem? fileSystem = null)
         {
-            var binaryFile = new BinaryFile(filename);
-            return await OpenFile(binaryFile);
+            fileSystem ??= PhysicalFileSystem.Instance;
+            var binaryFile = new BinaryFile(filename, fileSystem)
+            {
+                Filename = filename
+            };
+            return await OpenFile(binaryFile, fileSystem);
         }
 
         public async Task<bool> OpenFile(Stream stream, string? filename = null)
@@ -65,28 +72,69 @@ namespace SkyEditor.Core
             return await OpenFile(binaryFile);
         }
 
-        public async Task<bool> OpenFile(BinaryFile binaryFile)
+        public async Task<bool> OpenFile(BinaryFile binaryFile, IFileSystem? fileSystem = null)
         {
             var fileExtension = Path.GetExtension(binaryFile.Filename)?.TrimStart('.') ?? string.Empty;
 
             // Prioritize file types with the appropriate extension
-            foreach (var fileType in fileTypes.OrderByDescending(f => f.FileExtensions.Contains(fileExtension) ? 1 : 0))
+            foreach (var fileType in fileTypes.Where(f => f.SupportsFiles).OrderByDescending(f => f.FileExtensions.Contains(fileExtension, StringComparer.OrdinalIgnoreCase) ? 1 : 0))
             {
                 if (await fileType.CanLoad(binaryFile))
                 {
-                    OpenFiles.Add(new FileViewModel
-                    {
-                        Name = Path.GetFileName(binaryFile.Filename) ?? string.Empty,
-                        Filename = binaryFile.Filename,
-                        File = await fileType.Load(binaryFile),
-                        FileType = fileType,
-                        BinaryFile = binaryFile
-                    });
+                    await OpenFile(binaryFile, fileType, fileSystem);
                     return true;
                 }
             }
 
             return false;
+        }
+
+        public async Task OpenFile(BinaryFile binaryFile, IFileType fileType, IFileSystem? fileSystem = null)
+        {
+            OpenFiles.Add(new FileViewModel
+            {
+                Name = Path.GetFileName(binaryFile.Filename) ?? string.Empty,
+                Filename = binaryFile.Filename,
+                File = await fileType.Load(binaryFile),
+                FileType = fileType,
+                BinaryFile = binaryFile,
+                FileSystem = fileSystem
+            });
+        }
+
+        public async Task<bool> OpenDirectory(string directoryPath, IFileSystem? fileSystem = null)
+        {
+            fileSystem ??= PhysicalFileSystem.Instance;
+            foreach (var fileType in fileTypes.Where(f => f.SupportsDirectories))
+            {
+                if (await fileType.CanLoadDirectory(directoryPath, fileSystem))
+                {
+                    await OpenDirectory(directoryPath, fileSystem, fileType);
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        public async Task OpenDirectory(string directoryPath, IFileSystem? fileSystem, IFileType fileType)
+        {
+            fileSystem ??= PhysicalFileSystem.Instance;
+            var trimmed = directoryPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+            var name = Path.GetFileName(trimmed);
+            if (string.IsNullOrEmpty(name))
+            {
+                name = directoryPath;
+            }
+
+            OpenFiles.Add(new FileViewModel
+            {
+                Name = name,
+                Filename = directoryPath,
+                File = await fileType.LoadDirectory(directoryPath, fileSystem),
+                FileType = fileType,
+                FileSystem = fileSystem
+            });
         }
 
         public async Task SaveFile(FileViewModel file, ProgressReportToken? progressReportToken = null)

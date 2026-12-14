@@ -1,0 +1,36 @@
+@using SkyEditor.Core
+@inject DialogService DialogService
+
+<RadzenStack Gap="1rem">
+    <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">
+        No supported @(IsDirectory ? "directory" : "file") type was automatically detected for <strong>@ItemName</strong>.
+        You can select a registered type manually below:
+    </RadzenText>
+
+    <RadzenListBox @bind-Value="selectedFileType"
+                   Data="@availableTypes"
+                   TextProperty="@nameof(IFileType.Name)"
+                   Style="width: 100%; height: 260px;"
+                   AllowFiltering="true" />
+
+    <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End" Gap="0.5rem">
+        <RadzenButton Text="Cancel" ButtonStyle="ButtonStyle.Light" Click="@(() => DialogService.Close(null))" />
+        <RadzenButton Text="Open" Icon="open_in_new" Disabled="@(selectedFileType == null)" Click="@(() => DialogService.Close(selectedFileType))" />
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired]
+    public string ItemName { get; set; } = string.Empty;
+
+    [Parameter, EditorRequired]
+    public IReadOnlyList<IFileType> FileTypes { get; set; } = Array.Empty<IFileType>();
+
+    [Parameter]
+    public bool IsDirectory { get; set; }
+
+    private IEnumerable<IFileType> availableTypes =>
+        IsDirectory ? FileTypes.Where(f => f.SupportsDirectories) : FileTypes.Where(f => f.SupportsFiles);
+
+    private IFileType? selectedFileType;
+}
