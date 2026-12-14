@@ -380,7 +380,7 @@ else
         }
     }
 
-    private async Task<bool> WritePickedFileAsync(PickedFile picked, string targetPath, string successMessage)
+    private async Task<bool> WritePickedFileAsync(IPickedFile picked, string targetPath, string successMessage)
     {
         if (Value == null)
         {
@@ -391,20 +391,10 @@ else
         statusMessage = null;
         try
         {
-            if (picked.OpenReadStreamAsync != null)
-            {
-                using var source = await picked.OpenReadStreamAsync();
-                using var dest = Value.OpenFileWriteOnly(targetPath);
-                dest.SetLength(0);
-                await source.CopyToAsync(dest);
-            }
-            else
-            {
-                var bytes = await picked.ReadAllBytesAsync();
-                using var dest = Value.OpenFileWriteOnly(targetPath);
-                dest.SetLength(0);
-                await dest.WriteAsync(bytes);
-            }
+            using var source = await picked.OpenReadStreamAsync();
+            using var dest = Value.OpenFileWriteOnly(targetPath);
+            dest.SetLength(0);
+            await source.CopyToAsync(dest);
 
             SetStatus(successMessage, AlertStyle.Success);
             return true;

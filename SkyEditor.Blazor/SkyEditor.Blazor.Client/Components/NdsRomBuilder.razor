@@ -141,7 +141,6 @@ else
             ? $"{gameTitle}.nds"
             : Path.GetFileName(selectedDirectory?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? "rom.nds";
 
-        var romFileType = new RomEditorModule().FileTypes.First();
-        ViewModel.Editor.OpenCustom(displayName, new NdsRomViewModel(loadedRom), romFileType);
+        ViewModel.Editor.OpenCustom(displayName, new NdsRomViewModel(loadedRom), RomEditorModule.NdsRomFileType);
     }
 }

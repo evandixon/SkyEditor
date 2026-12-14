@@ -47,22 +47,22 @@
     [Parameter, EditorRequired]
     public DsPatcherViewModel ViewModel { get; set; } = null!;
 
-    private PickedFile? romFile;
-    private PickedFile? patchFile;
+    private IPickedFile? romFile;
+    private IPickedFile? patchFile;
     private string statusMessage = string.Empty;
     private string alertClass = "alert-info";
     private bool isProcessing = false;
 
     private bool CanApplyPatch => romFile != null && patchFile != null && !isProcessing;
 
-    private void OnRomFileSelected(PickedFile file)
+    private void OnRomFileSelected(IPickedFile file)
     {
         romFile = file;
         statusMessage = $"ROM file selected: {romFile.Name}";
         alertClass = "alert-info";
     }
 
-    private void OnPatchFileSelected(PickedFile file)
+    private void OnPatchFileSelected(IPickedFile file)
     {
         patchFile = file;
         statusMessage = $"Patch file selected: {patchFile.Name}";

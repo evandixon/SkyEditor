@@ -14,7 +14,7 @@ namespace SkyEditor.Blazor.Services
     {
         public bool IsNative => true;
 
-        public async Task<PickedFile?> OpenFileAsync(string title)
+        public async Task<IPickedFile?> OpenFileAsync(string title)
         {
             var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
             if (window == null)
@@ -36,13 +36,7 @@ namespace SkyEditor.Blazor.Services
                 return null;
             }
 
-            var size = new FileInfo(path).Length;
-            return new PickedFile(
-                Path.GetFileName(path),
-                size,
-                () => File.ReadAllBytesAsync(path),
-                () => Task.FromResult<Stream>(File.OpenRead(path)),
-                path);
+            return new ElectronPickedFile(path);
         }
 
         public async Task<string?> ShowOpenFolderDialogAsync(string title)

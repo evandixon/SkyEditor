@@ -110,14 +110,14 @@
 
     private async Task OnOpenFileClicked(MenuItemEventArgs args)
     {
-        PickedFile? pickedFile;
+        IPickedFile? pickedFile;
         if (FileDialogs.IsNative)
         {
             pickedFile = await FileDialogs.OpenFileAsync("Open file");
         }
         else
         {
-            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file") as PickedFile;
+            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file") as IPickedFile;
         }
 
         if (pickedFile != null)
@@ -145,27 +145,21 @@
 
         if (confirmed == true)
         {
-            editorViewModel.OpenFiles.Remove(fileToClose);
-            (fileToClose.File as IDisposable)?.Dispose();
-            fileToClose.BinaryFile?.Dispose();
+            editorViewModel.CloseFile(fileToClose);
             StateHasChanged();
         }
     }
 
-    private async Task LoadFile(PickedFile pickedFile)
+    private async Task LoadFile(IPickedFile pickedFile)
     {
         bool opened;
         if (pickedFile.FullPath != null)
         {
             opened = await editorViewModel.OpenFile(pickedFile.FullPath);
         }
-        else if (pickedFile.OpenReadStreamAsync != null)
-        {
-            opened = await editorViewModel.OpenFile(await pickedFile.OpenReadStreamAsync(), pickedFile.Name);
-        }
         else
         {
-            opened = await editorViewModel.OpenFile(await pickedFile.ReadAllBytesAsync(), pickedFile.Name);
+            opened = await editorViewModel.OpenFile(await pickedFile.OpenReadStreamAsync(), pickedFile.Name);
         }
 
         if (!opened)

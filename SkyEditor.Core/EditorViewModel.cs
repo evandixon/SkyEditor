@@ -89,6 +89,15 @@ namespace SkyEditor.Core
             return false;
         }
 
+        public void CloseFile(FileViewModel file)
+        {
+            if (OpenFiles.Remove(file))
+            {
+                (file.File as IDisposable)?.Dispose();
+                file.BinaryFile?.Dispose();
+            }
+        }
+
         public async Task SaveFile(FileViewModel file, ProgressReportToken? progressReportToken = null)
         {
             if (file.FileType == null || file.BinaryFile == null)

@@ -8,9 +8,7 @@ namespace SkyEditor.RomEditor
 {
     public class RomEditorModule : SkyEditorModule
     {
-        public override IEnumerable<FileType> FileTypes { get; } = new[]
-        {
-            new FileType
+        public static FileType NdsRomFileType { get; } = new FileType
             {
                 Name = "Nintendo DS ROM",
                 FileExtensions = ["nds"],
@@ -69,7 +67,11 @@ namespace SkyEditor.RomEditor
 
                     await vm.ToModel().Save(filename, progressReportToken);
                 }
-            }
+        };
+
+        public override IEnumerable<FileType> FileTypes { get; } = new[]
+        {
+            NdsRomFileType
         };
     }
 }

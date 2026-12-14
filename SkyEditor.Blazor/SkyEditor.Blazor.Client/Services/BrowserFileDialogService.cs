@@ -16,7 +16,7 @@ namespace SkyEditor.Blazor.Client.Services
 
         public bool IsNative => false;
 
-        public Task<PickedFile?> OpenFileAsync(string title)
+        public Task<IPickedFile?> OpenFileAsync(string title)
             => throw new NotSupportedException("Browsers can't show open dialogs on demand; use the FileInput component.");
 
         public Task<string?> ShowOpenFolderDialogAsync(string title)
