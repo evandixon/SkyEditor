@@ -31,6 +31,8 @@ Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "workflows", "workflows", "{
 		.github\workflows\build-blazor.yml = .github\workflows\build-blazor.yml
 	EndProjectSection
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor", "SkyEditor.RomEditor\SkyEditor.RomEditor.csproj", "{92D03471-9F5B-4AFE-B73E-506C541FFD28}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -239,6 +241,30 @@ Global
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.ReleaseWeb|x64.Build.0 = Release|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.ReleaseWeb|x86.ActiveCfg = Release|Any CPU
 		{AD2F8D9B-C581-29F7-AED6-4F65C3B7727D}.ReleaseWeb|x86.Build.0 = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Debug|x64.Build.0 = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Debug|x86.Build.0 = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.DebugWeb|Any CPU.ActiveCfg = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.DebugWeb|Any CPU.Build.0 = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.DebugWeb|x64.ActiveCfg = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.DebugWeb|x64.Build.0 = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.DebugWeb|x86.ActiveCfg = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.DebugWeb|x86.Build.0 = Debug|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Release|Any CPU.Build.0 = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Release|x64.ActiveCfg = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Release|x64.Build.0 = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Release|x86.ActiveCfg = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.Release|x86.Build.0 = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.ReleaseWeb|Any CPU.ActiveCfg = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.ReleaseWeb|Any CPU.Build.0 = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.ReleaseWeb|x64.ActiveCfg = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.ReleaseWeb|x64.Build.0 = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.ReleaseWeb|x86.ActiveCfg = Release|Any CPU
+		{92D03471-9F5B-4AFE-B73E-506C541FFD28}.ReleaseWeb|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

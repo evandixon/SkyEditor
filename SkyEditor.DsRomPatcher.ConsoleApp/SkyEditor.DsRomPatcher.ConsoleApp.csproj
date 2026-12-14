@@ -8,8 +8,8 @@
   </PropertyGroup>
 
   <ItemGroup>
-    <PackageReference Include="SkyEditor.IO" Version="5.1.22" />
-    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.0" />
+    <PackageReference Include="SkyEditor.IO" Version="5.1.23" />
+    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.2" />
     <PackageReference Include="VCDiff" Version="5.0.0" />
   </ItemGroup>
 

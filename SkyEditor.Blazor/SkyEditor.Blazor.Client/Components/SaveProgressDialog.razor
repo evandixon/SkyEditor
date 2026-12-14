@@ -1,0 +1,58 @@
+@using SkyEditor.Utilities.AsyncFor
+@inject DialogService DialogService
+
+<RadzenStack Gap="0.75rem" Style="min-width: 300px;">
+    <RadzenText TextStyle="TextStyle.Body1" class="rz-m-0">@(string.IsNullOrWhiteSpace(ProgressToken.Message) ? Message : ProgressToken.Message)</RadzenText>
+    <RadzenProgressBar Value="@(Math.Round(ProgressToken.Progress * 100.0, 1))"
+                       Max="100"
+                       Mode="@(ProgressToken.IsIndeterminate ? ProgressBarMode.Indeterminate : ProgressBarMode.Determinate)"
+                       ShowValue="@(!ProgressToken.IsIndeterminate)" />
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired]
+    public ProgressReportToken ProgressToken { get; set; } = null!;
+
+    [Parameter]
+    public string Message { get; set; } = "Saving...";
+
+    [Parameter, EditorRequired]
+    public Func<ProgressReportToken, Task> SaveAction { get; set; } = null!;
+
+    private bool started;
+    private long lastRenderTicks;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && !started)
+        {
+            started = true;
+            Exception? error = null;
+            ProgressToken.ProgressChanged += OnProgressChanged;
+            try
+            {
+                await Task.Run(() => SaveAction(ProgressToken));
+            }
+            catch (Exception ex)
+            {
+                error = ex;
+            }
+            finally
+            {
+                ProgressToken.ProgressChanged -= OnProgressChanged;
+                DialogService.Close(error);
+            }
+        }
+    }
+
+    private void OnProgressChanged(object? sender, EventArgs e)
+    {
+        var now = Environment.TickCount64;
+        var previous = Interlocked.Read(ref lastRenderTicks);
+        if (ProgressToken.IsCompleted || ProgressToken.Progress >= 1.0f ||
+            (now - previous >= 100 && Interlocked.CompareExchange(ref lastRenderTicks, now, previous) == previous))
+        {
+            _ = InvokeAsync(StateHasChanged);
+        }
+    }
+}
