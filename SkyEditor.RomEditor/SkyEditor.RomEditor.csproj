@@ -16,7 +16,7 @@
     <PackageReference Include="NoisyCowStudios.Il2CppInspector" Version="2020.2.0" />
     <PackageReference Include="NsoElfConverterDotNet" Version="1.0.0" />
     <PackageReference Include="SkiaSharp" Version="3.119.0" />
-    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.1" />
+    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.2" />
   </ItemGroup>
 
   <ItemGroup>
