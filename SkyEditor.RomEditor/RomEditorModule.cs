@@ -22,6 +22,18 @@ namespace SkyEditor.RomEditor
 {
     public class RomEditorModule : SkyEditorModule
     {
+        public static FileType NdsRomFileType { get; } = new FileType
+        {
+            Name = "Nintendo DS ROM",
+            FileExtensions = ["nds"],
+            FileMimeTypes = ["application/x-nintendo-ds-rom"],
+            CanLoadDelegate = file => NdsRom.IsOfType(file),
+            LoadDelegate = async file => new NdsRomViewModel(await NdsRom.LoadFromFile(file)),
+            SaveAsNewDelegate = SaveNdsRomAsNewAsync,
+            SaveToDelegate = SaveNdsRomToAsync,
+            SaveToFileDelegate = SaveNdsRomToFileAsync
+        };
+
         private static async Task<byte[]> ReadAllBytesAsync(BinaryFile file)
         {
             return await file.ReadArrayAsync(0, (int)file.Length).ConfigureAwait(false);
@@ -132,17 +144,7 @@ namespace SkyEditor.RomEditor
                 SaveToDelegate = SaveNdsRomToAsync,
                 SaveToFileDelegate = SaveNdsRomToFileAsync
             },
-            new FileType
-            {
-                Name = "Nintendo DS ROM",
-                FileExtensions = ["nds"],
-                FileMimeTypes = ["application/x-nintendo-ds-rom"],
-                CanLoadDelegate = file => NdsRom.IsOfType(file),
-                LoadDelegate = async file => new NdsRomViewModel(await NdsRom.LoadFromFile(file)),
-                SaveAsNewDelegate = SaveNdsRomAsNewAsync,
-                SaveToDelegate = SaveNdsRomToAsync,
-                SaveToFileDelegate = SaveNdsRomToFileAsync
-            },
+            NdsRomFileType,
             new FileType
             {
                 Name = "Pokemon Mystery Dungeon: Rescue Team DX ROM (Directory)",

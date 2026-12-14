@@ -246,58 +246,10 @@
   <data name="ndsromgeneralviewmodel_romversion" xml:space="preserve">
     <value>ROM Version</value>
   </data>
-  <data name="ndsromgeneralviewmodel_arm9romoffset" xml:space="preserve">
-    <value>ARM9 ROM Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_arm9entryaddress" xml:space="preserve">
-    <value>ARM9 Entry Address</value>
-  </data>
   <data name="ndsromgeneralviewmodel_arm9ramaddress" xml:space="preserve">
     <value>ARM9 RAM Address</value>
   </data>
-  <data name="ndsromgeneralviewmodel_arm9size" xml:space="preserve">
-    <value>ARM9 Size</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_arm7romoffset" xml:space="preserve">
-    <value>ARM7 ROM Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_arm7entryaddress" xml:space="preserve">
-    <value>ARM7 Entry Address</value>
-  </data>
   <data name="ndsromgeneralviewmodel_arm7ramaddress" xml:space="preserve">
     <value>ARM7 RAM Address</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_arm7size" xml:space="preserve">
-    <value>ARM7 Size</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_filenametableoffset" xml:space="preserve">
-    <value>Filename Table Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_filenametablesize" xml:space="preserve">
-    <value>Filename Table Size</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_fileallocationtableoffset" xml:space="preserve">
-    <value>File Allocation Table Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_fileallocationtablesize" xml:space="preserve">
-    <value>File Allocation Table Size</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_filearm9overlayoffset" xml:space="preserve">
-    <value>ARM9 Overlay Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_filearm9overlaysize" xml:space="preserve">
-    <value>ARM9 Overlay Size</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_filearm7overlayoffset" xml:space="preserve">
-    <value>ARM7 Overlay Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_filearm7overlaysize" xml:space="preserve">
-    <value>ARM7 Overlay Size</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_iconoffset" xml:space="preserve">
-    <value>Icon Offset</value>
-  </data>
-  <data name="ndsromgeneralviewmodel_iconlength" xml:space="preserve">
-    <value>Icon Length</value>
   </data>
 </root>

@@ -117,6 +117,15 @@ namespace SkyEditor.Core
             return false;
         }
 
+        public void CloseFile(FileViewModel file)
+        {
+            if (OpenFiles.Remove(file))
+            {
+                (file.File as IDisposable)?.Dispose();
+                file.BinaryFile?.Dispose();
+            }
+        }
+
         public async Task OpenDirectory(string directoryPath, IFileSystem? fileSystem, IFileType fileType)
         {
             fileSystem ??= PhysicalFileSystem.Instance;

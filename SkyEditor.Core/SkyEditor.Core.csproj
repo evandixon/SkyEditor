@@ -2,9 +2,6 @@
 
   <PropertyGroup>
     <TargetFrameworks>net8.0</TargetFrameworks>
-    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>4.1.0</VersionPrefix>
-    <VersionSuffix>dev</VersionSuffix>
     <Description>Plugin and MVVM framework</Description>
 	<LangVersion>13</LangVersion>
   </PropertyGroup>
