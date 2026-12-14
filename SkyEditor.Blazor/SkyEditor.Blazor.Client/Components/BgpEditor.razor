@@ -1,10 +1,43 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using SkyEditor.Blazor.Client.Services
+@inject IFileDialogService FileDialogs
+
 <div class="bgp-editor">
-    @if (!string.IsNullOrEmpty(imageDataUrl))
-    {
-        <RadzenStack Gap="0.75rem">
-            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
-                <strong>Dimensions:</strong> @width × @height
-            </RadzenText>
+    <RadzenStack Gap="0.75rem">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="true" Close="@(() => errorMessage = null)">
+                @errorMessage
+            </RadzenAlert>
+        }
+
+        @if (!string.IsNullOrEmpty(imageDataUrl))
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center">
+                <RadzenButton Text="Save as PNG"
+                              Icon="download"
+                              Click="OnSaveAsPngClicked"
+                              Disabled="@isBusy" />
+
+                @if (FileDialogs.IsNative)
+                {
+                    <RadzenButton Text="Load from PNG"
+                                  Icon="upload"
+                                  ButtonStyle="ButtonStyle.Secondary"
+                                  Click="OnLoadFromPngNativeClicked"
+                                  Disabled="@isBusy" />
+                }
+                else
+                {
+                    <label class="rz-button rz-button-md rz-variant-filled rz-secondary rz-shade-default"
+                           style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                        <RadzenIcon Icon="upload" />
+                        <span>Load from PNG</span>
+                        <InputFile accept=".png,image/png" OnChange="OnLoadFromPngBrowserAsync" style="display: none;" disabled="@isBusy" />
+                    </label>
+                }
+            </RadzenStack>
+
             <div>
                 <img src="@imageDataUrl"
                      alt="BGP Image"
@@ -12,47 +45,138 @@
                      height="@height"
                      style="image-rendering: pixelated; border: 1px solid var(--rz-border-color, #ccc);" />
             </div>
-        </RadzenStack>
-    }
-    else if (!string.IsNullOrEmpty(errorMessage))
-    {
-        <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="false">
-            @errorMessage
-        </RadzenAlert>
-    }
+        }
+    </RadzenStack>
 </div>
 
 @code {
     [Parameter, EditorRequired]
     public object ViewModel { get; set; } = null!;
 
+    [Parameter]
+    public string? SuggestedFileName { get; set; }
+
+    [Parameter]
+    public EventCallback<object> OnBgpChanged { get; set; }
+
     private string? imageDataUrl;
-    private int width;
-    private int height;
+    private int width = 0;
+    private int height = 0;
     private string? errorMessage;
+    private bool isBusy = false;
 
     protected override void OnParametersSet()
     {
-        imageDataUrl = null;
         errorMessage = null;
+        RefreshPreview();
+    }
+
+    private void RefreshPreview()
+    {
+        imageDataUrl = null;
 
 #if !WEB_ONLY
         if (ViewModel is SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
         {
             try
             {
-                var bitmap = bgp.GetImage();
-                using var skImage = SkiaSharp.SKImage.FromBitmap(bitmap);
-                using var data = skImage.Encode(SkiaSharp.SKEncodedImageFormat.Png, 100);
-                width = skImage.Width;
-                height = skImage.Height;
-                imageDataUrl = $"data:image/png;base64,{Convert.ToBase64String(data.ToArray())}";
+                var pngBytes = bgp.ToPngBytes();
+                width = bgp.Width;
+                height = bgp.Height;
+                imageDataUrl = $"data:image/png;base64,{Convert.ToBase64String(pngBytes)}";
             }
             catch (Exception ex)
             {
                 errorMessage = $"Failed to render BGP image: {ex.Message}";
             }
         }
+#endif
+    }
+
+    private async Task OnSaveAsPngClicked()
+    {
+#if !WEB_ONLY
+        if (ViewModel is not SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            var pngBytes = bgp.ToPngBytes();
+            var suggestedName = string.IsNullOrWhiteSpace(SuggestedFileName)
+                ? "background.png"
+                : Path.ChangeExtension(Path.GetFileName(SuggestedFileName), ".png");
+
+            await FileDialogs.SaveFileAsync(suggestedName, pngBytes);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to save PNG: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+#else
+        await Task.CompletedTask;
+#endif
+    }
+
+    private async Task OnLoadFromPngNativeClicked()
+    {
+        var picked = await FileDialogs.OpenFileAsync("Load PNG");
+        if (picked == null)
+        {
+            return;
+        }
+
+        var bytes = await picked.ReadAllBytesAsync();
+        await LoadFromPngBytesAsync(bytes);
+    }
+
+    private async Task OnLoadFromPngBrowserAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file == null)
+        {
+            return;
+        }
+
+        using var stream = file.OpenReadStream(maxAllowedSize: 32 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        await LoadFromPngBytesAsync(ms.ToArray());
+    }
+
+    private async Task LoadFromPngBytesAsync(byte[] pngBytes)
+    {
+#if !WEB_ONLY
+        if (ViewModel is not SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            bgp.LoadFromPng(pngBytes);
+            RefreshPreview();
+            await OnBgpChanged.InvokeAsync(bgp);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load PNG: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+#else
+        await Task.CompletedTask;
 #endif
     }
 }

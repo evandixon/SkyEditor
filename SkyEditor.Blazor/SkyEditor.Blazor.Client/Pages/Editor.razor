@@ -90,7 +90,10 @@
         [nameof(RBSaveStoredItemViewModel)] = typeof(RBStoredItemSummaryField),
         [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
-        [nameof(IFileSystem)] = typeof(FileSystemBrowserField)
+        [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
+#if !WEB_ONLY
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+#endif
     };
 
     protected override void OnInitialized()

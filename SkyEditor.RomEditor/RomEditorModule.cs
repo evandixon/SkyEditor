@@ -52,8 +52,86 @@ namespace SkyEditor.RomEditor
             };
         }
 
+        private static async Task<BinaryFile> SaveNdsRomAsNewAsync(object file, ProgressReportToken? progressReportToken)
+        {
+            if (file is not NdsRomViewModel vm)
+            {
+                throw new ArgumentException("File must be NdsRomViewModel", nameof(file));
+            }
+
+            var rom = vm.ToModel();
+            var memFs = new InMemoryFileSystem();
+            await rom.Save("/rom.nds", memFs, progressReportToken);
+            return new BinaryFile(memFs.ReadAllBytes("/rom.nds"));
+        }
+
+        private static async Task SaveNdsRomToAsync(object file, BinaryFile destination, ProgressReportToken? progressReportToken)
+        {
+            if (file is not NdsRomViewModel vm)
+            {
+                throw new ArgumentException("File must be NdsRomViewModel", nameof(file));
+            }
+
+            var tempPath = Path.Combine(Path.GetTempPath(), $"SkyEditor_RomSave_{Guid.NewGuid()}.nds");
+            try
+            {
+                await vm.ToModel().Save(tempPath, progressReportToken);
+
+                using var fs = File.OpenRead(tempPath);
+                destination.SetLength(fs.Length);
+                var buffer = new byte[81920];
+                long offset = 0;
+                int bytesRead;
+                while ((bytesRead = await fs.ReadAsync(buffer)) > 0)
+                {
+                    await destination.WriteAsync(offset, buffer.AsMemory(0, bytesRead));
+                    offset += bytesRead;
+                }
+            }
+            finally
+            {
+                if (File.Exists(tempPath))
+                {
+                    File.Delete(tempPath);
+                }
+            }
+        }
+
+        private static async Task SaveNdsRomToFileAsync(object file, string filename, ProgressReportToken? progressReportToken)
+        {
+            if (file is not NdsRomViewModel vm)
+            {
+                throw new ArgumentException("File must be NdsRomViewModel", nameof(file));
+            }
+
+            await vm.ToModel().Save(filename, progressReportToken);
+        }
+
         public override IEnumerable<FileType> FileTypes { get; } = new[]
         {
+            new FileType
+            {
+                Name = "Pokemon Mystery Dungeon: Explorers of Sky ROM",
+                FileExtensions = ["nds"],
+                FileMimeTypes = ["application/x-nintendo-ds-rom"],
+                CanLoadDelegate = async file =>
+                {
+                    if (!await NdsRom.IsOfType(file).ConfigureAwait(false) || file.Length < 0x10)
+                    {
+                        return false;
+                    }
+
+                    var headerBytes = await file.ReadArrayAsync(0, 0x10).ConfigureAwait(false);
+                    var gameTitle = System.Text.Encoding.ASCII.GetString(headerBytes, 0, 12).TrimEnd('\0').Trim();
+                    var gameCode = System.Text.Encoding.ASCII.GetString(headerBytes, 12, 4).TrimEnd('\0').Trim();
+                    return string.Equals(gameCode, ExplorersSkyRomViewModel.ExpectedGameCode, StringComparison.OrdinalIgnoreCase)
+                        && string.Equals(gameTitle, ExplorersSkyRomViewModel.ExpectedGameTitle, StringComparison.OrdinalIgnoreCase);
+                },
+                LoadDelegate = async file => new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file)),
+                SaveAsNewDelegate = SaveNdsRomAsNewAsync,
+                SaveToDelegate = SaveNdsRomToAsync,
+                SaveToFileDelegate = SaveNdsRomToFileAsync
+            },
             new FileType
             {
                 Name = "Nintendo DS ROM",
@@ -61,58 +139,9 @@ namespace SkyEditor.RomEditor
                 FileMimeTypes = ["application/x-nintendo-ds-rom"],
                 CanLoadDelegate = file => NdsRom.IsOfType(file),
                 LoadDelegate = async file => new NdsRomViewModel(await NdsRom.LoadFromFile(file)),
-                SaveAsNewDelegate = async (file, progressReportToken) =>
-                {
-                    if (file is not NdsRomViewModel vm)
-                    {
-                        throw new ArgumentException("File must be NdsRomViewModel", nameof(file));
-                    }
-
-                    var rom = vm.ToModel();
-                    var memFs = new InMemoryFileSystem();
-                    await rom.Save("/rom.nds", memFs, progressReportToken);
-                    return new BinaryFile(memFs.ReadAllBytes("/rom.nds"));
-                },
-                SaveToDelegate = async (file, destination, progressReportToken) =>
-                {
-                    if (file is not NdsRomViewModel vm)
-                    {
-                        throw new ArgumentException("File must be NdsRomViewModel", nameof(file));
-                    }
-
-                    var tempPath = Path.Combine(Path.GetTempPath(), $"SkyEditor_RomSave_{Guid.NewGuid()}.nds");
-                    try
-                    {
-                        await vm.ToModel().Save(tempPath, progressReportToken);
-
-                        using var fs = File.OpenRead(tempPath);
-                        destination.SetLength(fs.Length);
-                        var buffer = new byte[81920];
-                        long offset = 0;
-                        int bytesRead;
-                        while ((bytesRead = await fs.ReadAsync(buffer)) > 0)
-                        {
-                            await destination.WriteAsync(offset, buffer.AsMemory(0, bytesRead));
-                            offset += bytesRead;
-                        }
-                    }
-                    finally
-                    {
-                        if (File.Exists(tempPath))
-                        {
-                            File.Delete(tempPath);
-                        }
-                    }
-                },
-                SaveToFileDelegate = async (file, filename, progressReportToken) =>
-                {
-                    if (file is not NdsRomViewModel vm)
-                    {
-                        throw new ArgumentException("File must be NdsRomViewModel", nameof(file));
-                    }
-
-                    await vm.ToModel().Save(filename, progressReportToken);
-                }
+                SaveAsNewDelegate = SaveNdsRomAsNewAsync,
+                SaveToDelegate = SaveNdsRomToAsync,
+                SaveToFileDelegate = SaveNdsRomToFileAsync
             },
             new FileType
             {

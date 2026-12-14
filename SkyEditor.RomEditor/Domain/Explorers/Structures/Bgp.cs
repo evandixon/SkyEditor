@@ -21,23 +21,25 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Structures
 
         public Bgp(byte[] rawData)
         {
-            RawData = rawData ?? throw new ArgumentNullException(nameof(rawData));
+            _rawData = rawData ?? throw new ArgumentNullException(nameof(rawData));
         }
 
-        public byte[] RawData { get; private set; }
-
+        private byte[] _rawData;
         private SKBitmap? _image;
 
-        private byte[] ImageData => RawData.Length > ImageDataOffset
-            ? RawData.AsSpan(ImageDataOffset).ToArray()
+        public int Width => 256;
+        public int Height => 192;
+
+        private byte[] ImageData => _rawData.Length > ImageDataOffset
+            ? _rawData.AsSpan(ImageDataOffset).ToArray()
             : Array.Empty<byte>();
 
-        private byte[] MapData => RawData.Length >= MapOffset + MapLength
-            ? RawData.AsSpan(MapOffset, MapLength).ToArray()
+        private byte[] MapData => _rawData.Length >= MapOffset + MapLength
+            ? _rawData.AsSpan(MapOffset, MapLength).ToArray()
             : Array.Empty<byte>();
 
-        private byte[] PaletteData => RawData.Length >= PaletteOffset + PaletteLength
-            ? RawData.AsSpan(PaletteOffset, PaletteLength).ToArray()
+        private byte[] PaletteData => _rawData.Length >= PaletteOffset + PaletteLength
+            ? _rawData.AsSpan(PaletteOffset, PaletteLength).ToArray()
             : Array.Empty<byte>();
 
         private List<byte[]> ChunkData
@@ -112,7 +114,7 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Structures
 
         public byte[] ToBytes(PxCompLevel compressionLevel = PxCompLevel.Level3, bool zealousSearch = true)
         {
-            return At4px.Compress(RawData, compressionLevel, zealousSearch);
+            return At4px.Compress(_rawData, compressionLevel, zealousSearch);
         }
 
         public async Task Save(string destination, IFileSystem provider, PxCompLevel compressionLevel = PxCompLevel.Level3, bool zealousSearch = true)
@@ -125,6 +127,35 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Structures
         {
             _image ??= ProcessMapping(MapData, ChunkData, PaletteData);
             return _image;
+        }
+
+        public byte[] ToPngBytes()
+        {
+            var bitmap = GetImage();
+            using var skImage = SKImage.FromBitmap(bitmap);
+            using var data = skImage.Encode(SKEncodedImageFormat.Png, 100);
+            return data.ToArray();
+        }
+
+        public void LoadFromPng(byte[] pngBytes)
+        {
+            if (pngBytes == null)
+            {
+                throw new ArgumentNullException(nameof(pngBytes));
+            }
+
+            using var decoded = SKBitmap.Decode(pngBytes)
+                ?? throw new InvalidDataException("Could not decode the selected PNG file.");
+
+            if (decoded.Width != Width || decoded.Height != Height)
+            {
+                throw new InvalidDataException($"BGP images must be {Width}x{Height} pixels (got {decoded.Width}x{decoded.Height}).");
+            }
+
+            using var converted = ConvertFromBitmap(decoded);
+            _rawData = converted._rawData;
+            _image?.Dispose();
+            _image = null;
         }
 
         private static SKBitmap ChunkToImage(byte[] data, byte[] palData, byte palIndex)

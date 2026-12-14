@@ -16,7 +16,7 @@ namespace SkyEditor.RomEditor.ViewModels
             Tabs = [General, Files];
         }
 
-        private readonly NdsRom model;
+        protected readonly NdsRom model;
 
         public NdsRom ToModel()
         {
