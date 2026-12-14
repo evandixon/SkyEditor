@@ -13,9 +13,9 @@ namespace SkyEditor.RomEditor.ViewModels
                 return;
             }
 
-            GameTitle = header.GameTitle.TrimEnd('\0');
-            GameCode = header.GameCode.TrimEnd('\0');
-            MakerCode = header.MakerCode.TrimEnd('\0');
+            GameTitle = header.GameTitle;
+            GameCode = header.GameCode;
+            MakerCode = header.MakerCode;
             UnitCode = header.UnitCode;
             EncryptionSeedSelect = header.EncryptionSeedSelect;
             DeviceCapacity = header.DeviceCapacity;
