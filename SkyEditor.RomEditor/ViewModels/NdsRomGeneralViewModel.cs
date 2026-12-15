@@ -76,13 +76,13 @@ namespace SkyEditor.RomEditor.ViewModels
             yield return FormField(() => GameTitle);
             yield return FormField(() => GameCode);
             yield return FormField(() => MakerCode);
-            yield return FormField(() => UnitCode);
-            yield return FormField(() => EncryptionSeedSelect);
-            yield return FormField(() => DeviceCapacity);
-            yield return FormField(() => NdsRegion);
-            yield return FormField(() => RomVersion);
-            yield return FormField(() => Arm9RamAddress);
-            yield return FormField(() => Arm7RamAddress);
+            yield return new CustomFormFieldDefinition(() => UnitCode, "hexinteger");
+            yield return new CustomFormFieldDefinition(() => EncryptionSeedSelect, "hexinteger");
+            yield return new CustomFormFieldDefinition(() => DeviceCapacity, "hexinteger");
+            yield return new CustomFormFieldDefinition(() => NdsRegion, "hexinteger");
+            yield return new CustomFormFieldDefinition(() => RomVersion, "hexinteger");
+            yield return new CustomFormFieldDefinition(() => Arm9RamAddress, "hexinteger");
+            yield return new CustomFormFieldDefinition(() => Arm7RamAddress, "hexinteger");
         }
     }
 }

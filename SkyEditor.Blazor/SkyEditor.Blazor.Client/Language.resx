@@ -252,4 +252,7 @@
   <data name="ndsromgeneralviewmodel_arm7ramaddress" xml:space="preserve">
     <value>ARM7 RAM Address</value>
   </data>
+  <data name="threedsromviewmodel_files" xml:space="preserve">
+    <value>Files</value>
+  </data>
 </root>

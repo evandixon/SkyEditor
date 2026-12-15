@@ -1,4 +1,0 @@
-[submodule "DynamicUI"]
-	path = DynamicUI
-	url = https://github.com/evandixon/DynamicUI.git
-	branch = skyeditor-fixes
