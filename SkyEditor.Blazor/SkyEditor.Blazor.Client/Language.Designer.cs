@@ -79,6 +79,24 @@ namespace SkyEditor.Blazor.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Mod ID.
+        /// </summary>
+        internal static string modmetadataviewmodel_dependenciesafter_header {
+            get {
+                return ResourceManager.GetString("modmetadataviewmodel_dependenciesafter_header", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Mod ID.
+        /// </summary>
+        internal static string modmetadataviewmodel_dependenciesbefore_header {
+            get {
+                return ResourceManager.GetString("modmetadataviewmodel_dependenciesbefore_header", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to ARM7 RAM Address.
         /// </summary>
         internal static string ndsromgeneralviewmodel_arm7ramaddress {
@@ -462,6 +480,15 @@ namespace SkyEditor.Blazor.Client {
         internal static string tdsaveviewmodel_storedpokemon {
             get {
                 return ResourceManager.GetString("tdsaveviewmodel_storedpokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Files.
+        /// </summary>
+        internal static string threedsromviewmodel_files {
+            get {
+                return ResourceManager.GetString("threedsromviewmodel_files", resourceCulture);
             }
         }
     }

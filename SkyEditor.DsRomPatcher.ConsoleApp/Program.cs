@@ -1,27 +1,14 @@
 ﻿using SkyEditor.CtrToolkit;
-using SkyEditor.CtrToolkit.Ctr;
-using SkyEditor.IO.Binary;
-using SkyEditor.IO.FileSystem;
-using SkyEditor.NdsToolkit;
 using SkyEditor.Utilities.AsyncFor;
-using System.IO.Compression;
-using VCDiff.Decoders;
 using VCDiff.Includes;
 
 namespace SkyEditor.DsRomPatcher.ConsoleApp
 {
     internal class Program
     {
-        private enum RomType
-        {
-            None,
-            Nds,
-            ThreeDs
-        }
-
         static async Task<int> Main(string[] args)
         {
-            if (!TryParseArguments(args, out var positionalArgs, out var outputFormat, out var showHelp, out var parseError))
+            if (!TryParseArguments(args, out var positionalArgs, out var outputFormat, out var metadata, out var hasMetadataOptions, out var showHelp, out var parseError))
             {
                 Console.Error.WriteLine($"Error: {parseError}");
                 PrintUsage();
@@ -56,14 +43,14 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                 return 1;
             }
 
-            var firstType = await DetectRomTypeAsync(firstPath);
+            var firstType = await RomPatcherService.DetectRomTypeAsync(firstPath);
             if (firstType == RomType.None)
             {
                 Console.Error.WriteLine($"Error: '{firstPath}' is not a valid NDS or 3DS ROM.");
                 return 1;
             }
 
-            var secondType = await DetectRomTypeAsync(secondPath);
+            var secondType = await RomPatcherService.DetectRomTypeAsync(secondPath);
             if (secondType != RomType.None)
             {
                 if (firstType != secondType)
@@ -78,10 +65,16 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     return 1;
                 }
 
-                return await CreatePatchAsync(firstPath, secondPath, thirdPath, firstType);
+                return await CreatePatchAsync(firstPath, secondPath, thirdPath, metadata);
             }
             else
             {
+                if (hasMetadataOptions)
+                {
+                    Console.Error.WriteLine("Error: Metadata options are only supported when creating a patch.");
+                    return 1;
+                }
+
                 return await ApplyPatchAsync(firstPath, secondPath, thirdPath, firstType, outputFormat);
             }
         }
@@ -90,11 +83,15 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             string[] args,
             out List<string> positionalArgs,
             out CtrRomFormat? outputFormat,
+            out ModMetadata metadata,
+            out bool hasMetadataOptions,
             out bool showHelp,
             out string? error)
         {
             positionalArgs = [];
             outputFormat = null;
+            metadata = new ModMetadata();
+            hasMetadataOptions = false;
             showHelp = false;
             error = null;
 
@@ -107,17 +104,17 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     return true;
                 }
 
-                if (arg is "-f" or "--format")
+                if (TryReadOption(args, ref i, "-f", "--format", out var formatValue, out var missingFormat))
                 {
-                    if (i + 1 >= args.Length)
+                    if (missingFormat)
                     {
                         error = $"Missing value for '{arg}'.";
                         return false;
                     }
 
-                    if (!TryParseCtrRomFormat(args[++i], out var parsedFormat))
+                    if (!TryParseCtrRomFormat(formatValue!, out var parsedFormat))
                     {
-                        error = $"Unsupported output format '{args[i]}'. Expected cci, ncsd, 3ds, or cia.";
+                        error = $"Unsupported output format '{formatValue}'. Expected cci, ncsd, 3ds, or cia.";
                         return false;
                     }
 
@@ -125,17 +122,67 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                     continue;
                 }
 
-                if (arg.StartsWith("--format=", StringComparison.OrdinalIgnoreCase) ||
-                    arg.StartsWith("-f=", StringComparison.OrdinalIgnoreCase))
+                if (TryReadOption(args, ref i, null, "--id", out var idValue, out var missingId))
                 {
-                    var value = arg[(arg.IndexOf('=') + 1)..];
-                    if (!TryParseCtrRomFormat(value, out var parsedFormat))
-                    {
-                        error = $"Unsupported output format '{value}'. Expected cci, ncsd, 3ds, or cia.";
-                        return false;
-                    }
+                    if (missingId) { error = $"Missing value for '{arg}'."; return false; }
+                    metadata.ID = idValue;
+                    hasMetadataOptions = true;
+                    continue;
+                }
 
-                    outputFormat = parsedFormat;
+                if (TryReadOption(args, ref i, null, "--name", out var nameValue, out var missingName))
+                {
+                    if (missingName) { error = $"Missing value for '{arg}'."; return false; }
+                    metadata.Name = nameValue;
+                    hasMetadataOptions = true;
+                    continue;
+                }
+
+                if (TryReadOption(args, ref i, null, "--version", out var versionValue, out var missingVersion))
+                {
+                    if (missingVersion) { error = $"Missing value for '{arg}'."; return false; }
+                    metadata.Version = versionValue;
+                    hasMetadataOptions = true;
+                    continue;
+                }
+
+                if (TryReadOption(args, ref i, null, "--author", out var authorValue, out var missingAuthor))
+                {
+                    if (missingAuthor) { error = $"Missing value for '{arg}'."; return false; }
+                    metadata.Author = authorValue;
+                    hasMetadataOptions = true;
+                    continue;
+                }
+
+                if (TryReadOption(args, ref i, null, "--description", out var descValue, out var missingDesc))
+                {
+                    if (missingDesc) { error = $"Missing value for '{arg}'."; return false; }
+                    metadata.Description = descValue;
+                    hasMetadataOptions = true;
+                    continue;
+                }
+
+                if (TryReadOption(args, ref i, null, "--update-url", out var urlValue, out var missingUrl))
+                {
+                    if (missingUrl) { error = $"Missing value for '{arg}'."; return false; }
+                    metadata.UpdateUrl = urlValue;
+                    hasMetadataOptions = true;
+                    continue;
+                }
+
+                if (TryReadOption(args, ref i, null, "--depends-before", out var depBeforeValue, out var missingDepBefore))
+                {
+                    if (missingDepBefore) { error = $"Missing value for '{arg}'."; return false; }
+                    AddCsvValues(metadata.DependenciesBefore, depBeforeValue!);
+                    hasMetadataOptions = true;
+                    continue;
+                }
+
+                if (TryReadOption(args, ref i, null, "--depends-after", out var depAfterValue, out var missingDepAfter))
+                {
+                    if (missingDepAfter) { error = $"Missing value for '{arg}'."; return false; }
+                    AddCsvValues(metadata.DependenciesAfter, depAfterValue!);
+                    hasMetadataOptions = true;
                     continue;
                 }
 
@@ -149,6 +196,57 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             }
 
             return true;
+        }
+
+        private static bool TryReadOption(
+            string[] args,
+            ref int index,
+            string? shortName,
+            string longName,
+            out string? value,
+            out bool missingValue)
+        {
+            var arg = args[index];
+            missingValue = false;
+            value = null;
+
+            if ((shortName != null && arg.Equals(shortName, StringComparison.OrdinalIgnoreCase)) ||
+                arg.Equals(longName, StringComparison.OrdinalIgnoreCase))
+            {
+                if (index + 1 >= args.Length)
+                {
+                    missingValue = true;
+                    return true;
+                }
+
+                value = args[++index];
+                return true;
+            }
+
+            if (shortName != null && arg.StartsWith(shortName + "=", StringComparison.OrdinalIgnoreCase))
+            {
+                value = arg[(shortName.Length + 1)..];
+                return true;
+            }
+
+            if (arg.StartsWith(longName + "=", StringComparison.OrdinalIgnoreCase))
+            {
+                value = arg[(longName.Length + 1)..];
+                return true;
+            }
+
+            return false;
+        }
+
+        private static void AddCsvValues(List<string> target, string rawValue)
+        {
+            foreach (var item in rawValue.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                if (!string.IsNullOrEmpty(item))
+                {
+                    target.Add(item);
+                }
+            }
         }
 
         private static bool TryParseCtrRomFormat(string value, out CtrRomFormat format)
@@ -175,98 +273,41 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
         private static void PrintUsage()
         {
             Console.WriteLine("Usage:");
-            Console.WriteLine("  SkyEditor.DsRomPatcher.ConsoleApp <Source ROM> <Modified ROM> <Patch File>");
+            Console.WriteLine("  SkyEditor.DsRomPatcher.ConsoleApp <Source ROM> <Modified ROM> <Patch File> [metadata options]");
             Console.WriteLine("      Creates a DS/3DS patch from two ROMs.");
             Console.WriteLine("  SkyEditor.DsRomPatcher.ConsoleApp <Source ROM> <Patch File> <Modified ROM> [--format <cci|ncsd|3ds|cia>]");
             Console.WriteLine("      Applies a DS/3DS patch or xdelta/vcdiff patch to a ROM.");
             Console.WriteLine();
-            Console.WriteLine("Options:");
+            Console.WriteLine("Create Patch Options:");
+            Console.WriteLine("  --id <id>                Unique identifier for the mod.");
+            Console.WriteLine("  --name <name>            Display name of the mod.");
+            Console.WriteLine("  --version <version>      Version string (e.g., 1.0.0).");
+            Console.WriteLine("  --author <author>        Mod author.");
+            Console.WriteLine("  --description <text>     Mod description.");
+            Console.WriteLine("  --update-url <url>       URL for mod updates.");
+            Console.WriteLine("  --depends-before <id>    Mod ID that must load before this mod (repeatable or comma-separated).");
+            Console.WriteLine("  --depends-after <id>     Mod ID that must load after this mod (repeatable or comma-separated).");
+            Console.WriteLine();
+            Console.WriteLine("Apply Patch Options:");
             Console.WriteLine("  -f, --format <format>    Output format for 3DS ROMs: cci (or ncsd, 3ds) or cia.");
             Console.WriteLine("                           Defaults to the output file extension (.3ds, .cci, .cia),");
             Console.WriteLine("                           or the source ROM format if unspecified.");
             Console.WriteLine("  -h, --help               Show this help message.");
         }
 
-        private static async Task<RomType> DetectRomTypeAsync(string filePath)
+        private static async Task<int> CreatePatchAsync(string sourceRomPath, string modifiedRomPath, string patchFilePath, ModMetadata metadata)
         {
-            using var file = new BinaryFile(filePath);
-            if (await NdsRom.IsOfType(file))
-            {
-                return RomType.Nds;
-            }
-
-            if (await ThreeDsRom.IsThreeDsRom(file))
-            {
-                return RomType.ThreeDs;
-            }
-
-            return RomType.None;
-        }
-
-        private static async Task<CtrRomFormat> GetOutputFormatAsync(string sourceRomPath, string outputRomPath, CtrRomFormat? explicitFormat)
-        {
-            if (explicitFormat.HasValue)
-            {
-                return explicitFormat.Value;
-            }
-
-            return Path.GetExtension(outputRomPath).ToLowerInvariant() switch
-            {
-                ".cia" => CtrRomFormat.Cia,
-                ".3ds" or ".cci" => CtrRomFormat.Ncsd,
-                _ => await DetectCtrSourceFormatAsync(sourceRomPath)
-            };
-        }
-
-        private static async Task<CtrRomFormat> DetectCtrSourceFormatAsync(string sourceRomPath)
-        {
-            using var file = new BinaryFile(sourceRomPath);
-            return await CiaFile.IsCia(file) ? CtrRomFormat.Cia : CtrRomFormat.Ncsd;
-        }
-
-        private static bool IsDsPatch(string filePath)
-        {
-            try
-            {
-                using var stream = File.OpenRead(filePath);
-                using var archive = new ZipArchive(stream, ZipArchiveMode.Read);
-                return archive.GetEntry("mod.json") != null;
-            }
-            catch (InvalidDataException)
-            {
-                return false;
-            }
-        }
-
-        private static async Task<int> CreatePatchAsync(string sourceRomPath, string modifiedRomPath, string patchFilePath, RomType romType)
-        {
-            Console.WriteLine("Loading ROMs...");
-            if (romType == RomType.Nds)
-            {
-                var sourceRom = await NdsRom.LoadFromFile(sourceRomPath);
-                var modifiedRom = await NdsRom.LoadFromFile(modifiedRomPath);
-                await BuildModAsync(sourceRom.FileSystem, modifiedRom.FileSystem, patchFilePath);
-            }
-            else
-            {
-                using var sourceRom = await ThreeDsRom.LoadFromFile(sourceRomPath);
-                using var modifiedRom = await ThreeDsRom.LoadFromFile(modifiedRomPath);
-                await BuildModAsync(sourceRom.FileSystem, modifiedRom.FileSystem, patchFilePath);
-            }
-
-            Console.WriteLine($"Patch created: {patchFilePath}");
-            return 0;
-        }
-
-        private static async Task BuildModAsync(IFileSystem sourceFileSystem, IFileSystem modifiedFileSystem, string patchFilePath)
-        {
+            Console.WriteLine("Loading ROMs and building patch...");
             var progressToken = CreateConsoleProgressToken();
-            await ModFile.BuildMod("/", sourceFileSystem, "/", modifiedFileSystem, patchFilePath, PhysicalFileSystem.Instance, progressToken);
+            await RomPatcherService.CreateModFromRomsAsync(sourceRomPath, modifiedRomPath, patchFilePath, metadata, progressToken);
+
+            Console.WriteLine($"Patch created: {patchFilePath} (GameCode: {metadata.GameCode})");
+            return 0;
         }
 
         private static async Task<int> ApplyPatchAsync(string sourceRomPath, string patchFilePath, string outputRomPath, RomType romType, CtrRomFormat? outputFormat)
         {
-            if (!IsDsPatch(patchFilePath))
+            if (!RomPatcherService.IsDsPatch(patchFilePath))
             {
                 if (outputFormat.HasValue)
                 {
@@ -277,46 +318,19 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
                 return await ApplyVcDiffPatchAsync(sourceRomPath, patchFilePath, outputRomPath);
             }
 
-            if (romType == RomType.Nds)
+            if (romType == RomType.Nds && outputFormat.HasValue)
             {
-                if (outputFormat.HasValue)
-                {
-                    Console.Error.WriteLine("Error: Output format option is only supported when saving a 3DS ROM.");
-                    return 1;
-                }
-
-                Console.WriteLine("Loading NDS ROM and patch...");
-                var rom = await NdsRom.LoadFromFile(sourceRomPath);
-                await ApplyModFileAsync(patchFilePath, rom.FileSystem);
-
-                var saveProgressToken = CreateConsoleProgressToken("Saving ROM...");
-                await rom.Save(outputRomPath, PhysicalFileSystem.Instance, saveProgressToken);
+                Console.Error.WriteLine("Error: Output format option is only supported when saving a 3DS ROM.");
+                return 1;
             }
-            else
-            {
-                var format = await GetOutputFormatAsync(sourceRomPath, outputRomPath, outputFormat);
 
-                Console.WriteLine("Loading 3DS ROM and patch...");
-                using var rom = await ThreeDsRom.LoadFromFile(sourceRomPath);
-                await ApplyModFileAsync(patchFilePath, rom.FileSystem);
-
-                var saveProgressToken = CreateConsoleProgressToken($"Saving 3DS ROM ({format})...");
-                await rom.Save(outputRomPath, format, PhysicalFileSystem.Instance, saveProgressToken);
-            }
+            Console.WriteLine(romType == RomType.Nds ? "Loading NDS ROM and patch..." : "Loading 3DS ROM and patch...");
+            var applyProgressToken = CreateConsoleProgressToken();
+            var saveProgressToken = CreateConsoleProgressToken("Saving ROM...");
+            await RomPatcherService.ApplyModToRomAsync(sourceRomPath, patchFilePath, outputRomPath, outputFormat, applyProgressToken, saveProgressToken);
 
             Console.WriteLine($"Patched ROM saved: {outputRomPath}");
             return 0;
-        }
-
-        private static async Task ApplyModFileAsync(string patchFilePath, IFileSystem romFileSystem)
-        {
-            using var modZipStream = File.OpenRead(patchFilePath);
-            using var modZip = new ZipArchive(modZipStream, ZipArchiveMode.Read);
-            var modZipFs = new ZipFileSystem(modZip);
-            var modFile = await ModFile.Load("/", modZipFs);
-
-            var applyProgressToken = CreateConsoleProgressToken();
-            await modFile.ApplyPatch(Path.GetTempPath(), "/", romFileSystem, [], applyProgressToken);
         }
 
         private static async Task<int> ApplyVcDiffPatchAsync(string sourceRomPath, string patchFilePath, string outputRomPath)
@@ -328,9 +342,8 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             using (var sourceStream = File.OpenRead(sourceRomPath))
             using (var patchStream = File.OpenRead(patchFilePath))
             using (var outputStream = File.Create(outputRomPath))
-            using (var decoder = new VcDecoder(sourceStream, patchStream, outputStream, int.MaxValue, disableChecksums: true))
             {
-                (result, bytesWritten) = await decoder.DecodeAsync();
+                (result, bytesWritten) = await RomPatcherService.ApplyVcDiffAsync(sourceStream, patchStream, outputStream);
             }
 
             if (result == VCDiffResult.SUCCESS)

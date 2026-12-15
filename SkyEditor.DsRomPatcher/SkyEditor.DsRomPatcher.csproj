@@ -7,9 +7,16 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Mimeo.DynamicUI" Version="2.1.0" />
+    <PackageReference Include="SkyEditor.CtrToolkit" Version="3.0.1" />
     <PackageReference Include="SkyEditor.IO" Version="5.1.23" />
+    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.3" />
     <PackageReference Include="SkyEditor.Utilities.AsyncFor" Version="5.0.3" />
     <PackageReference Include="VCDiff" Version="5.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
   </ItemGroup>
 
 </Project>

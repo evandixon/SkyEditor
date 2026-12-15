@@ -1,6 +1,6 @@
 @using System.Globalization
 @using Mimeo.DynamicUI.Blazor.FormFields
-@inherits FormFieldBase<int>
+@inherits FormFieldBase<object?>
 
 <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Style="width: 100%;">
     <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Stretch" Gap="0" Style="flex: 1; min-width: 8rem;">
@@ -15,14 +15,14 @@
             <RadzenButton Icon="keyboard_arrow_up"
                           ButtonStyle="ButtonStyle.Light"
                           Size="ButtonSize.ExtraSmall"
-                          Disabled="@(ReadOnly || Disabled || Value >= int.MaxValue)"
+                          Disabled="@(ReadOnly || Disabled || NumericValue >= MaxAllowedValue)"
                           Click="@(() => Step(1))"
                           title="Increment"
                           Style="height: 50%; min-height: 0; padding: 0 0.25rem; border-radius: 0 4px 0 0; line-height: 1;" />
             <RadzenButton Icon="keyboard_arrow_down"
                           ButtonStyle="ButtonStyle.Light"
                           Size="ButtonSize.ExtraSmall"
-                          Disabled="@(ReadOnly || Disabled || Value <= int.MinValue)"
+                          Disabled="@(ReadOnly || Disabled || NumericValue <= MinAllowedValue)"
                           Click="@(() => Step(-1))"
                           title="Decrement"
                           Style="height: 50%; min-height: 0; padding: 0 0.25rem; border-radius: 0 0 4px 0; line-height: 1;" />
@@ -44,33 +44,46 @@
 
     private string selectedBase = HexBase;
     private string inputText = "0";
-    private int lastKnownValue;
+    private long lastKnownValue;
+
+    private bool IsLong => Value is long;
+
+    private long NumericValue => Value switch
+    {
+        long l => l,
+        int i => i,
+        _ => 0L
+    };
+
+    private long MinAllowedValue => IsLong ? long.MinValue : int.MinValue;
+    private long MaxAllowedValue => IsLong ? long.MaxValue : int.MaxValue;
 
     protected override void OnInitialized()
     {
         base.OnInitialized();
-        lastKnownValue = Value;
-        inputText = FormatValue(Value);
+        lastKnownValue = NumericValue;
+        inputText = FormatValue(NumericValue);
     }
 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        if (Value != lastKnownValue)
+        var current = NumericValue;
+        if (current != lastKnownValue)
         {
-            lastKnownValue = Value;
-            inputText = FormatValue(Value);
+            lastKnownValue = current;
+            inputText = FormatValue(current);
         }
     }
 
-    private string FormatValue(int value)
+    private string FormatValue(long value)
     {
         return selectedBase == HexBase
             ? value.ToString("X", CultureInfo.InvariantCulture)
             : value.ToString(CultureInfo.InvariantCulture);
     }
 
-    private bool TryParseValue(string? text, out int parsed)
+    private bool TryParseValue(string? text, out long parsed)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
@@ -79,17 +92,25 @@
         }
 
         var trimmed = text.Trim();
-        if (selectedBase == HexBase)
+        var numberStyles = selectedBase == HexBase ? NumberStyles.HexNumber : NumberStyles.Integer;
+        if (selectedBase == HexBase && trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
         {
-            if (trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
-            {
-                trimmed = trimmed[2..];
-            }
-
-            return int.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out parsed);
+            trimmed = trimmed[2..];
         }
 
-        return int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed);
+        if (IsLong)
+        {
+            return long.TryParse(trimmed, numberStyles, CultureInfo.InvariantCulture, out parsed);
+        }
+
+        if (int.TryParse(trimmed, numberStyles, CultureInfo.InvariantCulture, out var intParsed))
+        {
+            parsed = intParsed;
+            return true;
+        }
+
+        parsed = 0;
+        return false;
     }
 
     private void OnInput(ChangeEventArgs args)
@@ -103,7 +124,7 @@
 
     private void OnBlur()
     {
-        inputText = FormatValue(Value);
+        inputText = FormatValue(NumericValue);
     }
 
     private void OnKeyDown(KeyboardEventArgs args)
@@ -123,34 +144,35 @@
         }
     }
 
-    private void Step(int delta)
+    private void Step(long delta)
     {
         if (ReadOnly || Disabled)
         {
             return;
         }
 
-        if (delta > 0 && Value <= int.MaxValue - delta)
+        var current = NumericValue;
+        if (delta > 0 && current <= MaxAllowedValue - delta)
         {
-            UpdateValue(Value + delta);
-            inputText = FormatValue(Value);
+            UpdateValue(current + delta);
+            inputText = FormatValue(current + delta);
         }
-        else if (delta < 0 && Value >= int.MinValue - delta)
+        else if (delta < 0 && current >= MinAllowedValue - delta)
         {
-            UpdateValue(Value + delta);
-            inputText = FormatValue(Value);
+            UpdateValue(current + delta);
+            inputText = FormatValue(current + delta);
         }
     }
 
-    private void UpdateValue(int newValue)
+    private void UpdateValue(long newValue)
     {
         lastKnownValue = newValue;
-        Value = newValue;
+        Value = IsLong ? newValue : (int)newValue;
     }
 
     private void OnBaseChanged(string newBase)
     {
         selectedBase = newBase;
-        inputText = FormatValue(Value);
+        inputText = FormatValue(NumericValue);
     }
 }

@@ -16,7 +16,12 @@ namespace SkyEditor.DsRomPatcher
 {
     public class ModFile
     {
-        public static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem, ProgressReportToken? progressReportToken = null)
+        public static Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem, ProgressReportToken? progressReportToken = null)
+        {
+            return BuildMod(originalDirectory, originalFileSystem, modifiedDirectory, modifiedFileSystem, outputModFilename, outputFileSystem, new ModMetadata(), progressReportToken);
+        }
+
+        public static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem, ModMetadata? metadata, ProgressReportToken? progressReportToken = null)
         {
             const bool supportsAdd = true;
             const bool supportsDelete = true;
@@ -27,18 +32,17 @@ namespace SkyEditor.DsRomPatcher
                 var modTempFiles = Path.Combine(modTempDir, "Files");
                 var modTempTools = Path.Combine(modTempDir, "Tools");
 
-                //var patchers = new List<FilePatcher>();
                 var actions = new ModMetadata
                 {
-                    DependenciesBefore = [],// ModDependenciesBefore,
-                    DependenciesAfter = [],// ModDependenciesAfter,
-                    ID = "test",
-                    Name = "test",
-                    Version = "0.0.0",
-                    Author = "test",
-                    Description = "test",
-                    UpdateUrl = "",
-                    GameCode = "test"
+                    DependenciesBefore = metadata?.DependenciesBefore?.ToList() ?? [],
+                    DependenciesAfter = metadata?.DependenciesAfter?.ToList() ?? [],
+                    ID = metadata?.ID ?? string.Empty,
+                    Name = metadata?.Name ?? string.Empty,
+                    Version = metadata?.Version ?? string.Empty,
+                    Author = metadata?.Author ?? string.Empty,
+                    Description = metadata?.Description ?? string.Empty,
+                    UpdateUrl = metadata?.UpdateUrl ?? string.Empty,
+                    GameCode = metadata?.GameCode ?? string.Empty
                 };
 
                 if (progressReportToken != null)
@@ -196,7 +200,11 @@ namespace SkyEditor.DsRomPatcher
                 outputFileSystem.CreateDirectory(modTempDir);
 
                 var modJson = JsonSerializer.Serialize(actions);
-                File.WriteAllText(Path.Combine(modTempDir, "mod.json"), modJson);
+                using (var modJsonStream = outputFileSystem.OpenFileWriteOnly(Path.Combine(modTempDir, "mod.json")))
+                using (var modJsonWriter = new StreamWriter(modJsonStream))
+                {
+                    await modJsonWriter.WriteAsync(modJson);
+                }
 
                 if (progressReportToken != null)
                 {
@@ -298,7 +306,7 @@ namespace SkyEditor.DsRomPatcher
 
                         using var oldFileData = originalFileSystem.OpenFileReadOnly(oldFilePath);
                         using var newFileData = modifiedFileSystem.OpenFileReadOnly(newFilePath);
-                        using var deltaFile = File.OpenWrite(deltaFilePath);
+                        using var deltaFile = outputFileSystem.OpenFileWriteOnly(deltaFilePath);
                         using var vcEncoder = new VcEncoder(oldFileData, newFileData, deltaFile);
                         await vcEncoder.EncodeAsync();
                     }
@@ -319,9 +327,9 @@ namespace SkyEditor.DsRomPatcher
                 //    Path.Combine(modTempTools, "patchers.json"),
                 //    provider);
 
-                if (File.Exists(outputModFilename))
+                if (outputFileSystem.FileExists(outputModFilename))
                 {
-                    File.Delete(outputModFilename);
+                    outputFileSystem.DeleteFile(outputModFilename);
                 }
 
                 if (progressReportToken != null)
@@ -330,8 +338,24 @@ namespace SkyEditor.DsRomPatcher
                     progressReportToken.Progress = 0.95f;
                 }
 
-                ZipFile.CreateFromDirectory(modTempDir, outputModFilename, CompressionLevel.SmallestSize, false);
-                //_modTempDir = null;
+                var outputParentDir = Path.GetDirectoryName(outputModFilename);
+                if (!string.IsNullOrEmpty(outputParentDir) && !outputFileSystem.DirectoryExists(outputParentDir))
+                {
+                    outputFileSystem.CreateDirectory(outputParentDir);
+                }
+
+                using (var zipStream = outputFileSystem.OpenFileWriteOnly(outputModFilename))
+                using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
+                {
+                    foreach (var file in outputFileSystem.GetFiles(modTempDir, "*", topDirectoryOnly: false))
+                    {
+                        var entryName = Path.GetRelativePath(modTempDir, file).Replace('\\', '/');
+                        var entry = archive.CreateEntry(entryName, CompressionLevel.SmallestSize);
+                        using var entryStream = entry.Open();
+                        using var fileStream = outputFileSystem.OpenFileReadOnly(file);
+                        await fileStream.CopyToAsync(entryStream);
+                    }
+                }
 
                 if (progressReportToken != null)
                 {
@@ -534,8 +558,10 @@ namespace SkyEditor.DsRomPatcher
                 ReportProgress("Adding files...");
                 foreach (var file in ModDetails.ToAdd)
                 {
-                    using var sourceFile = FileSystem.OpenFileReadOnly(Path.Combine(Directory, "Files", file.Trim('\\')));
-                    using var outputFile = romFileSystem.OpenFileWriteOnly(Path.Combine(romDirectory, file.Trim('\\')));
+                    var trimmedFile = file.Trim('\\');
+                    filesModified.Add(trimmedFile);
+                    using var sourceFile = FileSystem.OpenFileReadOnly(Path.Combine(Directory, "Files", trimmedFile));
+                    using var outputFile = romFileSystem.OpenFileWriteOnly(Path.Combine(romDirectory, trimmedFile));
                     outputFile.SetLength(0);
                     await sourceFile.CopyToAsync(outputFile);
                     completedOperations++;

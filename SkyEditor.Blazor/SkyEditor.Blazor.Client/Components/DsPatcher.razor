@@ -1,15 +1,19 @@
 @using Microsoft.JSInterop
+@using System.IO.Compression
 @using VCDiff.Shared
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
+@using SkyEditor.CtrToolkit
+@using SkyEditor.DsRomPatcher
+@using SkyEditor.IO.Binary
+@using SkyEditor.IO.FileSystem
+@using SkyEditor.Utilities.AsyncFor
 @inject IFileDialogService FileDialogs
 
 <h1>DS ROM Patcher</h1>
 
 <p>
-    A proof-of-concept client-side xdelta patcher. 
-    Everything is done on your local browser using web assembly, and roms are not sent to the server.
-    (Use the F12 dev tools' network tab if you don't believe me.)
+    Applies an xdelta/vcdiff patch or a DS/3DS ModFile (.zip) to an NDS or 3DS ROM.
     Depending on the size of your ROM and your patch, this may take a while.
 </p>
 
@@ -20,9 +24,83 @@
     </div>
 
     <div class="mb-3">
-        <label for="patchFile" class="form-label">Patch File:</label>
+        <label for="patchFile" class="form-label">Patch File (.zip ModFile or .xdelta/.vcdiff):</label>
         <FileInput Id="patchFile" Title="Select patch" OnFileSelected="OnPatchFileSelected" />
     </div>
+
+    @if (isModFile && modMetadata != null)
+    {
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">@(!string.IsNullOrWhiteSpace(modMetadata.Name) ? modMetadata.Name : patchFile?.Name)</h5>
+                @if (!string.IsNullOrWhiteSpace(modMetadata.Author))
+                {
+                    <p class="card-text mb-1"><strong>Author:</strong> @modMetadata.Author</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(modMetadata.Version))
+                {
+                    <p class="card-text mb-1"><strong>Version:</strong> @modMetadata.Version</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(modMetadata.GameCode))
+                {
+                    <p class="card-text mb-1"><strong>Target Game Code:</strong> @modMetadata.GameCode</p>
+                }
+                @if (!string.IsNullOrWhiteSpace(modMetadata.Description))
+                {
+                    <p class="card-text mb-0">@modMetadata.Description</p>
+                }
+            </div>
+        </div>
+    }
+
+    @if (HasGameCodeMismatch)
+    {
+        <div class="alert alert-warning" role="alert">
+            Warning: The selected ROM's game code (@romGameCode) does not match the mod's target game code (@modMetadata?.GameCode).
+        </div>
+    }
+
+    @if (isModFile && romType == RomType.ThreeDs)
+    {
+        <div class="mb-3">
+            <label class="form-label">3DS Output Mode:</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="dsPatcherOutputMode" id="outputModeRom"
+                       checked="@(!useLayeredFs)" @onchange="@(() => useLayeredFs = false)" />
+                <label class="form-check-label" for="outputModeRom">Save Patched ROM (.3ds / .cci / .cia)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="dsPatcherOutputMode" id="outputModeLayeredFs"
+                       disabled="@(!FileDialogs.IsNative)"
+                       checked="@useLayeredFs" @onchange="@(() => useLayeredFs = true)" />
+                <label class="form-check-label" for="outputModeLayeredFs">
+                    Export to LayeredFS Directory @(!FileDialogs.IsNative ? "(Electron mode only)" : "")
+                </label>
+            </div>
+        </div>
+
+        @if (!useLayeredFs)
+        {
+            <div class="mb-3">
+                <label for="ctrFormatSelect" class="form-label">3DS ROM Output Format:</label>
+                <select id="ctrFormatSelect" class="form-select" @bind="selectedCtrFormat">
+                    <option value="auto">Auto (from extension or source ROM)</option>
+                    <option value="cci">CCI / NCSD (.3ds / .cci)</option>
+                    <option value="cia">CIA (.cia)</option>
+                </select>
+            </div>
+        }
+        else if (FileDialogs.IsNative)
+        {
+            <div class="mb-3">
+                <label class="form-label">LayeredFS Directory:</label>
+                <div class="input-group">
+                    <button type="button" class="btn btn-outline-secondary" @onclick="OnPickLayeredFsDirectory">Browse...</button>
+                    <input type="text" class="form-control" readonly value="@layeredFsDirectory" placeholder="No directory selected" />
+                </div>
+            </div>
+        }
+    }
 
     <div class="mb-3">
         <button class="btn btn-primary" @onclick="ApplyPatch" disabled="@(!CanApplyPatch)">Apply Patch</button>
@@ -49,30 +127,124 @@
 
     private IPickedFile? romFile;
     private IPickedFile? patchFile;
+    private RomType romType = RomType.None;
+    private string romGameCode = string.Empty;
+    private bool isModFile;
+    private ModMetadata? modMetadata;
+    private byte[]? patchBytes;
+    private bool useLayeredFs;
+    private string? layeredFsDirectory;
+    private string selectedCtrFormat = "auto";
     private string statusMessage = string.Empty;
     private string alertClass = "alert-info";
     private bool isProcessing = false;
 
-    private bool CanApplyPatch => romFile != null && patchFile != null && !isProcessing;
+    private bool HasGameCodeMismatch =>
+        isModFile &&
+        modMetadata != null &&
+        !string.IsNullOrWhiteSpace(modMetadata.GameCode) &&
+        !string.IsNullOrWhiteSpace(romGameCode) &&
+        !string.Equals(modMetadata.GameCode, romGameCode, StringComparison.OrdinalIgnoreCase);
 
-    private void OnRomFileSelected(IPickedFile file)
+    private bool CanApplyPatch =>
+        romFile != null &&
+        patchFile != null &&
+        !isProcessing &&
+        (!isModFile || romType != RomType.None) &&
+        (!useLayeredFs || !string.IsNullOrWhiteSpace(layeredFsDirectory));
+
+    private async Task OnRomFileSelected(IPickedFile file)
     {
         romFile = file;
-        statusMessage = $"ROM file selected: {romFile.Name}";
+        romType = RomType.None;
+        romGameCode = string.Empty;
+        useLayeredFs = false;
+        statusMessage = $"Inspecting ROM '{romFile.Name}'...";
+        alertClass = "alert-info";
+
+        try
+        {
+            if (!string.IsNullOrEmpty(file.FullPath))
+            {
+                romType = await RomPatcherService.DetectRomTypeAsync(file.FullPath);
+                if (romType != RomType.None)
+                {
+                    romGameCode = await RomPatcherService.GetGameCodeAsync(file.FullPath);
+                }
+            }
+            else
+            {
+                var bytes = await file.ReadAllBytesAsync();
+                using var binaryFile = new BinaryFile(bytes);
+                romType = await RomPatcherService.DetectRomTypeAsync(binaryFile);
+                if (romType != RomType.None)
+                {
+                    romGameCode = await RomPatcherService.GetGameCodeAsync(binaryFile);
+                }
+            }
+
+            statusMessage = romType == RomType.None
+                ? $"ROM file selected: {romFile.Name} (not detected as NDS/3DS; only xdelta/vcdiff supported)"
+                : $"ROM file selected: {romFile.Name} ({romType}, Game Code: {romGameCode})";
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"ROM file selected: {romFile.Name} (failed to inspect: {ex.Message})";
+            alertClass = "alert-warning";
+        }
+    }
+
+    private async Task OnPatchFileSelected(IPickedFile file)
+    {
+        patchFile = file;
+        isModFile = false;
+        modMetadata = null;
+        patchBytes = await file.ReadAllBytesAsync();
+
+        using var ms = new MemoryStream(patchBytes);
+        if (RomPatcherService.IsDsPatch(ms))
+        {
+            ms.Position = 0;
+            using var archive = new ZipArchive(ms, ZipArchiveMode.Read);
+            var zipFs = new ZipFileSystem(archive);
+            var mod = await ModFile.Load("/", zipFs);
+            isModFile = true;
+            modMetadata = mod.ModDetails;
+            statusMessage = $"ModFile selected: {patchFile.Name}";
+        }
+        else
+        {
+            statusMessage = $"Patch file selected: {patchFile.Name} (xdelta/vcdiff)";
+        }
+
         alertClass = "alert-info";
     }
 
-    private void OnPatchFileSelected(IPickedFile file)
+    private async Task OnPickLayeredFsDirectory()
     {
-        patchFile = file;
-        statusMessage = $"Patch file selected: {patchFile.Name}";
-        alertClass = "alert-info";
+        var dir = await FileDialogs.ShowOpenFolderDialogAsync("Select LayeredFS output directory");
+        if (!string.IsNullOrEmpty(dir))
+        {
+            layeredFsDirectory = dir;
+        }
+    }
+
+    private CtrRomFormat? GetExplicitCtrFormat()
+    {
+        return selectedCtrFormat switch
+        {
+            "cci" => CtrRomFormat.Ncsd,
+            "cia" => CtrRomFormat.Cia,
+            _ => null
+        };
     }
 
     private async Task ApplyPatch()
     {
         if (romFile == null || patchFile == null)
+        {
             return;
+        }
 
         isProcessing = true;
         statusMessage = "Applying patch...";
@@ -80,42 +252,13 @@
 
         try
         {
-            Console.WriteLine("Reading ROM bytes");
-            var romBytes = await romFile.ReadAllBytesAsync();
-            Console.WriteLine("Finished reading ROM bytes");
-
-            Console.WriteLine("Reading patch bytes");
-            var patchBytes = await patchFile.ReadAllBytesAsync();
-            Console.WriteLine("Finished reading patch bytes");
-
-            using var outputStream = new MemoryStream();
-            var romReader = new VCDiff.Shared.ByteBuffer(romBytes);
-            var patchReader = new VCDiff.Shared.ByteBuffer(patchBytes);
-            var decoder = new VCDiff.Decoders.VcDecoderEx<ByteBuffer, ByteBuffer>(romReader, patchReader, outputStream, int.MaxValue, disableChecksums: true);
-            // decoder.DecoderProgressed += (sender, args) =>
-            // {
-            //     Console.WriteLine($"Applying patch... {FormatBytes(args.BytesWritten)} written.");
-            //     statusMessage = $"Applying patch... {FormatBytes(args.BytesWritten)} written.";
-            //     InvokeAsync(() => StateHasChanged());
-            // };
-
-            var (result, bytesWritten) = await decoder.DecodeAsync();
-
-            if (result == VCDiff.Includes.VCDiffResult.SUCCESS)
+            if (isModFile)
             {
-                statusMessage = $"Patch applied successfully! Bytes written: {bytesWritten}. Saving...";
-                alertClass = "alert-success";
-                StateHasChanged();
-
-                var outputFileName = Path.GetFileNameWithoutExtension(romFile.Name) + "_patched" + Path.GetExtension(romFile.Name);
-                await FileDialogs.SaveFileAsync(outputFileName, outputStream.ToArray());
-
-                statusMessage = $"Save complete! File: {outputFileName}";
+                await ApplyModFilePatchAsync();
             }
             else
             {
-                statusMessage = $"Patch failed with result: {result:F}";
-                alertClass = "alert-danger";
+                await ApplyVcDiffPatchAsync();
             }
         }
         catch (Exception ex)
@@ -123,7 +266,6 @@
             Console.WriteLine(ex.ToString());
             statusMessage = $"Error: {ex.Message}";
             alertClass = "alert-danger";
-            throw;
         }
         finally
         {
@@ -131,16 +273,149 @@
         }
     }
 
-    private static string FormatBytes(long bytes)
+    private async Task ApplyModFilePatchAsync()
     {
-        string[] sizes = { "B", "KB", "MB", "GB" };
-        double len = bytes;
-        int order = 0;
-        while (len >= 1024 && order < sizes.Length - 1)
+        if (romFile == null || patchBytes == null)
         {
-            order++;
-            len /= 1024;
+            return;
         }
-        return $"{len:0.##} {sizes[order]}";
+
+        using var modZipStream = new MemoryStream(patchBytes);
+        using var modZip = new ZipArchive(modZipStream, ZipArchiveMode.Read);
+        var modZipFs = new ZipFileSystem(modZip);
+        var modFile = await ModFile.Load("/", modZipFs);
+
+        var progressToken = CreateProgressToken("Applying patch...");
+
+        if (romType == RomType.ThreeDs && useLayeredFs)
+        {
+            if (string.IsNullOrWhiteSpace(layeredFsDirectory))
+            {
+                statusMessage = "Please select a LayeredFS output directory.";
+                alertClass = "alert-warning";
+                return;
+            }
+
+            IReadOnlyList<string> writtenFiles;
+            if (!string.IsNullOrEmpty(romFile.FullPath))
+            {
+                using var sourceBinary = new BinaryFile(romFile.FullPath);
+                writtenFiles = await RomPatcherService.ApplyModToLayeredFsAsync(
+                    sourceBinary, modFile, PhysicalFileSystem.Instance, layeredFsDirectory, progressToken);
+            }
+            else
+            {
+                var romBytes = await romFile.ReadAllBytesAsync();
+                using var sourceBinary = new BinaryFile(romBytes);
+                writtenFiles = await RomPatcherService.ApplyModToLayeredFsAsync(
+                    sourceBinary, modFile, PhysicalFileSystem.Instance, layeredFsDirectory, progressToken);
+            }
+
+            statusMessage = $"LayeredFS export complete! Wrote {writtenFiles.Count} file(s) to '{layeredFsDirectory}'.";
+            alertClass = "alert-success";
+            return;
+        }
+
+        var explicitFormat = romType == RomType.ThreeDs ? GetExplicitCtrFormat() : null;
+        var defaultExtension = romType == RomType.ThreeDs
+            ? (explicitFormat == CtrRomFormat.Cia ? ".cia" : explicitFormat == CtrRomFormat.Ncsd ? ".3ds" : Path.GetExtension(romFile.Name))
+            : ".nds";
+        var suggestedName = Path.GetFileNameWithoutExtension(romFile.Name) + "_patched" + defaultExtension;
+
+        if (FileDialogs.IsNative && !string.IsNullOrEmpty(romFile.FullPath) && !string.IsNullOrEmpty(patchFile?.FullPath))
+        {
+            var filters = romType == RomType.ThreeDs
+                ? new[]
+                {
+                    new FileDialogFilter("Nintendo 3DS ROM (CCI)", ["3ds", "cci"]),
+                    new FileDialogFilter("Nintendo 3DS CIA", ["cia"]),
+                    new FileDialogFilter("All Files", ["*"])
+                }
+                : new[]
+                {
+                    new FileDialogFilter("Nintendo DS ROM", ["nds"]),
+                    new FileDialogFilter("All Files", ["*"])
+                };
+
+            var outputPath = await FileDialogs.ShowSaveFileDialogAsync(suggestedName, filters);
+            if (string.IsNullOrEmpty(outputPath))
+            {
+                statusMessage = "Save cancelled.";
+                alertClass = "alert-info";
+                return;
+            }
+
+            var saveToken = CreateProgressToken("Saving patched ROM...");
+            await RomPatcherService.ApplyModToRomAsync(
+                romFile.FullPath, patchFile.FullPath, outputPath, explicitFormat, progressToken, saveToken);
+
+            statusMessage = $"Save complete! File: {outputPath}";
+            alertClass = "alert-success";
+        }
+        else
+        {
+            var romBytes = await romFile.ReadAllBytesAsync();
+            using var sourceBinary = new BinaryFile(romBytes);
+            var memFs = new InMemoryFileSystem();
+            var outputVirtualPath = "/" + suggestedName;
+            var saveToken = CreateProgressToken("Saving patched ROM...");
+
+            await RomPatcherService.ApplyModToRomAsync(
+                sourceBinary, modFile, outputVirtualPath, memFs, explicitFormat, progressToken, saveToken);
+
+            var outputBytes = memFs.ReadAllBytes(outputVirtualPath);
+            await FileDialogs.SaveFileAsync(suggestedName, outputBytes);
+
+            statusMessage = $"Save complete! File: {suggestedName}";
+            alertClass = "alert-success";
+        }
+    }
+
+    private async Task ApplyVcDiffPatchAsync()
+    {
+        if (romFile == null || patchFile == null)
+        {
+            return;
+        }
+
+        var romBytes = await romFile.ReadAllBytesAsync();
+        var vcdiffBytes = patchBytes ?? await patchFile.ReadAllBytesAsync();
+
+        using var outputStream = new MemoryStream();
+        var romReader = new VCDiff.Shared.ByteBuffer(romBytes);
+        var patchReader = new VCDiff.Shared.ByteBuffer(vcdiffBytes);
+        var decoder = new VCDiff.Decoders.VcDecoderEx<ByteBuffer, ByteBuffer>(romReader, patchReader, outputStream, int.MaxValue, disableChecksums: true);
+
+        var (result, bytesWritten) = await decoder.DecodeAsync();
+
+        if (result == VCDiff.Includes.VCDiffResult.SUCCESS)
+        {
+            statusMessage = $"Patch applied successfully! Bytes written: {bytesWritten}. Saving...";
+            alertClass = "alert-success";
+            StateHasChanged();
+
+            var outputFileName = Path.GetFileNameWithoutExtension(romFile.Name) + "_patched" + Path.GetExtension(romFile.Name);
+            await FileDialogs.SaveFileAsync(outputFileName, outputStream.ToArray());
+
+            statusMessage = $"Save complete! File: {outputFileName}";
+        }
+        else
+        {
+            statusMessage = $"Patch failed with result: {result:F}";
+            alertClass = "alert-danger";
+        }
+    }
+
+    private ProgressReportToken CreateProgressToken(string initialMessage)
+    {
+        var token = new ProgressReportToken { Message = initialMessage };
+        token.ProgressChanged += (_, e) =>
+        {
+            var percent = Math.Clamp((int)Math.Round(e.Progress * 100), 0, 100);
+            var message = string.IsNullOrEmpty(e.Message) ? initialMessage : e.Message;
+            statusMessage = $"[{percent}%] {message}";
+            _ = InvokeAsync(StateHasChanged);
+        };
+        return token;
     }
 }

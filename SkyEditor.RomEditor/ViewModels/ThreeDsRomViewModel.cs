@@ -13,7 +13,8 @@ namespace SkyEditor.RomEditor.ViewModels
             Format = format;
 
             Files = new ThreeDsRomFilesViewModel(model.FileSystem);
-            Tabs = [Files];
+            Partitions = new ThreeDsRomPartitionsViewModel(model.Partitions);
+            Tabs = [Files, Partitions];
         }
 
         private readonly ThreeDsRom model;
@@ -28,6 +29,7 @@ namespace SkyEditor.RomEditor.ViewModels
         public override bool HideFieldNames => true;
 
         private ThreeDsRomFilesViewModel Files { get; }
+        private ThreeDsRomPartitionsViewModel Partitions { get; }
 
         public List<ViewModel> Tabs { get; }
 

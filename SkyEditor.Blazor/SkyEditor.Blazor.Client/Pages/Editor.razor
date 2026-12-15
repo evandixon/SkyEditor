@@ -5,6 +5,8 @@
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
 @using System.Collections.Specialized
+@using SkyEditor.DsRomPatcher
+@using SkyEditor.DsRomPatcher.ViewModels
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor
 @using SkyEditor.SaveEditor
@@ -25,6 +27,7 @@
     <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
         <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
+        <RadzenMenuItem Icon="difference" Text="DS Patch Creator" Click="OnOpenDsPatchCreatorClicked" />
         <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
     @foreach (var node in editorViewModel.GetMenuTree())
@@ -70,6 +73,8 @@
     private static readonly Dictionary<Type, Type> viewTypes = new()
     {
         [typeof(DsPatcherViewModel)] = typeof(DsPatcher),
+        [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
+        [typeof(ModFileViewModel)] = typeof(ModFileEditor),
         [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder)
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
@@ -98,6 +103,7 @@
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
         editorViewModel.RegisterModule(new RomEditorModule());
+        editorViewModel.RegisterModule(new DsRomPatcherModule());
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -196,6 +202,11 @@
         OpenDsPatcher();
     }
 
+    private void OnOpenDsPatchCreatorClicked(MenuItemEventArgs args)
+    {
+        OpenDsPatchCreator();
+    }
+
     private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
     {
         OpenNdsRomBuilder();
@@ -259,6 +270,17 @@
         if (existing == null)
         {
             var viewModel = new DsPatcherViewModel();
+            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
+        }
+        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
+    }
+
+    private void OpenDsPatchCreator()
+    {
+        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is DsPatchCreatorViewModel);
+        if (existing == null)
+        {
+            var viewModel = new DsPatchCreatorViewModel();
             existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
         }
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
