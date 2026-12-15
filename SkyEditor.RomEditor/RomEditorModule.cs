@@ -101,10 +101,49 @@ namespace SkyEditor.RomEditor
             }
         };
 
+        public static EditorMenuItem ExtractRomMenuItem { get; } = new EditorMenuItem
+        {
+            Text = "Extract ROM",
+            Icon = "folder_zip",
+            ParentPath = ["Utilities"],
+            IsVisibleDelegate = viewModel => viewModel is IUnpackableRomViewModel,
+            ClickDelegate = async context =>
+            {
+                if (context.ViewModel is not IUnpackableRomViewModel romViewModel || context.InteractionService == null)
+                {
+                    return;
+                }
+
+                if (!context.InteractionService.SupportsFolderPicker)
+                {
+                    await context.InteractionService.ShowMessageAsync(
+                        "Extract ROM",
+                        "Extracting a ROM to a folder is only supported in Electron mode.");
+                    return;
+                }
+
+                var directory = await context.InteractionService.PickFolderAsync("Select destination folder for extracted ROM");
+                if (string.IsNullOrEmpty(directory))
+                {
+                    return;
+                }
+
+                await context.InteractionService.RunWithProgressAsync(
+                    "Extracting ROM",
+                    $"Extracting ROM to '{directory}'...",
+                    token => romViewModel.Unpack(directory, token));
+            }
+        };
+
         public override IEnumerable<FileType> FileTypes { get; } = new[]
         {
             NdsRomFileType,
             ThreeDsRomFileType
+        };
+
+        public override IEnumerable<EditorMenuItem> MenuItems { get; } = new[]
+        {
+            ExtractRomMenuItem
         };
 
         private static string GetExtensionForFormat(CtrRomFormat format)

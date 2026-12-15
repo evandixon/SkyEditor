@@ -14,6 +14,7 @@
 @implements IDisposable
 
 @inject IFileDialogService FileDialogs
+@inject IEditorInteractionService InteractionService
 @inject DialogService DialogService
 
 <PageTitle>Sky Editor</PageTitle>
@@ -26,6 +27,10 @@
         <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
         <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
+    @foreach (var node in editorViewModel.GetMenuTree())
+    {
+        <EditorMenuNodeItem Node="node" ActiveViewModel="@(activeFile?.File)" OnNodeClicked="OnCustomMenuItemClicked" />
+    }
 </RadzenMenu>
 
 @if (editorViewModel.OpenFiles.Count > 0)
@@ -135,6 +140,21 @@
     private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
     {
         OpenNdsRomBuilder();
+    }
+
+    private async Task OnCustomMenuItemClicked(EditorMenuNode node)
+    {
+        if (node.MenuItem == null)
+        {
+            return;
+        }
+
+        await node.MenuItem.OnClickAsync(new MenuItemContext
+        {
+            ViewModel = activeFile?.File,
+            Editor = editorViewModel,
+            InteractionService = InteractionService
+        });
     }
 
     private async Task OnCloseClicked(FileViewModel fileToClose)

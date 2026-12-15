@@ -1,9 +1,11 @@
 using Mimeo.DynamicUI;
 using SkyEditor.CtrToolkit;
+using SkyEditor.IO.FileSystem;
+using SkyEditor.Utilities.AsyncFor;
 
 namespace SkyEditor.RomEditor.ViewModels
 {
-    public class ThreeDsRomViewModel : ViewModel, IDisposable
+    public class ThreeDsRomViewModel : ViewModel, IUnpackableRomViewModel, IDisposable
     {
         public ThreeDsRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd)
         {
@@ -35,6 +37,16 @@ namespace SkyEditor.RomEditor.ViewModels
             {
                 TabPosition = TabsFieldDefinition.TabPositionValue.Left
             };
+        }
+
+        public Task Unpack(string directoryName, ProgressReportToken? progressReportToken = null)
+        {
+            return ToModel().Unpack(directoryName, progressReportToken);
+        }
+
+        public Task Unpack(string directoryName, IFileSystem fileSystem, ProgressReportToken? progressReportToken = null)
+        {
+            return ToModel().Unpack(directoryName, fileSystem, progressReportToken);
         }
 
         public void Dispose()

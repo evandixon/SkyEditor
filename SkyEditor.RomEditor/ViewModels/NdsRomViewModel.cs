@@ -1,11 +1,13 @@
 using Mimeo.DynamicUI;
 using SkyEditor.IO.Binary;
+using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
 using SkyEditor.NdsToolkit.Subtypes;
+using SkyEditor.Utilities.AsyncFor;
 
 namespace SkyEditor.RomEditor.ViewModels
 {
-    public class NdsRomViewModel : ViewModel, IDisposable
+    public class NdsRomViewModel : ViewModel, IUnpackableRomViewModel, IDisposable
     {
         public NdsRomViewModel(NdsRom model)
         {
@@ -49,6 +51,16 @@ namespace SkyEditor.RomEditor.ViewModels
             {
                 TabPosition = TabsFieldDefinition.TabPositionValue.Left
             };
+        }
+
+        public Task Unpack(string directoryName, ProgressReportToken? progressReportToken = null)
+        {
+            return Unpack(directoryName, new PhysicalFileSystem(), progressReportToken);
+        }
+
+        public Task Unpack(string directoryName, IFileSystem fileSystem, ProgressReportToken? progressReportToken = null)
+        {
+            return ToModel().Unpack(directoryName, fileSystem, progressReportToken);
         }
 
         public void Dispose()
