@@ -10,7 +10,7 @@
 }
 else
 {
-    <InputFile id="@Id" OnChange="OnBrowserFileChanged" class="form-control" />
+    <InputFile id="@Id" OnChange="OnBrowserFileChanged" accept="@Accept" class="form-control" />
 }
 
 @code {
@@ -19,6 +19,8 @@ else
     [Parameter] public string? Id { get; set; }
 
     [Parameter] public string Title { get; set; } = "Select a file";
+
+    [Parameter] public string? Accept { get; set; }
 
     [Parameter] public EventCallback<IPickedFile> OnFileSelected { get; set; }
 

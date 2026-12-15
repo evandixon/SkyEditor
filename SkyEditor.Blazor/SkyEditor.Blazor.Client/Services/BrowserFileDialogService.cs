@@ -16,13 +16,13 @@ namespace SkyEditor.Blazor.Client.Services
 
         public bool IsNative => false;
 
-        public Task<IPickedFile?> OpenFileAsync(string title)
+        public Task<IPickedFile?> OpenFileAsync(string title, IEnumerable<FileDialogFilter>? filters = null)
             => throw new NotSupportedException("Browsers can't show open dialogs on demand; use the FileInput component.");
 
         public Task<string?> ShowOpenFolderDialogAsync(string title)
             => throw new NotSupportedException("Browsers can't show folder picker dialogs.");
 
-        public Task<string?> ShowSaveFileDialogAsync(string suggestedName)
+        public Task<string?> ShowSaveFileDialogAsync(string suggestedName, IEnumerable<FileDialogFilter>? filters = null)
             => throw new NotSupportedException("Browsers can't show save dialogs on demand; use SaveFileAsync.");
 
         public Task SaveFileToPathAsync(string path, byte[] data)

@@ -14,6 +14,7 @@
 @implements IDisposable
 
 @inject IFileDialogService FileDialogs
+@inject IEditorInteractionService InteractionService
 @inject DialogService DialogService
 
 <PageTitle>Sky Editor</PageTitle>
@@ -26,6 +27,10 @@
         <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
         <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
+    @foreach (var node in editorViewModel.GetMenuTree())
+    {
+        <EditorMenuNodeItem Node="node" ActiveViewModel="@(activeFile?.File)" OnNodeClicked="OnCustomMenuItemClicked" />
+    }
 </RadzenMenu>
 
 @if (editorViewModel.OpenFiles.Count > 0)
@@ -114,17 +119,76 @@
         IPickedFile? pickedFile;
         if (FileDialogs.IsNative)
         {
-            pickedFile = await FileDialogs.OpenFileAsync("Open file");
+            pickedFile = await FileDialogs.OpenFileAsync("Open file", GetOpenFileFilters());
         }
         else
         {
-            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file") as IPickedFile;
+            var accept = GetAcceptAttribute();
+            var parameters = string.IsNullOrEmpty(accept)
+                ? null
+                : new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = accept };
+            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file", parameters) as IPickedFile;
         }
 
         if (pickedFile != null)
         {
             await LoadFile(pickedFile);
         }
+    }
+
+    private IReadOnlyList<string> GetRegisteredExtensions()
+    {
+        return editorViewModel.FileTypes
+            .SelectMany(ft => ft.FileExtensions)
+            .Select(ext => ext.TrimStart('.'))
+            .Where(ext => !string.IsNullOrWhiteSpace(ext))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private string? GetAcceptAttribute()
+    {
+        var extensions = GetRegisteredExtensions();
+        return extensions.Count > 0
+            ? string.Join(",", extensions.Select(ext => $".{ext}"))
+            : null;
+    }
+
+    private IEnumerable<FileDialogFilter> GetOpenFileFilters()
+    {
+        var allExtensions = GetRegisteredExtensions();
+        if (allExtensions.Count > 0)
+        {
+            yield return new FileDialogFilter("Supported Files", allExtensions);
+        }
+
+        foreach (var fileType in editorViewModel.FileTypes)
+        {
+            if (fileType.FileExtensions.Count > 0)
+            {
+                yield return new FileDialogFilter(fileType.Name, fileType.FileExtensions);
+            }
+        }
+
+        yield return new FileDialogFilter("All Files", ["*"]);
+    }
+
+    private IEnumerable<FileDialogFilter> GetSaveFileFilters(IFileType? fileType)
+    {
+        if (fileType != null && fileType.FileExtensions.Count > 0)
+        {
+            yield return new FileDialogFilter(fileType.Name, fileType.FileExtensions);
+        }
+        else
+        {
+            var allExtensions = GetRegisteredExtensions();
+            if (allExtensions.Count > 0)
+            {
+                yield return new FileDialogFilter("Supported Files", allExtensions);
+            }
+        }
+
+        yield return new FileDialogFilter("All Files", ["*"]);
     }
 
     private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
@@ -135,6 +199,21 @@
     private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
     {
         OpenNdsRomBuilder();
+    }
+
+    private async Task OnCustomMenuItemClicked(EditorMenuNode node)
+    {
+        if (node.MenuItem == null)
+        {
+            return;
+        }
+
+        await node.MenuItem.OnClickAsync(new MenuItemContext
+        {
+            ViewModel = activeFile?.File,
+            Editor = editorViewModel,
+            InteractionService = InteractionService
+        });
     }
 
     private async Task OnCloseClicked(FileViewModel fileToClose)
@@ -272,7 +351,7 @@
 
         if (FileDialogs.IsNative)
         {
-            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav");
+            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav", GetSaveFileFilters(file.FileType));
             if (!string.IsNullOrEmpty(path))
             {
                 await RunSaveWithProgressAsync("Saving", $"Saving '{Path.GetFileName(path)}'...", async token =>
