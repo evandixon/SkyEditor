@@ -4,6 +4,7 @@ using Mimeo.DynamicUI;
 using Mimeo.DynamicUI.Blazor.Services;
 using Radzen;
 using SkyEditor.Blazor.Client.Services;
+using SkyEditor.Core;
 
 namespace SkyEditor.Blazor.Client
 {
@@ -21,6 +22,7 @@ namespace SkyEditor.Blazor.Client
             services.AddSingleton<IDateTimeConverter, DateTimeConverter>();
             services.AddSingleton<TaskRunningService>();
             services.AddScoped<IFileDialogService, BrowserFileDialogService>();
+            services.AddScoped<IEditorInteractionService, BlazorEditorInteractionService>();
             return services;
         }
     }

@@ -1,0 +1,156 @@
+@using System.Globalization
+@using Mimeo.DynamicUI.Blazor.FormFields
+@inherits FormFieldBase<int>
+
+<RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem" Style="width: 100%;">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Stretch" Gap="0" Style="flex: 1; min-width: 8rem;">
+        <RadzenTextBox id="@Id"
+                       Value="@inputText"
+                       @oninput="OnInput"
+                       @onblur="OnBlur"
+                       @onkeydown="OnKeyDown"
+                       Disabled="@(ReadOnly || Disabled)"
+                       Style="flex: 1; border-top-right-radius: 0; border-bottom-right-radius: 0;" />
+        <RadzenStack Orientation="Orientation.Vertical" Gap="0">
+            <RadzenButton Icon="keyboard_arrow_up"
+                          ButtonStyle="ButtonStyle.Light"
+                          Size="ButtonSize.ExtraSmall"
+                          Disabled="@(ReadOnly || Disabled || Value >= int.MaxValue)"
+                          Click="@(() => Step(1))"
+                          title="Increment"
+                          Style="height: 50%; min-height: 0; padding: 0 0.25rem; border-radius: 0 4px 0 0; line-height: 1;" />
+            <RadzenButton Icon="keyboard_arrow_down"
+                          ButtonStyle="ButtonStyle.Light"
+                          Size="ButtonSize.ExtraSmall"
+                          Disabled="@(ReadOnly || Disabled || Value <= int.MinValue)"
+                          Click="@(() => Step(-1))"
+                          title="Decrement"
+                          Style="height: 50%; min-height: 0; padding: 0 0.25rem; border-radius: 0 0 4px 0; line-height: 1;" />
+        </RadzenStack>
+    </RadzenStack>
+
+    <RadzenDropDown Data="@BaseOptions"
+                    Value="@selectedBase"
+                    ValueChanged="@((string b) => OnBaseChanged(b))"
+                    TValue="string"
+                    Disabled="@Disabled"
+                    Style="width: 7rem;" />
+</RadzenStack>
+
+@code {
+    private const string HexBase = "Hex";
+    private const string DecimalBase = "Decimal";
+    private static readonly string[] BaseOptions = [HexBase, DecimalBase];
+
+    private string selectedBase = HexBase;
+    private string inputText = "0";
+    private int lastKnownValue;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        lastKnownValue = Value;
+        inputText = FormatValue(Value);
+    }
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        if (Value != lastKnownValue)
+        {
+            lastKnownValue = Value;
+            inputText = FormatValue(Value);
+        }
+    }
+
+    private string FormatValue(int value)
+    {
+        return selectedBase == HexBase
+            ? value.ToString("X", CultureInfo.InvariantCulture)
+            : value.ToString(CultureInfo.InvariantCulture);
+    }
+
+    private bool TryParseValue(string? text, out int parsed)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            parsed = 0;
+            return false;
+        }
+
+        var trimmed = text.Trim();
+        if (selectedBase == HexBase)
+        {
+            if (trimmed.StartsWith("0x", StringComparison.OrdinalIgnoreCase))
+            {
+                trimmed = trimmed[2..];
+            }
+
+            return int.TryParse(trimmed, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out parsed);
+        }
+
+        return int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed);
+    }
+
+    private void OnInput(ChangeEventArgs args)
+    {
+        inputText = args.Value?.ToString() ?? string.Empty;
+        if (TryParseValue(inputText, out var parsed))
+        {
+            UpdateValue(parsed);
+        }
+    }
+
+    private void OnBlur()
+    {
+        inputText = FormatValue(Value);
+    }
+
+    private void OnKeyDown(KeyboardEventArgs args)
+    {
+        if (ReadOnly || Disabled)
+        {
+            return;
+        }
+
+        if (args.Key == "ArrowUp")
+        {
+            Step(1);
+        }
+        else if (args.Key == "ArrowDown")
+        {
+            Step(-1);
+        }
+    }
+
+    private void Step(int delta)
+    {
+        if (ReadOnly || Disabled)
+        {
+            return;
+        }
+
+        if (delta > 0 && Value <= int.MaxValue - delta)
+        {
+            UpdateValue(Value + delta);
+            inputText = FormatValue(Value);
+        }
+        else if (delta < 0 && Value >= int.MinValue - delta)
+        {
+            UpdateValue(Value + delta);
+            inputText = FormatValue(Value);
+        }
+    }
+
+    private void UpdateValue(int newValue)
+    {
+        lastKnownValue = newValue;
+        Value = newValue;
+    }
+
+    private void OnBaseChanged(string newBase)
+    {
+        selectedBase = newBase;
+        inputText = FormatValue(Value);
+    }
+}
