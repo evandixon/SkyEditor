@@ -1,7 +1,7 @@
 @using SkyEditor.Blazor.Client.Services
 @inject DialogService DialogService
 
-@* Modal content for browsers: pick a file, then close the dialog with a PickedFile result. *@
+@* Modal content for browsers: pick a file, then close the dialog with an IPickedFile result. *@
 <FileInput Title="Select file" OnFileSelected="OnFileSelectedAsync" />
 
 @if (!string.IsNullOrEmpty(error))
@@ -10,16 +10,19 @@
 }
 
 @code {
-    private const long MaxFileSize = 1 * 1024 * 1024;
     private string? error;
 
-    private async Task OnFileSelectedAsync(PickedFile file)
+    private async Task OnFileSelectedAsync(IPickedFile file)
     {
         try
         {
-            // Read now, while the browser file is still available, then hand back an in-memory file
-            var bytes = await file.ReadAllBytesAsync(MaxFileSize);
-            DialogService.Close(new PickedFile(file.Name, bytes.LongLength, _ => Task.FromResult(bytes)));
+            // Read now, while the browser file is still available, then hand back a seekable stream
+            if (file is WebPickedFile webFile)
+            {
+                await webFile.BufferAsync();
+            }
+
+            DialogService.Close(file);
         }
         catch (Exception ex)
         {

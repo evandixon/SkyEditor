@@ -216,4 +216,40 @@
   <data name="rbsaveviewmodel_storedpokemon" xml:space="preserve">
     <value>Stored Pokemon</value>
   </data>
+  <data name="ndsromviewmodel_general" xml:space="preserve">
+    <value>General</value>
+  </data>
+  <data name="ndsromviewmodel_files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_gametitle" xml:space="preserve">
+    <value>Game Title</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_gamecode" xml:space="preserve">
+    <value>Game Code</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_makercode" xml:space="preserve">
+    <value>Maker Code</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_unitcode" xml:space="preserve">
+    <value>Unit Code</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_encryptionseedselect" xml:space="preserve">
+    <value>Encryption Seed Select</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_devicecapacity" xml:space="preserve">
+    <value>Device Capacity</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_ndsregion" xml:space="preserve">
+    <value>NDS Region</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_romversion" xml:space="preserve">
+    <value>ROM Version</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_arm9ramaddress" xml:space="preserve">
+    <value>ARM9 RAM Address</value>
+  </data>
+  <data name="ndsromgeneralviewmodel_arm7ramaddress" xml:space="preserve">
+    <value>ARM7 RAM Address</value>
+  </data>
 </root>

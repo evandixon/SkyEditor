@@ -14,7 +14,7 @@ namespace SkyEditor.Blazor.Services
     {
         public bool IsNative => true;
 
-        public async Task<PickedFile?> OpenFileAsync(string title)
+        public async Task<IPickedFile?> OpenFileAsync(string title)
         {
             var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
             if (window == null)
@@ -36,16 +36,25 @@ namespace SkyEditor.Blazor.Services
                 return null;
             }
 
-            var size = new FileInfo(path).Length;
-            return new PickedFile(Path.GetFileName(path), size, async maxSize =>
-            {
-                if (size > maxSize)
-                {
-                    throw new InvalidOperationException($"File is too large ({size} bytes; maximum is {maxSize}).");
-                }
+            return new ElectronPickedFile(path);
+        }
 
-                return await File.ReadAllBytesAsync(path);
-            }, path);
+        public async Task<string?> ShowOpenFolderDialogAsync(string title)
+        {
+            var window = ElectronApi.WindowManager.BrowserWindows.FirstOrDefault();
+            if (window == null)
+            {
+                return null;
+            }
+
+            var options = new OpenDialogOptions
+            {
+                Title = title,
+                Properties = new[] { OpenDialogProperty.openDirectory }
+            };
+
+            var paths = await ElectronApi.Dialog.ShowOpenDialogAsync(window, options);
+            return paths?.FirstOrDefault();
         }
 
         public async Task SaveFileToPathAsync(string path, byte[] data)

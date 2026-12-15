@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.2" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\DynamicUI\Mimeo.DynamicUI\Mimeo.DynamicUI.csproj" />
+    <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
+  </ItemGroup>
+
+</Project>

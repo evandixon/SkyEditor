@@ -79,6 +79,159 @@ namespace SkyEditor.Blazor.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to ARM7 RAM Address.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_arm7ramaddress {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_arm7ramaddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ARM9 RAM Address.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_arm9ramaddress {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_arm9ramaddress", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Device Capacity.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_devicecapacity {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_devicecapacity", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Encryption Seed Select.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_encryptionseedselect {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_encryptionseedselect", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game Code.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_gamecode {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_gamecode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Game Title.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_gametitle {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_gametitle", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maker Code.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_makercode {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_makercode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to NDS Region.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_ndsregion {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_ndsregion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to ROM Version.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_romversion {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_romversion", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Unit Code.
+        /// </summary>
+        internal static string ndsromgeneralviewmodel_unitcode {
+            get {
+                return ResourceManager.GetString("ndsromgeneralviewmodel_unitcode", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Files.
+        /// </summary>
+        internal static string ndsromviewmodel_files {
+            get {
+                return ResourceManager.GetString("ndsromviewmodel_files", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General.
+        /// </summary>
+        internal static string ndsromviewmodel_general {
+            get {
+                return ResourceManager.GetString("ndsromviewmodel_general", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to All Pokemon.
+        /// </summary>
+        internal static string rbsaveviewmodel_allpokemon {
+            get {
+                return ResourceManager.GetString("rbsaveviewmodel_allpokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General.
+        /// </summary>
+        internal static string rbsaveviewmodel_general {
+            get {
+                return ResourceManager.GetString("rbsaveviewmodel_general", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Held Items.
+        /// </summary>
+        internal static string rbsaveviewmodel_helditems {
+            get {
+                return ResourceManager.GetString("rbsaveviewmodel_helditems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored Items.
+        /// </summary>
+        internal static string rbsaveviewmodel_storeditems {
+            get {
+                return ResourceManager.GetString("rbsaveviewmodel_storeditems", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored Pokemon.
+        /// </summary>
+        internal static string rbsaveviewmodel_storedpokemon {
+            get {
+                return ResourceManager.GetString("rbsaveviewmodel_storedpokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Rank Points.
         /// </summary>
         internal static string skysavegeneralviewmodel_explorerrankpoints {
@@ -264,6 +417,51 @@ namespace SkyEditor.Blazor.Client {
         internal static string skysaveviewmodel_storedpokemon {
             get {
                 return ResourceManager.GetString("skysaveviewmodel_storedpokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to General.
+        /// </summary>
+        internal static string tdsaveviewmodel_general {
+            get {
+                return ResourceManager.GetString("tdsaveviewmodel_general", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Party.
+        /// </summary>
+        internal static string tdsaveviewmodel_party {
+            get {
+                return ResourceManager.GetString("tdsaveviewmodel_party", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Bag.
+        /// </summary>
+        internal static string tdsaveviewmodel_party_bag {
+            get {
+                return ResourceManager.GetString("tdsaveviewmodel_party_bag", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Pokemon.
+        /// </summary>
+        internal static string tdsaveviewmodel_party_pokemon {
+            get {
+                return ResourceManager.GetString("tdsaveviewmodel_party_pokemon", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Stored Pokemon.
+        /// </summary>
+        internal static string tdsaveviewmodel_storedpokemon {
+            get {
+                return ResourceManager.GetString("tdsaveviewmodel_storedpokemon", resourceCulture);
             }
         }
     }

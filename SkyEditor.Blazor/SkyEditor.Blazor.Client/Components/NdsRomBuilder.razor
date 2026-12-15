@@ -1,0 +1,146 @@
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.NdsToolkit
+@using SkyEditor.RomEditor
+@using SkyEditor.RomEditor.ViewModels
+@using SkyEditor.Utilities.AsyncFor
+@inject IFileDialogService FileDialogs
+@inject DialogService DialogService
+
+<h1>NDS ROM Builder</h1>
+
+@if (!FileDialogs.IsNative)
+{
+    <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true" AllowClose="false">
+        NDS ROM Builder is only available in Electron mode.
+    </RadzenAlert>
+}
+else
+{
+    <RadzenStack Gap="1rem" Style="max-width: 640px;">
+        <div>
+            <RadzenButton Text="Open Directory" Icon="folder_open" Click="OnOpenDirectoryClicked" />
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="true" Close="@(() => errorMessage = null)">
+                @errorMessage
+            </RadzenAlert>
+        }
+
+        @if (loadedRom != null)
+        {
+            <RadzenCard>
+                <RadzenStack Gap="0.75rem">
+                    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Directory:</strong> @selectedDirectory</RadzenText>
+                    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Title:</strong> @gameTitle</RadzenText>
+                    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Code:</strong> @gameCode</RadzenText>
+
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                        <RadzenButton Text="Save ROM" Icon="save" Click="OnSaveRomClicked" />
+                        <RadzenButton Text="Open ROM" Icon="open_in_new" ButtonStyle="ButtonStyle.Secondary" Click="OnOpenRomClicked" />
+                    </RadzenStack>
+                </RadzenStack>
+            </RadzenCard>
+        }
+    </RadzenStack>
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public NdsRomBuilderViewModel ViewModel { get; set; } = null!;
+
+    private string? selectedDirectory;
+    private NdsRom? loadedRom;
+    private string gameTitle = string.Empty;
+    private string gameCode = string.Empty;
+    private string? errorMessage;
+
+    private async Task OnOpenDirectoryClicked()
+    {
+        errorMessage = null;
+        var dir = await FileDialogs.ShowOpenFolderDialogAsync("Select extracted NDS ROM directory");
+        if (string.IsNullOrEmpty(dir))
+        {
+            return;
+        }
+
+        try
+        {
+            var rom = NdsRom.LoadFromDirectory(dir);
+            if (rom.Header == null)
+            {
+                rom.Dispose();
+                loadedRom = null;
+                selectedDirectory = null;
+                errorMessage = $"The selected directory does not contain 'header.bin': {dir}";
+                return;
+            }
+
+            selectedDirectory = dir;
+            loadedRom = rom;
+            gameTitle = rom.Header.GameTitle.TrimEnd('\0');
+            gameCode = rom.Header.GameCode.TrimEnd('\0');
+        }
+        catch (Exception ex)
+        {
+            loadedRom = null;
+            selectedDirectory = null;
+            errorMessage = $"Failed to load directory: {ex.Message}";
+        }
+    }
+
+    private async Task OnSaveRomClicked()
+    {
+        if (loadedRom == null)
+        {
+            return;
+        }
+
+        var suggestedName = !string.IsNullOrWhiteSpace(gameTitle) ? $"{gameTitle}.nds" : "rom.nds";
+        var path = await FileDialogs.ShowSaveFileDialogAsync(suggestedName);
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        var token = new ProgressReportToken { IsIndeterminate = true };
+        var result = await DialogService.OpenAsync<SaveProgressDialog>(
+            "Saving ROM",
+            new Dictionary<string, object?>
+            {
+                [nameof(SaveProgressDialog.ProgressToken)] = token,
+                [nameof(SaveProgressDialog.Message)] = $"Saving '{Path.GetFileName(path)}'...",
+                [nameof(SaveProgressDialog.SaveAction)] = async (ProgressReportToken t) =>
+                {
+                    await loadedRom.Save(path, t);
+                    t.IsCompleted = true;
+                }
+            },
+            new DialogOptions
+            {
+                ShowClose = false,
+                CloseDialogOnOverlayClick = false,
+                CloseDialogOnEsc = false
+            });
+
+        if (result is Exception ex)
+        {
+            await DialogService.Alert($"Failed to save ROM: {ex.Message}", "Save Error");
+        }
+    }
+
+    private void OnOpenRomClicked()
+    {
+        if (loadedRom == null)
+        {
+            return;
+        }
+
+        var displayName = !string.IsNullOrWhiteSpace(gameTitle)
+            ? $"{gameTitle}.nds"
+            : Path.GetFileName(selectedDirectory?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? "rom.nds";
+
+        ViewModel.Editor.OpenCustom(displayName, new NdsRomViewModel(loadedRom), RomEditorModule.NdsRomFileType);
+    }
+}
