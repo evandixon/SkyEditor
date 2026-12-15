@@ -119,17 +119,76 @@
         IPickedFile? pickedFile;
         if (FileDialogs.IsNative)
         {
-            pickedFile = await FileDialogs.OpenFileAsync("Open file");
+            pickedFile = await FileDialogs.OpenFileAsync("Open file", GetOpenFileFilters());
         }
         else
         {
-            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file") as IPickedFile;
+            var accept = GetAcceptAttribute();
+            var parameters = string.IsNullOrEmpty(accept)
+                ? null
+                : new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = accept };
+            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file", parameters) as IPickedFile;
         }
 
         if (pickedFile != null)
         {
             await LoadFile(pickedFile);
         }
+    }
+
+    private IReadOnlyList<string> GetRegisteredExtensions()
+    {
+        return editorViewModel.FileTypes
+            .SelectMany(ft => ft.FileExtensions)
+            .Select(ext => ext.TrimStart('.'))
+            .Where(ext => !string.IsNullOrWhiteSpace(ext))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private string? GetAcceptAttribute()
+    {
+        var extensions = GetRegisteredExtensions();
+        return extensions.Count > 0
+            ? string.Join(",", extensions.Select(ext => $".{ext}"))
+            : null;
+    }
+
+    private IEnumerable<FileDialogFilter> GetOpenFileFilters()
+    {
+        var allExtensions = GetRegisteredExtensions();
+        if (allExtensions.Count > 0)
+        {
+            yield return new FileDialogFilter("Supported Files", allExtensions);
+        }
+
+        foreach (var fileType in editorViewModel.FileTypes)
+        {
+            if (fileType.FileExtensions.Count > 0)
+            {
+                yield return new FileDialogFilter(fileType.Name, fileType.FileExtensions);
+            }
+        }
+
+        yield return new FileDialogFilter("All Files", ["*"]);
+    }
+
+    private IEnumerable<FileDialogFilter> GetSaveFileFilters(IFileType? fileType)
+    {
+        if (fileType != null && fileType.FileExtensions.Count > 0)
+        {
+            yield return new FileDialogFilter(fileType.Name, fileType.FileExtensions);
+        }
+        else
+        {
+            var allExtensions = GetRegisteredExtensions();
+            if (allExtensions.Count > 0)
+            {
+                yield return new FileDialogFilter("Supported Files", allExtensions);
+            }
+        }
+
+        yield return new FileDialogFilter("All Files", ["*"]);
     }
 
     private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
@@ -292,7 +351,7 @@
 
         if (FileDialogs.IsNative)
         {
-            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav");
+            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav", GetSaveFileFilters(file.FileType));
             if (!string.IsNullOrEmpty(path))
             {
                 await RunSaveWithProgressAsync("Saving", $"Saving '{Path.GetFileName(path)}'...", async token =>

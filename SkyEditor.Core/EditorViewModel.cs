@@ -15,6 +15,7 @@ namespace SkyEditor.Core
         protected readonly List<EditorMenuItem> menuItems = [];
 
         public ObservableCollection<FileViewModel> OpenFiles { get; set; } = [];
+        public IReadOnlyList<IFileType> FileTypes => fileTypes;
         public IReadOnlyList<EditorMenuItem> MenuItems => menuItems;
 
         public void RegisterModule(SkyEditorModule module)
