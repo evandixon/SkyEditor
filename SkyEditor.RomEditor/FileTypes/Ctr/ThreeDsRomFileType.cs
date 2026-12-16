@@ -23,6 +23,7 @@ namespace SkyEditor.RomEditor.FileTypes.Ctr
 
         public override async Task<BinaryFile> SaveAsNew(ThreeDsRomViewModel file, ProgressReportToken? progressReportToken = null)
         {
+            await file.PrepareForSaveAsync().ConfigureAwait(false);
             var rom = file.ToModel();
             var memFs = new InMemoryFileSystem();
             var extension = GetExtensionForFormat(file.Format);
@@ -33,6 +34,7 @@ namespace SkyEditor.RomEditor.FileTypes.Ctr
 
         public override async Task SaveTo(ThreeDsRomViewModel file, BinaryFile destination, ProgressReportToken? progressReportToken = null)
         {
+            await file.PrepareForSaveAsync().ConfigureAwait(false);
             await SaveToTempFileAndCopyAsync(
                 destination,
                 GetExtensionForFormat(file.Format),
@@ -41,6 +43,7 @@ namespace SkyEditor.RomEditor.FileTypes.Ctr
 
         public override async Task SaveToFile(ThreeDsRomViewModel file, string filename, ProgressReportToken? progressReportToken = null)
         {
+            await file.PrepareForSaveAsync().ConfigureAwait(false);
             var format = GetFormatForFilename(filename, file.Format);
             await file.ToModel().Save(filename, format, progressReportToken);
         }

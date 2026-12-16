@@ -11,10 +11,19 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
         public PsmdRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd) : base(model, format)
         {
             Backgrounds = new PsmdBackgroundsViewModel(model.FileSystem);
+            Scripts = new PsmdScriptsViewModel(model.FileSystem);
             Tabs.Add(Backgrounds);
+            Tabs.Add(Scripts);
         }
 
         public PsmdBackgroundsViewModel Backgrounds { get; }
+        public PsmdScriptsViewModel Scripts { get; }
+
+        public override async Task PrepareForSaveAsync(CancellationToken cancellationToken = default)
+        {
+            await Scripts.CommitModifiedScriptsAsync().ConfigureAwait(false);
+            await base.PrepareForSaveAsync(cancellationToken).ConfigureAwait(false);
+        }
 
         public static bool IsOfType(ThreeDsRom rom)
         {
