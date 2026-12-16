@@ -14,37 +14,42 @@ using VCDiff.Encoders;
 
 namespace SkyEditor.DsRomPatcher
 {
-    public class ModFile
+    public class ModFile : IDisposable
     {
-        public static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem)
+        public static Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem, ProgressReportToken? progressReportToken = null)
+        {
+            return BuildMod(originalDirectory, originalFileSystem, modifiedDirectory, modifiedFileSystem, outputModFilename, outputFileSystem, new ModMetadata(), progressReportToken);
+        }
+
+        public static async Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem, ModMetadata? metadata, ProgressReportToken? progressReportToken = null)
         {
             const bool supportsAdd = true;
             const bool supportsDelete = true;
             var modTempDir = outputFileSystem.GetTempDirectory();
+            var progressLock = new object();
             try
             {
-
-                //IsBuildComplete = false;
-
                 var modTempFiles = Path.Combine(modTempDir, "Files");
                 var modTempTools = Path.Combine(modTempDir, "Tools");
 
-                //var patchers = new List<FilePatcher>();
                 var actions = new ModMetadata
                 {
-                    DependenciesBefore = [],// ModDependenciesBefore,
-                    DependenciesAfter = [],// ModDependenciesAfter,
-                    ID = "test",
-                    Name = "test",
-                    Version = "0.0.0",
-                    Author = "test",
-                    Description = "test",
-                    UpdateUrl = "",
-                    GameCode = "test"
+                    DependenciesBefore = metadata?.DependenciesBefore?.ToList() ?? [],
+                    DependenciesAfter = metadata?.DependenciesAfter?.ToList() ?? [],
+                    ID = metadata?.ID ?? string.Empty,
+                    Name = metadata?.Name ?? string.Empty,
+                    Version = metadata?.Version ?? string.Empty,
+                    Author = metadata?.Author ?? string.Empty,
+                    Description = metadata?.Description ?? string.Empty,
+                    UpdateUrl = metadata?.UpdateUrl ?? string.Empty,
+                    GameCodes = metadata?.GameCodes?.ToList() ?? []
                 };
 
-                //BuildProgress = 0;
-                //BuildStatusMessage = My.Resources.Language.LoadingAnalzingFiles;
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Message = "Analyzing files...";
+                    progressReportToken.Progress = 0;
+                }
 
                 // Find source files
                 var sourceFiles = new Dictionary<string, byte[]>();
@@ -71,12 +76,18 @@ namespace SkyEditor.DsRomPatcher
                     {
                         hashToCalcSource.Add(destFile);
                         hashToCalcDest.Add(destFile);
-                        //BuildProgress = (double)i / destFiles.Keys.Count;
+                    }
+                    if (progressReportToken != null)
+                    {
+                        progressReportToken.Progress = 0.05f * (i + 1) / destFiles.Keys.Count;
                     }
                 }
 
-                //BuildProgress = 0;
-                //BuildStatusMessage = My.Resources.Language.LoadingComputingHashes;
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Message = "Computing hashes...";
+                    progressReportToken.Progress = 0.05f;
+                }
 
                 var tasks = new List<Task>();
                 int completed = 0;
@@ -88,12 +99,18 @@ namespace SkyEditor.DsRomPatcher
                     {
                         using (var h = MD5.Create())
                         {
-                            //BuildProgress = (double)completed / total;
                             using (var source = originalFileSystem.OpenFileReadOnly(Path.Combine(originalDirectory, file.TrimStart('\\'))))
                             {
                                 sourceFiles[file] = h.ComputeHash(source);
                             }
-                            Interlocked.Increment(ref completed);
+                            var done = Interlocked.Increment(ref completed);
+                            if (progressReportToken != null && total > 0)
+                            {
+                                lock (progressLock)
+                                {
+                                    progressReportToken.Progress = 0.05f + 0.35f * done / total;
+                                }
+                            }
                         }
                     }));
                 }
@@ -104,20 +121,29 @@ namespace SkyEditor.DsRomPatcher
                     {
                         using (var h = MD5.Create())
                         {
-                            //BuildProgress = (double)completed / total;
                             using (var dest = modifiedFileSystem.OpenFileReadOnly(Path.Combine(modifiedDirectory, file.TrimStart('\\'))))
                             {
                                 destFiles[file] = h.ComputeHash(dest);
                             }
-                            Interlocked.Increment(ref completed);
+                            var done = Interlocked.Increment(ref completed);
+                            if (progressReportToken != null && total > 0)
+                            {
+                                lock (progressLock)
+                                {
+                                    progressReportToken.Progress = 0.05f + 0.35f * done / total;
+                                }
+                            }
                         }
                     }));
                 }
 
                 await Task.WhenAll(tasks);
 
-                //BuildProgress = 0;
-                //BuildStatusMessage = My.Resources.Language.LoadingComparingFiles;
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Message = "Comparing files...";
+                    progressReportToken.Progress = 0.40f;
+                }
 
                 foreach (var item in destFiles.Keys)
                 {
@@ -174,12 +200,25 @@ namespace SkyEditor.DsRomPatcher
                 outputFileSystem.CreateDirectory(modTempDir);
 
                 var modJson = JsonSerializer.Serialize(actions);
-                File.WriteAllText(Path.Combine(modTempDir, "mod.json"), modJson);
+                using (var modJsonStream = outputFileSystem.OpenFileWriteOnly(Path.Combine(modTempDir, "mod.json")))
+                using (var modJsonWriter = new StreamWriter(modJsonStream))
+                {
+                    await modJsonWriter.WriteAsync(modJson);
+                }
 
-                //BuildProgress = 0;
-                //BuildStatusMessage = My.Resources.Language.LoadingGeneratingPatch;
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Message = "Generating patch...";
+                    progressReportToken.Progress = 0.45f;
+                }
+
+                var totalPatchItems = actions.ToAdd.Count + actions.ToUpdate.Count;
+                var addEndProgress = totalPatchItems > 0
+                    ? 0.45f + 0.50f * actions.ToAdd.Count / totalPatchItems
+                    : 0.95f;
 
                 // Copy added files
+                var addCompleted = 0;
                 foreach (var item in actions.ToAdd)
                 {
                     var itemTrimmed = item.Trim('\\');
@@ -201,10 +240,25 @@ namespace SkyEditor.DsRomPatcher
                     }
                     using var outputFile = outputFileSystem.OpenFileWriteOnly(outputPath);
                     await sourceFile.CopyToAsync(outputFile);
+
+                    addCompleted++;
+                    if (progressReportToken != null && actions.ToAdd.Count > 0)
+                    {
+                        progressReportToken.Progress = 0.45f + (addEndProgress - 0.45f) * addCompleted / actions.ToAdd.Count;
+                    }
                 }
 
                 var f = new AsyncFor();
-                //f.ProgressChanged += (sender, e) => { BuildProgress = e.Progress; };
+                if (progressReportToken != null)
+                {
+                    f.ProgressChanged += (sender, e) =>
+                    {
+                        lock (progressLock)
+                        {
+                            progressReportToken.Progress = addEndProgress + (0.95f - addEndProgress) * e.Progress;
+                        }
+                    };
+                }
 
                 await f.RunForEach(actions.ToUpdate, async (Item) =>
                 {
@@ -252,7 +306,7 @@ namespace SkyEditor.DsRomPatcher
 
                         using var oldFileData = originalFileSystem.OpenFileReadOnly(oldFilePath);
                         using var newFileData = modifiedFileSystem.OpenFileReadOnly(newFilePath);
-                        using var deltaFile = File.OpenWrite(deltaFilePath);
+                        using var deltaFile = outputFileSystem.OpenFileWriteOnly(deltaFilePath);
                         using var vcEncoder = new VcEncoder(oldFileData, newFileData, deltaFile);
                         await vcEncoder.EncodeAsync();
                     }
@@ -273,17 +327,42 @@ namespace SkyEditor.DsRomPatcher
                 //    Path.Combine(modTempTools, "patchers.json"),
                 //    provider);
 
-                if (File.Exists(outputModFilename))
+                if (outputFileSystem.FileExists(outputModFilename))
                 {
-                    File.Delete(outputModFilename);
+                    outputFileSystem.DeleteFile(outputModFilename);
                 }
 
-                ZipFile.CreateFromDirectory(modTempDir, outputModFilename, CompressionLevel.SmallestSize, false);
-                //_modTempDir = null;
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Message = "Creating archive...";
+                    progressReportToken.Progress = 0.95f;
+                }
 
-                //BuildProgress = 1;
-                //BuildStatusMessage = My.Resources.Language.Complete;
-                //IsBuildComplete = true;
+                var outputParentDir = Path.GetDirectoryName(outputModFilename);
+                if (!string.IsNullOrEmpty(outputParentDir) && !outputFileSystem.DirectoryExists(outputParentDir))
+                {
+                    outputFileSystem.CreateDirectory(outputParentDir);
+                }
+
+                using (var zipStream = outputFileSystem.OpenFileWriteOnly(outputModFilename))
+                using (var archive = new ZipArchive(zipStream, ZipArchiveMode.Create))
+                {
+                    foreach (var file in outputFileSystem.GetFiles(modTempDir, "*", topDirectoryOnly: false))
+                    {
+                        var entryName = Path.GetRelativePath(modTempDir, file).Replace('\\', '/');
+                        var entry = archive.CreateEntry(entryName, CompressionLevel.SmallestSize);
+                        using var entryStream = entry.Open();
+                        using var fileStream = outputFileSystem.OpenFileReadOnly(file);
+                        await fileStream.CopyToAsync(entryStream);
+                    }
+                }
+
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Message = "Complete";
+                    progressReportToken.Progress = 1;
+                    progressReportToken.IsCompleted = true;
+                }
             }
             finally
             {
@@ -299,7 +378,12 @@ namespace SkyEditor.DsRomPatcher
             return dictionary.Values.Any(v => v.SequenceEqual(value));
         }
 
-        public static async Task<ModFile> Load(string directory, IReadOnlyFileSystem fileSystem)
+        public static Task<ModFile> LoadFromDirectory(string directory)
+        {
+            return LoadFromDirectory(directory, PhysicalFileSystem.Instance);
+        }
+
+        public static async Task<ModFile> LoadFromDirectory(string directory, IReadOnlyFileSystem fileSystem, params IDisposable[] ownedDisposables)
         {
             var modMetadataJson = await fileSystem.ReadAllTextAsync(Path.Combine(directory, "mod.json")).ConfigureAwait(false);
             var modMetadata = JsonSerializer.Deserialize<ModMetadata>(modMetadataJson);
@@ -317,11 +401,42 @@ namespace SkyEditor.DsRomPatcher
             //    modLevelPatchers = FilePatcher.DeserializePatcherList(patchersPath, toolsDir);
             //}
 
-            var modFile = new ModFile(modMetadata, modLevelPatchers, directory, fileSystem);
+            var modFile = new ModFile(modMetadata, modLevelPatchers, directory, fileSystem, ownedDisposables);
             return modFile;
         }
 
-        private ModFile(ModMetadata modMetadata, List<IFilePatcher> modLevelPatchers, string directory, IReadOnlyFileSystem fileSystem)
+        public static Task<ModFile> LoadFromFile(string filename)
+        {
+            var stream = File.OpenRead(filename);
+            return LoadFromFile(stream, leaveOpen: false);
+        }
+
+        public static Task<ModFile> LoadFromFile(byte[] rawData)
+        {
+            var stream = new MemoryStream(rawData);
+            return LoadFromFile(stream, leaveOpen: false);
+        }
+
+        public static async Task<ModFile> LoadFromFile(Stream stream, bool leaveOpen = false)
+        {
+            var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen);
+            try
+            {
+                var zipFs = new ZipFileSystem(archive);
+                return await LoadFromDirectory("/", zipFs, leaveOpen ? [archive] : [archive, stream]).ConfigureAwait(false);
+            }
+            catch
+            {
+                archive.Dispose();
+                if (!leaveOpen)
+                {
+                    stream.Dispose();
+                }
+                throw;
+            }
+        }
+
+        private ModFile(ModMetadata modMetadata, List<IFilePatcher> modLevelPatchers, string directory, IReadOnlyFileSystem fileSystem, IDisposable[] ownedDisposables)
         {
             var provider = new PhysicalFileSystem();
             ModDetails = modMetadata;
@@ -331,8 +446,10 @@ namespace SkyEditor.DsRomPatcher
             Directory = directory;
             FileSystem = fileSystem;
             ModLevelPatchers = modLevelPatchers;
+            this.ownedDisposables = ownedDisposables;
         }
 
+        private readonly IDisposable[] ownedDisposables;
         private readonly bool tempFileInMemory = true;
 
         public ModMetadata ModDetails { get; set; }
@@ -437,26 +554,62 @@ namespace SkyEditor.DsRomPatcher
         public async Task<List<string>> ApplyPatch(
             string tempDirectory,
             string romDirectory, IFileSystem romFileSystem,
-            List<IFilePatcher> patchers)
+            List<IFilePatcher> patchers,
+            ProgressReportToken? progressReportToken = null)
         {
+            if (progressReportToken != null)
+            {
+                progressReportToken.Progress = 0;
+                progressReportToken.Message = "Analyzing mod...";
+            }
+
             var filesModified = new List<string>();
             var analysis = AnalyzeMod(romDirectory, romFileSystem, patchers);
 
-            var renameTemp = Path.Combine(FilesPath, "dsrompatcher-renametemp");
+            var totalOperations =
+                (ModDetails.ToAdd?.Count ?? 0)
+                + (ModDetails.ToUpdate != null ? analysis.Files.Sum(f => f.Patches.Count) : 0)
+                + ((ModDetails.ToRename?.Count ?? 0) * 2)
+                + (ModDetails.ToDelete?.Count ?? 0);
+            var completedOperations = 0;
 
-            if (ModDetails.ToAdd != null)
+            void ReportProgress(string? message = null)
             {
-                foreach (var file in ModDetails.ToAdd)
+                if (progressReportToken == null)
                 {
-                    using var sourceFile = FileSystem.OpenFileReadOnly(Path.Combine(Directory, "Files", file.Trim('\\')));
-                    using var outputFile = romFileSystem.OpenFileWriteOnly(Path.Combine(romDirectory, file.Trim('\\')));
-                    outputFile.SetLength(0);
-                    await sourceFile.CopyToAsync(outputFile);
+                    return;
+                }
+                if (message != null)
+                {
+                    progressReportToken.Message = message;
+                }
+                if (totalOperations > 0)
+                {
+                    progressReportToken.Progress = (float)completedOperations / totalOperations;
                 }
             }
 
-            if (ModDetails.ToUpdate != null)
+            var renameTemp = Path.Combine(FilesPath, "dsrompatcher-renametemp");
+
+            if (ModDetails.ToAdd != null && ModDetails.ToAdd.Count > 0)
             {
+                ReportProgress("Adding files...");
+                foreach (var file in ModDetails.ToAdd)
+                {
+                    var trimmedFile = file.Trim('\\');
+                    filesModified.Add(trimmedFile);
+                    using var sourceFile = FileSystem.OpenFileReadOnly(Path.Combine(Directory, "Files", trimmedFile));
+                    using var outputFile = romFileSystem.OpenFileWriteOnly(Path.Combine(romDirectory, trimmedFile));
+                    outputFile.SetLength(0);
+                    await sourceFile.CopyToAsync(outputFile);
+                    completedOperations++;
+                    ReportProgress();
+                }
+            }
+
+            if (ModDetails.ToUpdate != null && analysis.Files.Any(f => f.Patches.Count > 0))
+            {
+                ReportProgress("Applying patches...");
                 foreach (var fileAnalysis in analysis.Files)
                 {
                     var sourceFile = fileAnalysis.SourceFile;
@@ -485,12 +638,16 @@ namespace SkyEditor.DsRomPatcher
                         inputFile.Seek(0, SeekOrigin.Begin);
                         inputFile.SetLength(0);
                         await tempFile.CopyToAsync(inputFile).ConfigureAwait(false);
+
+                        completedOperations++;
+                        ReportProgress();
                     }
                 }
             }
 
-            if (ModDetails.ToRename != null)
+            if (ModDetails.ToRename != null && ModDetails.ToRename.Count > 0)
             {
+                ReportProgress("Renaming files...");
                 if (!romFileSystem.DirectoryExists(renameTemp))
                 {
                     romFileSystem.CreateDirectory(renameTemp);
@@ -502,6 +659,8 @@ namespace SkyEditor.DsRomPatcher
                     using var outputFile = romFileSystem.OpenFile(Path.Combine(romDirectory, renameTemp, file.Key.Trim('\\')));
                     outputFile.SetLength(0);
                     await sourceFile.CopyToAsync(outputFile);
+                    completedOperations++;
+                    ReportProgress();
                 }
 
                 foreach (var file in ModDetails.ToRename)
@@ -510,11 +669,14 @@ namespace SkyEditor.DsRomPatcher
                     using var outputFile = romFileSystem.OpenFile(Path.Combine(romDirectory, file.Key.Trim('\\')));
                     outputFile.SetLength(0);
                     await sourceFile.CopyToAsync(outputFile);
+                    completedOperations++;
+                    ReportProgress();
                 }
             }
 
-            if (ModDetails.ToDelete != null)
+            if (ModDetails.ToDelete != null && ModDetails.ToDelete.Count > 0)
             {
+                ReportProgress("Deleting files...");
                 foreach (var file in ModDetails.ToDelete)
                 {
                     var fullPath = Path.Combine(romDirectory, file.Trim('\\'));
@@ -522,6 +684,8 @@ namespace SkyEditor.DsRomPatcher
                     {
                         romFileSystem.DeleteFile(fullPath);
                     }
+                    completedOperations++;
+                    ReportProgress();
                 }
             }
 
@@ -532,6 +696,13 @@ namespace SkyEditor.DsRomPatcher
 
             Patched = true;
 
+            if (progressReportToken != null)
+            {
+                progressReportToken.Progress = 1;
+                progressReportToken.Message = "Complete";
+                progressReportToken.IsCompleted = true;
+            }
+
             return filesModified;
         }
 
@@ -540,7 +711,8 @@ namespace SkyEditor.DsRomPatcher
             ModFile modFile,
             string tempDirectory,
             string romDirectory, IFileSystem romFileSystem,
-            List<IFilePatcher> patchers)
+            List<IFilePatcher> patchers,
+            ProgressReportToken? progressReportToken = null)
         {
             if (!modFile.Patched)
             {
@@ -563,9 +735,20 @@ namespace SkyEditor.DsRomPatcher
                     }
                 }
 
+                ProgressReportToken? modToken = null;
+                if (progressReportToken != null)
+                {
+                    modToken = new ProgressReportToken();
+                    modToken.ProgressChanged += (_, e) =>
+                    {
+                        progressReportToken.Message = e.Message;
+                        progressReportToken.Progress = e.Progress;
+                    };
+                }
+
                 filesModified.AddRange(await modFile.ApplyPatch(
                     tempDirectory,
-                    romDirectory, romFileSystem, patchers));
+                    romDirectory, romFileSystem, patchers, modToken));
 
                 if (modFile.ModDetails.DependenciesAfter != null)
                 {
@@ -584,6 +767,13 @@ namespace SkyEditor.DsRomPatcher
                     }
                 }
 
+                if (progressReportToken != null)
+                {
+                    progressReportToken.Progress = 1;
+                    progressReportToken.Message = "Complete";
+                    progressReportToken.IsCompleted = true;
+                }
+
                 return filesModified;
             }
 
@@ -594,18 +784,48 @@ namespace SkyEditor.DsRomPatcher
             List<ModFile> mods,
             List<IFilePatcher> patchers,
             string tempDirectory, IFileSystem romFileSystem,
-            string romDirectory)
+            string romDirectory,
+            ProgressReportToken? progressReportToken = null)
         {
             var filesModified = new List<string>();
 
-            foreach (var item in mods)
+            for (int i = 0; i < mods.Count; i++)
             {
+                var item = mods[i];
+                ProgressReportToken? modToken = null;
+                if (progressReportToken != null)
+                {
+                    var modIndex = i;
+                    modToken = new ProgressReportToken();
+                    modToken.ProgressChanged += (_, e) =>
+                    {
+                        progressReportToken.Message = e.Message;
+                        progressReportToken.Progress = (modIndex + e.Progress) / mods.Count;
+                    };
+                }
+
                 filesModified.AddRange(await ApplyPatch(
                     mods, item,
-                    tempDirectory, romDirectory, romFileSystem, patchers));
+                    tempDirectory, romDirectory, romFileSystem, patchers, modToken));
+            }
+
+            if (progressReportToken != null)
+            {
+                progressReportToken.Progress = 1;
+                progressReportToken.Message = "Complete";
+                progressReportToken.IsCompleted = true;
             }
 
             return filesModified.Distinct().ToList();
+        }
+
+        public void Dispose()
+        {
+            foreach (var disposable in ownedDisposables)
+            {
+                disposable.Dispose();
+            }
+            GC.SuppressFinalize(this);
         }
     }
 }

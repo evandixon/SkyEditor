@@ -13,9 +13,10 @@ namespace SkyEditor.RomEditor.ViewModels
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
 
-            General = new NdsRomGeneralViewModel(model.Header);
+            General = new NdsRomOverviewViewModel(model);
+            Details = new NdsRomGeneralViewModel(model.Header);
             Files = new NdsRomFilesViewModel(model.FileSystem);
-            Tabs = [General, Files];
+            Tabs = [General, Details, Files];
         }
 
         private readonly NdsRom model;
@@ -27,7 +28,7 @@ namespace SkyEditor.RomEditor.ViewModels
                 var headerBytes = model.FileSystem.ReadAllBytes("/header.bin");
                 var headerData = new BinaryFile(headerBytes);
                 var writableHeader = new NdsHeader(headerData);
-                General.UpdateModel(writableHeader);
+                Details.UpdateModel(writableHeader);
 
                 using var stream = model.FileSystem.OpenFileWriteOnly("/header.bin");
                 stream.SetLength(0);
@@ -40,7 +41,8 @@ namespace SkyEditor.RomEditor.ViewModels
 
         public override bool HideFieldNames => true;
 
-        private NdsRomGeneralViewModel General { get; }
+        private NdsRomOverviewViewModel General { get; }
+        private NdsRomGeneralViewModel Details { get; }
         private NdsRomFilesViewModel Files { get; }
 
         public List<ViewModel> Tabs { get; }

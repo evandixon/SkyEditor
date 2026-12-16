@@ -1,0 +1,28 @@
+@using SkyEditor.DsRomPatcher.ViewModels
+
+<RadzenStack Gap="1rem">
+    <div>
+        <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">
+            @(!string.IsNullOrWhiteSpace(Metadata.Name) ? Metadata.Name : "SkyEditor Mod Patch")
+        </RadzenText>
+    </div>
+
+    <RadzenStack Gap="0.35rem">
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>ID:</strong> @DisplayOrDash(Metadata.ID)</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Version:</strong> @DisplayOrDash(Metadata.Version)</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Author:</strong> @DisplayOrDash(Metadata.Author)</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Codes:</strong> @DisplayOrDash(string.Join(", ", Metadata.GameCodes))</RadzenText>
+        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Description:</strong> @DisplayOrDash(Metadata.Description)</RadzenText>
+        @if (!string.IsNullOrWhiteSpace(Metadata.UpdateUrl))
+        {
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Update URL:</strong> @Metadata.UpdateUrl</RadzenText>
+        }
+    </RadzenStack>
+</RadzenStack>
+
+@code {
+    [Parameter, EditorRequired]
+    public ModMetadataViewModel Metadata { get; set; } = null!;
+
+    private static string DisplayOrDash(string? value) => string.IsNullOrWhiteSpace(value) ? "-" : value;
+}

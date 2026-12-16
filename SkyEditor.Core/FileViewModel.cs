@@ -27,5 +27,13 @@ namespace SkyEditor.Core
         /// True if this file can be saved. Currently, that means it has a file type.
         /// </summary>
         public bool CanSave => FileType != null;
+
+        /// <summary>
+        /// Returns true if closing this file in the UI should prompt for confirmation.
+        /// </summary>
+        public bool ShouldConfirmClose()
+        {
+            return FileType?.ShouldConfirmClose(File) ?? false;
+        }
     }
 }
