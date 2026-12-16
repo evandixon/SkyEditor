@@ -1,12 +1,7 @@
 ﻿using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 
-namespace SkyEditor.Core
+namespace SkyEditor.Core.FileTypes
 {
     public class FileViewModel
     {

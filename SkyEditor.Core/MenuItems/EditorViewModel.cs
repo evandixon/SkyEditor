@@ -1,4 +1,5 @@
-﻿using SkyEditor.IO.Binary;
+﻿using SkyEditor.Core.FileTypes;
+using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.Utilities.AsyncFor;
 using System;
@@ -8,16 +9,16 @@ using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace SkyEditor.Core
+namespace SkyEditor.Core.MenuItems
 {
     public class EditorViewModel
     {
         protected readonly List<IFileType> fileTypes = [];
-        protected readonly List<EditorMenuItem> menuItems = [];
+        protected readonly List<IEditorMenuItem> menuItems = [];
 
         public ObservableCollection<FileViewModel> OpenFiles { get; set; } = [];
         public IReadOnlyList<IFileType> FileTypes => fileTypes;
-        public IReadOnlyList<EditorMenuItem> MenuItems => menuItems;
+        public IReadOnlyList<IEditorMenuItem> MenuItems => menuItems;
 
         public void RegisterModule(SkyEditorModule module)
         {
@@ -32,7 +33,7 @@ namespace SkyEditor.Core
             }
         }
 
-        public void RegisterMenuItem(EditorMenuItem menuItem)
+        public void RegisterMenuItem(IEditorMenuItem menuItem)
         {
             ArgumentNullException.ThrowIfNull(menuItem);
             menuItems.Add(menuItem);
