@@ -1,9 +1,5 @@
-﻿using AssetStudio;
-using SkyEditor.IO.Binary;
-using System;
+﻿using SkyEditor.IO.Binary;
 using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.IO;
 
 namespace SkyEditor.RomEditor.Domain.Rtdx.Structures
 {

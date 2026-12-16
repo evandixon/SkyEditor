@@ -3,21 +3,17 @@ using Microsoft.Extensions.DependencyInjection;
 using Newtonsoft.Json;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Infrastructure.Automation.CSharp;
-using SkyEditor.RomEditor.Infrastructure.Automation.Lua;
-using SkyEditor.RomEditor.Infrastructure.Automation.Modpacks;
 using SkyEditor.RomEditor.Domain.Common.Structures;
 using SkyEditor.RomEditor.Domain.Rtdx.Constants;
 using SkyEditor.RomEditor.Domain.Rtdx.Models;
 using SkyEditor.RomEditor.Domain.Rtdx.Structures;
 using SkyEditor.RomEditor.Domain.Rtdx.Structures.Executable;
-using SkyEditor.RomEditor.Infrastructure.Internal;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Text;
+using SkyEditor.RomEditor.Infrastructure.Automation.CSharp;
+using SkyEditor.RomEditor.Infrastructure.Automation.Lua;
+using SkyEditor.RomEditor.Infrastructure.Automation.Modpacks;
 using SkyEditor.RomEditor.Infrastructure.Interfaces;
-using System.Threading.Tasks;
+using SkyEditor.RomEditor.Infrastructure.Internal;
+using System.Text;
 
 namespace SkyEditor.RomEditor.Domain.Rtdx
 {
