@@ -55,6 +55,7 @@ jobs:
           dotnet publish SkyEditor/SkyEditor.Blazor/SkyEditor.Blazor/SkyEditor.Blazor.csproj \
             -c Release \
             -r ${{ matrix.rid }} \
+            --self-contained true \
             -o "${{ github.workspace }}/publish-work/${{ matrix.rid }}" \
             -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
 
