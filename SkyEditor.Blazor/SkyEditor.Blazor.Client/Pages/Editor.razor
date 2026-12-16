@@ -24,11 +24,10 @@
 <RadzenMenu>
     <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
     <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
-    <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
-    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
+    <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
+    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
         <RadzenMenuItem Icon="difference" Text="DS Patch Creator" Click="OnOpenDsPatchCreatorClicked" />
-        <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
     @foreach (var node in editorViewModel.GetMenuTree())
     {
@@ -77,7 +76,6 @@
     {
         [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
         [typeof(XdeltaPatchViewModel)] = typeof(XdeltaPatchEditor),
-        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder),
         [typeof(SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp)] = typeof(BgpEditor),
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
@@ -239,11 +237,6 @@
         OpenDsPatchCreator();
     }
 
-    private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
-    {
-        OpenNdsRomBuilder();
-    }
-
     private async Task OnCustomMenuItemClicked(EditorMenuNode node)
     {
         if (node.MenuItem == null)
@@ -350,17 +343,6 @@
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
     }
 
-    private void OpenNdsRomBuilder()
-    {
-        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is NdsRomBuilderViewModel);
-        if (existing == null)
-        {
-            var viewModel = new NdsRomBuilderViewModel(editorViewModel);
-            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
-        }
-        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
-    }
-
     private async Task<byte[]> GetSaveBytes(FileViewModel file, ProgressReportToken? progressReportToken = null)
     {
         if (file.FileType == null)
@@ -426,7 +408,7 @@
     private async Task OnSaveAsClicked(MenuItemEventArgs args)
     {
         var file = activeFile;
-        if (file?.CanSave != true)
+        if (file?.CanSaveAs != true)
         {
             return;
         }

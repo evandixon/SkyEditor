@@ -192,7 +192,8 @@ namespace SkyEditor.Core
                 Filename = directoryPath,
                 File = await fileType.LoadDirectory(directoryPath, fileSystem),
                 FileType = fileType,
-                FileSystem = fileSystem
+                FileSystem = fileSystem,
+                IsDirectory = true
             });
         }
 

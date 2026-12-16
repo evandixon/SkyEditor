@@ -32,6 +32,10 @@ namespace SkyEditor.RomEditor
             FileMimeTypes = ["application/x-nintendo-ds-rom"],
             CanLoadDelegate = file => NdsRom.IsOfType(file),
             LoadDelegate = async file => new NdsRomViewModel(await NdsRom.LoadFromFile(file)),
+            CanLoadDirectoryDelegate = (path, fs) => Task.FromResult(fs.FileExists(Path.Combine(path, "header.bin"))),
+            LoadDirectoryDelegate = (path, fs) => Task.FromResult<object>(new NdsRomViewModel(NdsRom.LoadFromDirectory(path, fs))),
+            CanSaveDelegate = file => file.BinaryFile != null,
+            CanSaveAsDelegate = _ => true,
             SaveAsNewDelegate = SaveNdsRomAsNewAsync,
             SaveToDelegate = SaveNdsRomToAsync,
             SaveToFileDelegate = SaveNdsRomToFileAsync
@@ -212,20 +216,12 @@ namespace SkyEditor.RomEditor
                 Name = "Pokemon Mystery Dungeon: Explorers of Sky ROM",
                 FileExtensions = ["nds"],
                 FileMimeTypes = ["application/x-nintendo-ds-rom"],
-                CanLoadDelegate = async file =>
-                {
-                    if (!await NdsRom.IsOfType(file).ConfigureAwait(false) || file.Length < 0x10)
-                    {
-                        return false;
-                    }
-
-                    var headerBytes = await file.ReadArrayAsync(0, 0x10).ConfigureAwait(false);
-                    var gameTitle = System.Text.Encoding.ASCII.GetString(headerBytes, 0, 12).TrimEnd('\0').Trim();
-                    var gameCode = System.Text.Encoding.ASCII.GetString(headerBytes, 12, 4).TrimEnd('\0').Trim();
-                    return string.Equals(gameCode, ExplorersSkyRomViewModel.ExpectedGameCode, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(gameTitle, ExplorersSkyRomViewModel.ExpectedGameTitle, StringComparison.OrdinalIgnoreCase);
-                },
+                CanLoadDelegate = file => ExplorersSkyRomViewModel.IsOfType(file),
                 LoadDelegate = async file => new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file)),
+                CanLoadDirectoryDelegate = (path, fs) => Task.FromResult(ExplorersSkyRomViewModel.IsOfType(path, fs)),
+                LoadDirectoryDelegate = (path, fs) => Task.FromResult<object>(new ExplorersSkyRomViewModel(NdsRom.LoadFromDirectory(path, fs))),
+                CanSaveDelegate = file => file.BinaryFile != null,
+                CanSaveAsDelegate = _ => true,
                 SaveAsNewDelegate = SaveNdsRomAsNewAsync,
                 SaveToDelegate = SaveNdsRomToAsync,
                 SaveToFileDelegate = SaveNdsRomToFileAsync

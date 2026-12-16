@@ -15,6 +15,8 @@ namespace SkyEditor.Core
         List<string> FileMimeTypes { get; }
         bool SupportsFiles => true;
         bool SupportsDirectories => false;
+        bool CanSave(FileViewModel file) => file.Filename != null && (!file.IsDirectory || !SupportsFiles);
+        bool CanSaveAs(FileViewModel file) => true;
         bool ShouldConfirmClose(object file);
         Task<bool> CanLoad(BinaryFile file);
         Task<object> Load(BinaryFile file);
@@ -31,6 +33,8 @@ namespace SkyEditor.Core
         public required List<string> FileExtensions { get; set; }
         public required List<string> FileMimeTypes { get; set; }
         public Func<object, bool>? ConfirmOnCloseDelegate { get; set; }
+        public Func<FileViewModel, bool>? CanSaveDelegate { get; set; }
+        public Func<FileViewModel, bool>? CanSaveAsDelegate { get; set; }
         public Func<BinaryFile, Task<bool>>? CanLoadDelegate { get; set; }
         public Func<BinaryFile, Task<object>>? LoadDelegate { get; set; }
         public Func<string, IFileSystem, Task<bool>>? CanLoadDirectoryDelegate { get; set; }
@@ -41,6 +45,16 @@ namespace SkyEditor.Core
 
         public bool SupportsFiles => LoadDelegate != null;
         public bool SupportsDirectories => LoadDirectoryDelegate != null;
+
+        public bool CanSave(FileViewModel file)
+        {
+            return CanSaveDelegate?.Invoke(file) ?? (file.Filename != null && (!file.IsDirectory || !SupportsFiles));
+        }
+
+        public bool CanSaveAs(FileViewModel file)
+        {
+            return CanSaveAsDelegate?.Invoke(file) ?? true;
+        }
 
         public bool ShouldConfirmClose(object file)
         {

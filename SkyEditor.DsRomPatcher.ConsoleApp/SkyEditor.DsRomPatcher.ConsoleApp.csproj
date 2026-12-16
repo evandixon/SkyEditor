@@ -10,7 +10,7 @@
   <ItemGroup>
     <PackageReference Include="SkyEditor.CtrToolkit" Version="3.0.1" />
     <PackageReference Include="SkyEditor.IO" Version="5.1.23" />
-    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.3" />
+    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.4" />
     <PackageReference Include="VCDiff" Version="5.1.0" />
   </ItemGroup>
 
