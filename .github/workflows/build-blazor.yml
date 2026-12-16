@@ -59,6 +59,13 @@ jobs:
             -o "${{ github.workspace }}/publish-work/${{ matrix.rid }}" \
             -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
 
+      - name: Run tests
+        working-directory: SkyEditor
+        shell: bash
+        run: |
+          dotnet test --project SkyEditor.Core.Tests/SkyEditor.Core.Tests.csproj -c Release
+          dotnet test --project SkyEditor.RomEditor.Tests/SkyEditor.RomEditor.Tests.csproj -c Release
+
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:

@@ -1,17 +1,17 @@
 @page "/editor"
+@using System.Collections.Specialized
 @using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.Forms
 @using SkyEditor.Blazor.Client.Components
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
-@using System.Collections.Specialized
+@using SkyEditor.Core.FileTypes
+@using SkyEditor.Core.MenuItems
 @using SkyEditor.DsRomPatcher
 @using SkyEditor.DsRomPatcher.ViewModels
+@using SkyEditor.IO.Binary
 @using SkyEditor.IO.FileSystem
-@using SkyEditor.RomEditor
-@using SkyEditor.RomEditor.ViewModels
 @using SkyEditor.SaveEditor
-@using SkyEditor.SaveEditor.ViewModels
 @using SkyEditor.Utilities.AsyncFor
 @rendermode AppRenderMode.Interactive
 @implements IDisposable
@@ -24,11 +24,11 @@
 
 <RadzenMenu>
     <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
-    <RadzenMenuItem Icon"save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
-    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
+    <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
+    <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
+    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
         <RadzenMenuItem Icon="difference" Text="DS Patch Creator" Click="OnOpenDsPatchCreatorClicked" />
-        <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
     @foreach (var node in editorViewModel.GetMenuTree())
     {
@@ -49,14 +49,19 @@
                                       title="Close" Click="@(() => OnCloseClicked(file))" @onclick:stopPropagation="true" />
                     </Template>
                     <ChildContent>
-                        @if (file.File is ViewModel viewModel)
-                        {
-                            <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
+                        @{
+                            Func<string, IFileSystem, Task> openFileFromFileSystemCallback = (path, fs) => OpenFileFromFileSystemAsync(path, fs, file);
                         }
-                        else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
-                        {
-                            <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
-                        }
+                        <CascadingValue Value="openFileFromFileSystemCallback" IsFixed="true">
+                            @if (file.File is ViewModel viewModel)
+                            {
+                                <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
+                            }
+                            else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
+                            {
+                                <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
+                            }
+                        </CascadingValue>
                     </ChildContent>
                 </RadzenTabsItem>
             }
@@ -69,12 +74,12 @@
     private EditorViewModel editorViewModel = new();
     private int selectedTabIndex;
     private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
-    // Maps view models without a file type to the views that display them
+    // Maps non-DynamicUI models and view models to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
     {
         [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
         [typeof(XdeltaPatchViewModel)] = typeof(XdeltaPatchEditor),
-        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder)
+        [typeof(SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp)] = typeof(BgpEditor),
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
@@ -93,9 +98,11 @@
         [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Nds.NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Ctr.ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Rtdx.RtdxStarterCollectionViewModel)] = typeof(RtdxStarterCollectionField),
         [nameof(ModFileGeneralViewModel)] = typeof(ModFileGeneralField),
-        [nameof(NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
-        [nameof(ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
         ["pathtree"] = typeof(PathTreeField),
         ["renametable"] = typeof(ModRenameTableField),
         ["hexinteger"] = typeof(HexIntegerField)
@@ -106,7 +113,7 @@
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
-        editorViewModel.RegisterModule(new RomEditorModule());
+        editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule());
         editorViewModel.RegisterModule(new DsRomPatcherModule());
     }
 
@@ -144,6 +151,33 @@
         {
             await LoadFile(pickedFile);
         }
+    }
+
+    private async Task OnOpenDirectoryClicked(MenuItemEventArgs args)
+    {
+        if (!FileDialogs.IsNative)
+        {
+            return;
+        }
+
+        var selectedDirectory = await FileDialogs.ShowOpenFolderDialogAsync("Open directory");
+        if (string.IsNullOrEmpty(selectedDirectory))
+        {
+            return;
+        }
+
+        var opened = await editorViewModel.OpenDirectory(selectedDirectory);
+        if (!opened)
+        {
+            var selectedType = await PromptForFileTypeAsync(selectedDirectory, isDirectory: true);
+            if (selectedType == null)
+            {
+                return;
+            }
+            await editorViewModel.OpenDirectory(selectedDirectory, PhysicalFileSystem.Instance, selectedType);
+        }
+
+        selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
     }
 
     private IReadOnlyList<string> GetRegisteredExtensions()
@@ -206,11 +240,6 @@
         OpenDsPatchCreator();
     }
 
-    private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
-    {
-        OpenNdsRomBuilder();
-    }
-
     private async Task OnCustomMenuItemClicked(EditorMenuNode node)
     {
         if (node.MenuItem == null)
@@ -228,7 +257,29 @@
 
     private async Task OnCloseClicked(FileViewModel fileToClose)
     {
-        if (fileToClose.ShouldConfirmClose())
+        var descendants = editorViewModel.GetDescendantFiles(fileToClose);
+        var hasUnsavedWarning = fileToClose.ShouldConfirmClose() || descendants.Any(f => f.ShouldConfirmClose());
+
+        if (descendants.Count > 0)
+        {
+            var dependentFileNames = string.Join(", ", descendants.Select(f => $"'{f.Name}'"));
+            var message = $"Closing '{fileToClose.Name}' will also close the following open file(s): {dependentFileNames}. Are you sure you want to continue?";
+            if (hasUnsavedWarning)
+            {
+                message += " Unsaved changes will be lost.";
+            }
+
+            var confirmed = await DialogService.Confirm(
+                message,
+                "Close file",
+                new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+        else if (hasUnsavedWarning)
         {
             var confirmed = await DialogService.Confirm(
                 $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
@@ -242,30 +293,72 @@
         }
 
         editorViewModel.CloseFile(fileToClose);
+        if (selectedTabIndex >= editorViewModel.OpenFiles.Count)
+        {
+            selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+        }
         StateHasChanged();
     }
 
     private async Task LoadFile(IPickedFile pickedFile)
     {
-        bool opened;
+        BinaryFile binaryFile;
         if (pickedFile.FullPath != null)
         {
-            opened = await editorViewModel.OpenFile(pickedFile.FullPath);
+            binaryFile = new BinaryFile(pickedFile.FullPath, PhysicalFileSystem.Instance) { Filename = pickedFile.FullPath };
         }
         else
         {
-            opened = await editorViewModel.OpenFile(await pickedFile.OpenReadStreamAsync(), pickedFile.Name);
+            binaryFile = new BinaryFile(await pickedFile.OpenReadStreamAsync()) { Filename = pickedFile.Name };
         }
 
+        var opened = await editorViewModel.OpenFile(binaryFile, pickedFile.FullPath != null ? PhysicalFileSystem.Instance : null);
         if (!opened)
         {
-            await DialogService.Alert(
-                $"No supported file type was found for '{pickedFile.Name}'.",
-                "Unsupported File");
-            return;
+            var selectedType = await PromptForFileTypeAsync(pickedFile.Name, isDirectory: false);
+            if (selectedType == null)
+            {
+                binaryFile.Dispose();
+                return;
+            }
+            await editorViewModel.OpenFile(binaryFile, selectedType, pickedFile.FullPath != null ? PhysicalFileSystem.Instance : null);
         }
 
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+    }
+
+    private async Task OpenFileFromFileSystemAsync(string path, IFileSystem fileSystem, FileViewModel parentFile)
+    {
+        var binaryFile = new BinaryFile(path, fileSystem) { Filename = path };
+        var opened = await editorViewModel.OpenFile(binaryFile, fileSystem, parentFile);
+        if (!opened)
+        {
+            var selectedType = await PromptForFileTypeAsync(Path.GetFileName(path), isDirectory: false);
+            if (selectedType == null)
+            {
+                binaryFile.Dispose();
+                return;
+            }
+            await editorViewModel.OpenFile(binaryFile, selectedType, fileSystem, parentFile);
+        }
+
+        selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+        StateHasChanged();
+    }
+
+    private async Task<IFileType?> PromptForFileTypeAsync(string itemName, bool isDirectory)
+    {
+        var result = await DialogService.OpenAsync<ChooseFileTypeDialog>(
+            "Choose File Type",
+            new Dictionary<string, object?>
+            {
+                [nameof(ChooseFileTypeDialog.ItemName)] = itemName,
+                [nameof(ChooseFileTypeDialog.FileTypes)] = editorViewModel.FileTypes,
+                [nameof(ChooseFileTypeDialog.IsDirectory)] = isDirectory
+            },
+            new DialogOptions { Width = "520px", CloseDialogOnOverlayClick = true });
+
+        return result as IFileType;
     }
 
     private void OpenDsPatchCreator()
@@ -274,17 +367,6 @@
         if (existing == null)
         {
             var viewModel = new DsPatchCreatorViewModel();
-            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
-        }
-        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
-    }
-
-    private void OpenNdsRomBuilder()
-    {
-        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is NdsRomBuilderViewModel);
-        if (existing == null)
-        {
-            var viewModel = new NdsRomBuilderViewModel(editorViewModel);
             existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
         }
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
@@ -355,7 +437,7 @@
     private async Task OnSaveAsClicked(MenuItemEventArgs args)
     {
         var file = activeFile;
-        if (file?.CanSave != true)
+        if (file?.CanSaveAs != true)
         {
             return;
         }

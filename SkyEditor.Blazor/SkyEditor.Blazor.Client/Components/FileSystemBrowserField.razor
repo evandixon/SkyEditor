@@ -62,8 +62,17 @@ else
                         <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
                             @if (!selected.IsDirectory)
                             {
+                                @if (OnOpenFile != null)
+                                {
+                                    <RadzenButton Text="Open"
+                                                  Icon="open_in_new"
+                                                  Click="@(() => OpenSelectedFileAsync(selected))"
+                                                  Disabled="@isBusy" />
+                                }
+
                                 <RadzenButton Text="Download"
                                               Icon="download"
+                                              ButtonStyle="@(OnOpenFile != null ? ButtonStyle.Secondary : ButtonStyle.Primary)"
                                               Click="@(() => DownloadFileAsync(selected))"
                                               Disabled="@isBusy" />
 
@@ -146,6 +155,9 @@ else
 
 @code {
     private const long MaxBrowserUploadSize = 4L * 1024 * 1024 * 1024;
+
+    [CascadingParameter]
+    public Func<string, IFileSystem, Task>? OnOpenFile { get; set; }
 
     private IFileSystem? loadedFileSystem;
     private List<FileSystemNode> rootNodes = [];
@@ -285,6 +297,24 @@ else
         var dirs = directoryNode.Children?.Count(c => c.IsDirectory) ?? 0;
         var files = directoryNode.Children?.Count(c => !c.IsDirectory) ?? 0;
         return (dirs, files);
+    }
+
+    private async Task OpenSelectedFileAsync(FileSystemNode node)
+    {
+        if (Value == null || node.IsDirectory || OnOpenFile == null)
+        {
+            return;
+        }
+
+        isBusy = true;
+        try
+        {
+            await OnOpenFile(node.FullPath, Value);
+        }
+        finally
+        {
+            isBusy = false;
+        }
     }
 
     private async Task DownloadFileAsync(FileSystemNode node)

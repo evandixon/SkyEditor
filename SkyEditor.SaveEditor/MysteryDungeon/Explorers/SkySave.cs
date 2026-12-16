@@ -1,4 +1,5 @@
-ï»¿using SkyEditor.IO.Binary;
+using SkyEditor.SaveEditor.Infrastructure;
+using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.SaveEditor.Extensions;
 using System.Collections.Generic;
@@ -586,12 +587,12 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         #region History
 
         /// <summary>
-        /// The original player PokÃ©mon species. Used in-game for special episodes.
+        /// The original player Pokémon species. Used in-game for special episodes.
         /// </summary>
         public ExplorersPokemonId OriginalPlayerPokemon { get; set; } = default!;
 
         /// <summary>
-        /// The original partner PokÃ©mon species. Used in-game for special episodes.
+        /// The original partner Pokémon species. Used in-game for special episodes.
         /// </summary>
         public ExplorersPokemonId OriginalPartnerPokemon { get; set; } = default!;
 
