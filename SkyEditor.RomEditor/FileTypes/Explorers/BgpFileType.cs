@@ -1,5 +1,5 @@
 using SkyEditor.IO.Binary;
-using SkyEditor.RomEditor.Domain.Explorers.Structures;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
 using SkyEditor.Utilities.AsyncFor;
 
 namespace SkyEditor.RomEditor.FileTypes.Explorers

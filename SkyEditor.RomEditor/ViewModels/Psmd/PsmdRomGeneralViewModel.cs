@@ -1,5 +1,5 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Domain.Psmd;
+using SkyEditor.RomEditor.Models.Psmd;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Psmd

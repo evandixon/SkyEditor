@@ -2,7 +2,7 @@ using SkyEditor.Core.FileTypes;
 using SkyEditor.CtrToolkit;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Psmd;
+using SkyEditor.RomEditor.Models.Psmd;
 using SkyEditor.RomEditor.ViewModels.Psmd;
 using SkyEditor.Utilities.AsyncFor;
 

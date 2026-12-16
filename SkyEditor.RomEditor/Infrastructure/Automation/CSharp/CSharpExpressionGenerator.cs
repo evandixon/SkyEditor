@@ -1,5 +1,5 @@
-﻿using SkyEditor.RomEditor.Domain.Rtdx;
-using SkyEditor.RomEditor.Domain.Rtdx.Constants;
+﻿using SkyEditor.RomEditor.Models.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx.Constants;
 using SkyEditor.RomEditor.Infrastructure;
 using System;
 using System.Collections.Generic;

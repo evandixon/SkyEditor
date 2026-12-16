@@ -1,7 +1,7 @@
 using Moq;
 using SkyEditor.RomEditor.Infrastructure.Automation;
-using SkyEditor.RomEditor.Domain.Rtdx;
-using SkyEditor.RomEditor.Domain.Rtdx.Constants;
+using SkyEditor.RomEditor.Models.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx.Constants;
 using SkyEditor.RomEditor.Tests.TestData.Implementations;
 using System.IO;
 using System.Threading.Tasks;

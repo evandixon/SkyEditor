@@ -1,6 +1,6 @@
 using Mimeo.DynamicUI;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Psmd;
+using SkyEditor.RomEditor.Models.Psmd;
 using SkyEditor.RomEditor.ViewModels.Nds;
 using SkyEditor.RomEditor.Infrastructure;
 using System.ComponentModel.DataAnnotations;

@@ -1,6 +1,6 @@
 ﻿using Mimeo.DynamicUI;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Rescue.Structures;
+using SkyEditor.RomEditor.Models.Rescue.Structures;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Rescue

@@ -1,7 +1,7 @@
 using SkyEditor.Core.FileTypes;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx;
 using SkyEditor.RomEditor.ViewModels.Rtdx;
 using SkyEditor.Utilities.AsyncFor;
 

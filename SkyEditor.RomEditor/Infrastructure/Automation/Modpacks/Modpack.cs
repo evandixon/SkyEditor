@@ -1,6 +1,6 @@
 ﻿using Newtonsoft.Json;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx;
 using System;
 using System.Collections.Generic;
 using System.Data;

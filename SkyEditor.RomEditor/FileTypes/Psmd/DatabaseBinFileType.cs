@@ -1,5 +1,5 @@
 using SkyEditor.IO.Binary;
-using SkyEditor.RomEditor.Domain.Psmd.Structures;
+using SkyEditor.RomEditor.Models.Psmd.Structures;
 using SkyEditor.RomEditor.ViewModels.Psmd;
 
 namespace SkyEditor.RomEditor.FileTypes.Psmd

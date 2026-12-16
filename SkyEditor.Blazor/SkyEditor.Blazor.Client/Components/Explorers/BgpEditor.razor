@@ -77,7 +77,7 @@
     {
         imageDataUrl = null;
 
-        if (ViewModel is SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+        if (ViewModel is SkyEditor.RomEditor.Models.Explorers.Structures.Bgp bgp)
         {
             try
             {
@@ -108,7 +108,7 @@
 
     private async Task OnSaveAsPngClicked()
     {
-        if (ViewModel is not SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+        if (ViewModel is not SkyEditor.RomEditor.Models.Explorers.Structures.Bgp bgp)
         {
             return;
         }
@@ -162,7 +162,7 @@
 
     private async Task LoadFromPngBytesAsync(byte[] pngBytes)
     {
-        if (ViewModel is not SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+        if (ViewModel is not SkyEditor.RomEditor.Models.Explorers.Structures.Bgp bgp)
         {
             return;
         }

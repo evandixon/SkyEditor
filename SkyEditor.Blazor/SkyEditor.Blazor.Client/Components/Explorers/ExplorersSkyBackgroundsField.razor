@@ -168,7 +168,7 @@ else
     {
         if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm
             && !string.IsNullOrEmpty(selectedPath)
-            && updated is SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
+            && updated is SkyEditor.RomEditor.Models.Explorers.Structures.Bgp bgp)
         {
             var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
             if (entry != null)
