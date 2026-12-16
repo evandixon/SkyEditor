@@ -1,0 +1,121 @@
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.CtrToolkit
+@using SkyEditor.DsRomPatcher
+@using SkyEditor.IO.Binary
+@using SkyEditor.NdsToolkit
+
+<div>
+    <label class="form-label fw-semibold">@Label</label>
+    @if (IsPrepopulated && !changingFile)
+    {
+        <div class="input-group">
+            <button type="button" class="btn btn-outline-secondary" @onclick="OnChangeClicked" disabled="@Disabled">Change...</button>
+            <input type="text" class="form-control" readonly value="@Value.DisplayName" />
+        </div>
+    }
+    else
+    {
+        <FileInput Id="@Id" Title="@Title" Accept=".nds,.3ds,.cci,.cia" Filters="@romFileFilters" OnFileSelected="OnFileSelectedAsync" />
+    }
+
+    @if (Value.RomType != RomType.None)
+    {
+        <div class="mt-2 small text-muted">
+            <div><strong>Type:</strong> @(Value.RomType == RomType.Nds ? "NDS" : "3DS")</div>
+            @if (Value.RomType == RomType.Nds)
+            {
+                <div><strong>Game Title:</strong> @Value.NdsGameTitle</div>
+                <div><strong>Game Code:</strong> @Value.GameCode</div>
+            }
+            else
+            {
+                <div><strong>Product ID:</strong> @Value.GameCode</div>
+                @if (!string.IsNullOrWhiteSpace(Value.ThreeDsProductCode))
+                {
+                    <div><strong>Product Code:</strong> @Value.ThreeDsProductCode</div>
+                }
+            }
+        </div>
+    }
+    else if (!string.IsNullOrEmpty(Value.Error))
+    {
+        <div class="mt-2 small text-danger">@Value.Error</div>
+    }
+</div>
+
+@code {
+    private static readonly IReadOnlyList<FileDialogFilter> romFileFilters =
+    [
+        new FileDialogFilter("DS/3DS ROMs", ["nds", "3ds", "cci", "cia"]),
+        new FileDialogFilter("All Files", ["*"])
+    ];
+
+    private bool changingFile;
+
+    [Parameter] public string? Id { get; set; }
+    [Parameter] public string Label { get; set; } = "ROM File (NDS or 3DS)";
+    [Parameter] public string Title { get; set; } = "Select ROM";
+    [Parameter] public bool Disabled { get; set; }
+    [Parameter] public bool IsPrepopulated { get; set; }
+    [Parameter] public string? UnrecognizedMessage { get; set; }
+    [Parameter] public RomSelectionInfo Value { get; set; } = new();
+    [Parameter] public EventCallback<RomSelectionInfo> ValueChanged { get; set; }
+
+    private async Task OnChangeClicked()
+    {
+        changingFile = true;
+        await ValueChanged.InvokeAsync(Value);
+    }
+
+    private async Task OnFileSelectedAsync(IPickedFile file)
+    {
+        var info = new RomSelectionInfo
+        {
+            File = file,
+            DisplayName = file.Name
+        };
+
+        try
+        {
+            if (!string.IsNullOrEmpty(file.FullPath))
+            {
+                using var binaryFile = new BinaryFile(file.FullPath);
+                await InspectRomBinaryAsync(binaryFile, info);
+            }
+            else
+            {
+                var bytes = await file.ReadAllBytesAsync();
+                using var binaryFile = new BinaryFile(bytes);
+                await InspectRomBinaryAsync(binaryFile, info);
+            }
+        }
+        catch (Exception ex)
+        {
+            info.Error = $"Failed to inspect ROM: {ex.Message}";
+        }
+
+        Value = info;
+        await ValueChanged.InvokeAsync(info);
+    }
+
+    private async Task InspectRomBinaryAsync(BinaryFile binaryFile, RomSelectionInfo info)
+    {
+        info.RomType = await RomPatcherService.DetectRomTypeAsync(binaryFile);
+        if (info.RomType == RomType.Nds)
+        {
+            var nds = await NdsRom.LoadFromFile(binaryFile);
+            info.NdsGameTitle = nds.Header?.GameTitle?.TrimEnd('\0') ?? string.Empty;
+            info.GameCode = RomPatcherService.GetGameCode(nds);
+        }
+        else if (info.RomType == RomType.ThreeDs)
+        {
+            using var threeDs = await ThreeDsRom.LoadFromFile(binaryFile);
+            info.GameCode = RomPatcherService.GetGameCode(threeDs);
+            info.ThreeDsProductCode = threeDs.GetPartitionOrDefault(0)?.Header?.ProductCode ?? string.Empty;
+        }
+        else
+        {
+            info.Error = UnrecognizedMessage ?? "Not recognized as an NDS or 3DS ROM.";
+        }
+    }
+}

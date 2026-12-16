@@ -1,12 +1,10 @@
 @page "/ds-rom-patcher"
 @using SkyEditor.Blazor.Client.Components
-@using SkyEditor.Core
 @rendermode AppRenderMode.Interactive
 
 <PageTitle>DS ROM Patcher</PageTitle>
 
-<DsPatcher ViewModel="viewModel" />
-
-@code {
-    private DsPatcherViewModel viewModel = new();
-}
+<div class="container py-3" style="max-width: 720px;">
+    <h1 class="mb-3">DS ROM Patcher</h1>
+    <ApplyPatchModal />
+</div>

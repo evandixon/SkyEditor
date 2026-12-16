@@ -98,7 +98,12 @@ else
         }
 
         var suggestedName = !string.IsNullOrWhiteSpace(gameTitle) ? $"{gameTitle}.nds" : "rom.nds";
-        var path = await FileDialogs.ShowSaveFileDialogAsync(suggestedName);
+        var filters = new[]
+        {
+            new FileDialogFilter("Nintendo DS ROM", ["nds"]),
+            new FileDialogFilter("All Files", ["*"])
+        };
+        var path = await FileDialogs.ShowSaveFileDialogAsync(suggestedName, filters);
         if (string.IsNullOrEmpty(path))
         {
             return;

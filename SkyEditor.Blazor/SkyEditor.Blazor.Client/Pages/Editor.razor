@@ -5,6 +5,8 @@
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.Core
 @using System.Collections.Specialized
+@using SkyEditor.DsRomPatcher
+@using SkyEditor.DsRomPatcher.ViewModels
 @using SkyEditor.IO.Binary
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.SaveEditor
@@ -14,6 +16,7 @@
 @implements IDisposable
 
 @inject IFileDialogService FileDialogs
+@inject IEditorInteractionService InteractionService
 @inject DialogService DialogService
 
 <PageTitle>Sky Editor</PageTitle>
@@ -24,9 +27,13 @@
     <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
     <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
-        <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
+        <RadzenMenuItem Icon="difference" Text="DS Patch Creator" Click="OnOpenDsPatchCreatorClicked" />
         <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
+    @foreach (var node in editorViewModel.GetMenuTree())
+    {
+        <EditorMenuNodeItem Node="node" ActiveViewModel="@(activeFile?.File)" OnNodeClicked="OnCustomMenuItemClicked" />
+    }
 </RadzenMenu>
 
 @if (editorViewModel.OpenFiles.Count > 0)
@@ -68,9 +75,10 @@
     // Maps non-DynamicUI models and view models to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
     {
-        [typeof(DsPatcherViewModel)] = typeof(DsPatcher),
-        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder),
+        [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
+        [typeof(XdeltaPatchViewModel)] = typeof(XdeltaPatchEditor),
 #if !WEB_ONLY
+        [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder),
         [typeof(SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp)] = typeof(BgpEditor),
 #endif
     };
@@ -93,7 +101,13 @@
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
 #if !WEB_ONLY
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
+        [nameof(SkyEditor.RomEditor.ViewModels.ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
 #endif
+        [nameof(ModFileGeneralViewModel)] = typeof(ModFileGeneralField),
+        ["pathtree"] = typeof(PathTreeField),
+        ["renametable"] = typeof(ModRenameTableField),
+        ["hexinteger"] = typeof(HexIntegerField)
     };
 
     protected override void OnInitialized()
@@ -104,6 +118,7 @@
 #if !WEB_ONLY
         editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule());
 #endif
+        editorViewModel.RegisterModule(new DsRomPatcherModule());
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -125,11 +140,15 @@
         IPickedFile? pickedFile;
         if (FileDialogs.IsNative)
         {
-            pickedFile = await FileDialogs.OpenFileAsync("Open file");
+            pickedFile = await FileDialogs.OpenFileAsync("Open file", GetOpenFileFilters());
         }
         else
         {
-            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file") as IPickedFile;
+            var accept = GetAcceptAttribute();
+            var parameters = string.IsNullOrEmpty(accept)
+                ? null
+                : new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = accept };
+            pickedFile = await DialogService.OpenAsync<OpenFileDialog>("Open file", parameters) as IPickedFile;
         }
 
         if (pickedFile != null)
@@ -165,9 +184,64 @@
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
     }
 
-    private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
+    private IReadOnlyList<string> GetRegisteredExtensions()
     {
-        OpenDsPatcher();
+        return editorViewModel.FileTypes
+            .SelectMany(ft => ft.FileExtensions)
+            .Select(ext => ext.TrimStart('.'))
+            .Where(ext => !string.IsNullOrWhiteSpace(ext))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+    }
+
+    private string? GetAcceptAttribute()
+    {
+        var extensions = GetRegisteredExtensions();
+        return extensions.Count > 0
+            ? string.Join(",", extensions.Select(ext => $".{ext}"))
+            : null;
+    }
+
+    private IEnumerable<FileDialogFilter> GetOpenFileFilters()
+    {
+        var allExtensions = GetRegisteredExtensions();
+        if (allExtensions.Count > 0)
+        {
+            yield return new FileDialogFilter("Supported Files", allExtensions);
+        }
+
+        foreach (var fileType in editorViewModel.FileTypes)
+        {
+            if (fileType.FileExtensions.Count > 0)
+            {
+                yield return new FileDialogFilter(fileType.Name, fileType.FileExtensions);
+            }
+        }
+
+        yield return new FileDialogFilter("All Files", ["*"]);
+    }
+
+    private IEnumerable<FileDialogFilter> GetSaveFileFilters(IFileType? fileType)
+    {
+        if (fileType != null && fileType.FileExtensions.Count > 0)
+        {
+            yield return new FileDialogFilter(fileType.Name, fileType.FileExtensions);
+        }
+        else
+        {
+            var allExtensions = GetRegisteredExtensions();
+            if (allExtensions.Count > 0)
+            {
+                yield return new FileDialogFilter("Supported Files", allExtensions);
+            }
+        }
+
+        yield return new FileDialogFilter("All Files", ["*"]);
+    }
+
+    private void OnOpenDsPatchCreatorClicked(MenuItemEventArgs args)
+    {
+        OpenDsPatchCreator();
     }
 
     private void OnOpenNdsRomBuilderClicked(MenuItemEventArgs args)
@@ -175,18 +249,38 @@
         OpenNdsRomBuilder();
     }
 
+    private async Task OnCustomMenuItemClicked(EditorMenuNode node)
+    {
+        if (node.MenuItem == null)
+        {
+            return;
+        }
+
+        await node.MenuItem.OnClickAsync(new MenuItemContext
+        {
+            ViewModel = activeFile?.File,
+            Editor = editorViewModel,
+            InteractionService = InteractionService
+        });
+    }
+
     private async Task OnCloseClicked(FileViewModel fileToClose)
     {
-        var confirmed = await DialogService.Confirm(
-            $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
-            "Close file",
-            new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
-
-        if (confirmed == true)
+        if (fileToClose.ShouldConfirmClose())
         {
-            editorViewModel.CloseFile(fileToClose);
-            StateHasChanged();
+            var confirmed = await DialogService.Confirm(
+                $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
+                "Close file",
+                new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+
+            if (confirmed != true)
+            {
+                return;
+            }
         }
+
+        editorViewModel.CloseFile(fileToClose);
+        StateHasChanged();
     }
 
     private async Task LoadFile(IPickedFile pickedFile)
@@ -250,12 +344,12 @@
         return result as IFileType;
     }
 
-    private void OpenDsPatcher()
+    private void OpenDsPatchCreator()
     {
-        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is DsPatcherViewModel);
+        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is DsPatchCreatorViewModel);
         if (existing == null)
         {
-            var viewModel = new DsPatcherViewModel();
+            var viewModel = new DsPatchCreatorViewModel();
             existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
         }
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
@@ -263,6 +357,7 @@
 
     private void OpenNdsRomBuilder()
     {
+#if !WEB_ONLY
         var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is NdsRomBuilderViewModel);
         if (existing == null)
         {
@@ -270,6 +365,7 @@
             existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
         }
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
+#endif
     }
 
     private async Task<byte[]> GetSaveBytes(FileViewModel file, ProgressReportToken? progressReportToken = null)
@@ -348,7 +444,7 @@
 
         if (FileDialogs.IsNative)
         {
-            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav");
+            var path = await FileDialogs.ShowSaveFileDialogAsync(file.Name ?? "file.sav", GetSaveFileFilters(file.FileType));
             if (!string.IsNullOrEmpty(path))
             {
                 await RunSaveWithProgressAsync("Saving", $"Saving '{Path.GetFileName(path)}'...", async token =>

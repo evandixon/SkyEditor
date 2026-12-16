@@ -13,10 +13,11 @@ namespace SkyEditor.Core
     public class EditorViewModel
     {
         protected readonly List<IFileType> fileTypes = [];
-
-        public IReadOnlyList<IFileType> FileTypes => fileTypes;
+        protected readonly List<EditorMenuItem> menuItems = [];
 
         public ObservableCollection<FileViewModel> OpenFiles { get; set; } = [];
+        public IReadOnlyList<IFileType> FileTypes => fileTypes;
+        public IReadOnlyList<EditorMenuItem> MenuItems => menuItems;
 
         public void RegisterModule(SkyEditorModule module)
         {
@@ -24,6 +25,55 @@ namespace SkyEditor.Core
             {
                 fileTypes.Add(fileType);
             }
+
+            foreach (var menuItem in module.MenuItems)
+            {
+                menuItems.Add(menuItem);
+            }
+        }
+
+        public void RegisterMenuItem(EditorMenuItem menuItem)
+        {
+            ArgumentNullException.ThrowIfNull(menuItem);
+            menuItems.Add(menuItem);
+        }
+
+        public IReadOnlyList<EditorMenuNode> GetMenuTree()
+        {
+            var roots = new List<EditorMenuNode>();
+
+            foreach (var item in menuItems)
+            {
+                var currentLevel = roots;
+                foreach (var segment in item.ParentPath)
+                {
+                    var parentNode = currentLevel.FirstOrDefault(n => string.Equals(n.Text, segment, StringComparison.Ordinal));
+                    if (parentNode == null)
+                    {
+                        parentNode = new EditorMenuNode { Text = segment };
+                        currentLevel.Add(parentNode);
+                    }
+                    currentLevel = parentNode.Children;
+                }
+
+                var existingNode = currentLevel.FirstOrDefault(n => string.Equals(n.Text, item.Text, StringComparison.Ordinal));
+                if (existingNode != null)
+                {
+                    existingNode.MenuItem ??= item;
+                    existingNode.Icon ??= item.Icon;
+                }
+                else
+                {
+                    currentLevel.Add(new EditorMenuNode
+                    {
+                        Text = item.Text,
+                        Icon = item.Icon,
+                        MenuItem = item
+                    });
+                }
+            }
+
+            return roots;
         }
 
         /// <summary>

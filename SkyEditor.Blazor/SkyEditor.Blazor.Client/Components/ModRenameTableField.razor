@@ -1,0 +1,21 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.DsRomPatcher.ViewModels
+@inherits FormFieldBase<object?>
+
+@{
+    var entries = Value as IReadOnlyList<ModRenameEntry> ?? [];
+}
+
+@if (entries.Count == 0)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No renamed files.</RadzenText>
+}
+else
+{
+    <RadzenDataGrid Data="@entries" TItem="ModRenameEntry" AllowPaging="false" AllowSorting="true">
+        <Columns>
+            <RadzenDataGridColumn TItem="ModRenameEntry" Property="@nameof(ModRenameEntry.BeforePath)" Title="Before" />
+            <RadzenDataGridColumn TItem="ModRenameEntry" Property="@nameof(ModRenameEntry.AfterPath)" Title="After" />
+        </Columns>
+    </RadzenDataGrid>
+}

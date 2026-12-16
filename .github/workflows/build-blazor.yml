@@ -32,7 +32,6 @@ jobs:
         uses: actions/checkout@v6
         with:
           path: SkyEditor
-          submodules: true
 
       - name: Checkout SkyEditor.IO
         uses: actions/checkout@v6

@@ -2,7 +2,7 @@
 @inject DialogService DialogService
 
 @* Modal content for browsers: pick a file, then close the dialog with an IPickedFile result. *@
-<FileInput Title="Select file" OnFileSelected="OnFileSelectedAsync" />
+<FileInput Title="Select file" Accept="@Accept" OnFileSelected="OnFileSelectedAsync" />
 
 @if (!string.IsNullOrEmpty(error))
 {
@@ -10,6 +10,8 @@
 }
 
 @code {
+    [Parameter] public string? Accept { get; set; }
+
     private string? error;
 
     private async Task OnFileSelectedAsync(IPickedFile file)

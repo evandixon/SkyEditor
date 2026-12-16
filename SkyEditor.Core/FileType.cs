@@ -15,6 +15,7 @@ namespace SkyEditor.Core
         List<string> FileMimeTypes { get; }
         bool SupportsFiles => true;
         bool SupportsDirectories => false;
+        bool ShouldConfirmClose(object file);
         Task<bool> CanLoad(BinaryFile file);
         Task<object> Load(BinaryFile file);
         Task<bool> CanLoadDirectory(string path, IFileSystem fileSystem) => Task.FromResult(false);
@@ -29,6 +30,7 @@ namespace SkyEditor.Core
         public required string Name { get; set; }
         public required List<string> FileExtensions { get; set; }
         public required List<string> FileMimeTypes { get; set; }
+        public Func<object, bool>? ConfirmOnCloseDelegate { get; set; }
         public Func<BinaryFile, Task<bool>>? CanLoadDelegate { get; set; }
         public Func<BinaryFile, Task<object>>? LoadDelegate { get; set; }
         public Func<string, IFileSystem, Task<bool>>? CanLoadDirectoryDelegate { get; set; }
@@ -39,6 +41,11 @@ namespace SkyEditor.Core
 
         public bool SupportsFiles => LoadDelegate != null;
         public bool SupportsDirectories => LoadDirectoryDelegate != null;
+
+        public bool ShouldConfirmClose(object file)
+        {
+            return ConfirmOnCloseDelegate?.Invoke(file) ?? false;
+        }
 
         public Task<bool> CanLoad(BinaryFile file)
         {

@@ -9,5 +9,6 @@ namespace SkyEditor.Core
     public abstract class SkyEditorModule
     {
         public abstract IEnumerable<FileType> FileTypes { get; }
+        public virtual IEnumerable<EditorMenuItem> MenuItems => [];
     }
 }

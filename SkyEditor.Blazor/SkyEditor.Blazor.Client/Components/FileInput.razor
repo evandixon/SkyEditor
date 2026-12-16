@@ -10,7 +10,7 @@
 }
 else
 {
-    <InputFile id="@Id" OnChange="OnBrowserFileChanged" class="form-control" />
+    <InputFile id="@Id" OnChange="OnBrowserFileChanged" accept="@Accept" class="form-control" />
 }
 
 @code {
@@ -20,11 +20,15 @@ else
 
     [Parameter] public string Title { get; set; } = "Select a file";
 
+    [Parameter] public string? Accept { get; set; }
+
+    [Parameter] public IEnumerable<FileDialogFilter>? Filters { get; set; }
+
     [Parameter] public EventCallback<IPickedFile> OnFileSelected { get; set; }
 
     private async Task BrowseAsync()
     {
-        var picked = await FileDialogs.OpenFileAsync(Title);
+        var picked = await FileDialogs.OpenFileAsync(Title, Filters);
         if (picked != null)
         {
             selectedName = picked.Name;

@@ -1,4 +1,4 @@
-﻿using DotNet3dsToolkit;
+﻿using SkyEditor.CtrToolkit;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Domain.Psmd.Constants;
 using SkyEditor.RomEditor.Domain.Psmd.Structures;
@@ -40,7 +40,7 @@ namespace SkyEditor.RomEditor.Domain.Psmd
         public PsmdRom(ThreeDsRom rom)
         {
             this.Rom = rom ?? throw new ArgumentNullException(nameof(rom));
-            this.FileSystem = rom;
+            this.FileSystem = rom.FileSystem;
             this.RomDirectory = "/";
         }
 

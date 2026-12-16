@@ -1,0 +1,34 @@
+@using SkyEditor.DsRomPatcher.ViewModels
+@inject DialogService DialogService
+
+<div class="container py-2">
+    <RadzenStack Gap="1rem">
+        <div>
+            <RadzenText TextStyle="TextStyle.H5" class="rz-m-0">xdelta Patch</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-mt-2 rz-mb-0">
+                <strong>File:</strong> @ViewModel.FileName
+            </RadzenText>
+        </div>
+
+        <div>
+            <RadzenButton Text="Apply Patch" Icon="handyman" Click="OnApplyPatchClicked" />
+        </div>
+    </RadzenStack>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public XdeltaPatchViewModel ViewModel { get; set; } = null!;
+
+    private async Task OnApplyPatchClicked()
+    {
+        await DialogService.OpenAsync<ApplyPatchModal>(
+            "Apply Patch",
+            new Dictionary<string, object?>
+            {
+                [nameof(ApplyPatchModal.InitialXdeltaPatch)] = ViewModel,
+                [nameof(ApplyPatchModal.InitialPatchName)] = ViewModel.FileName
+            },
+            new DialogOptions { Width = "640px", Resizable = true, Draggable = true });
+    }
+}

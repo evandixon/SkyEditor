@@ -252,4 +252,16 @@
   <data name="ndsromgeneralviewmodel_arm7ramaddress" xml:space="preserve">
     <value>ARM7 RAM Address</value>
   </data>
+  <data name="threedsromviewmodel_files" xml:space="preserve">
+    <value>Files</value>
+  </data>
+  <data name="modmetadataviewmodel_dependenciesbefore_header" xml:space="preserve">
+    <value>Mod ID</value>
+  </data>
+  <data name="modmetadataviewmodel_dependenciesafter_header" xml:space="preserve">
+    <value>Mod ID</value>
+  </data>
+  <data name="modmetadataviewmodel_gamecodes_header" xml:space="preserve">
+    <value>Game Code</value>
+  </data>
 </root>

@@ -1,19 +1,22 @@
 using Mimeo.DynamicUI;
 using SkyEditor.IO.Binary;
+using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
 using SkyEditor.NdsToolkit.Subtypes;
+using SkyEditor.Utilities.AsyncFor;
 
 namespace SkyEditor.RomEditor.ViewModels
 {
-    public class NdsRomViewModel : ViewModel, IDisposable
+    public class NdsRomViewModel : ViewModel, IUnpackableRomViewModel, IDisposable
     {
         public NdsRomViewModel(NdsRom model)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
 
-            General = new NdsRomGeneralViewModel(model.Header);
+            General = new NdsRomOverviewViewModel(model);
+            Details = new NdsRomGeneralViewModel(model.Header);
             Files = new NdsRomFilesViewModel(model.FileSystem);
-            Tabs = [General, Files];
+            Tabs = [General, Details, Files];
         }
 
         protected readonly NdsRom model;
@@ -25,7 +28,7 @@ namespace SkyEditor.RomEditor.ViewModels
                 var headerBytes = model.FileSystem.ReadAllBytes("/header.bin");
                 var headerData = new BinaryFile(headerBytes);
                 var writableHeader = new NdsHeader(headerData);
-                General.UpdateModel(writableHeader);
+                Details.UpdateModel(writableHeader);
 
                 using var stream = model.FileSystem.OpenFileWriteOnly("/header.bin");
                 stream.SetLength(0);
@@ -38,7 +41,8 @@ namespace SkyEditor.RomEditor.ViewModels
 
         public override bool HideFieldNames => true;
 
-        private NdsRomGeneralViewModel General { get; }
+        private NdsRomOverviewViewModel General { get; }
+        private NdsRomGeneralViewModel Details { get; }
         private NdsRomFilesViewModel Files { get; }
 
         public List<ViewModel> Tabs { get; }
@@ -49,6 +53,16 @@ namespace SkyEditor.RomEditor.ViewModels
             {
                 TabPosition = TabsFieldDefinition.TabPositionValue.Left
             };
+        }
+
+        public Task Unpack(string directoryName, ProgressReportToken? progressReportToken = null)
+        {
+            return Unpack(directoryName, new PhysicalFileSystem(), progressReportToken);
+        }
+
+        public Task Unpack(string directoryName, IFileSystem fileSystem, ProgressReportToken? progressReportToken = null)
+        {
+            return ToModel().Unpack(directoryName, fileSystem, progressReportToken);
         }
 
         public void Dispose()

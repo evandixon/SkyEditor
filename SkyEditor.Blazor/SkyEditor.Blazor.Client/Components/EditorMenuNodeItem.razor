@@ -1,0 +1,41 @@
+@using SkyEditor.Core
+
+@if (Node.Children.Count > 0)
+{
+    <RadzenMenuItem Text="@Node.Text"
+                    Icon="@Node.Icon"
+                    Visible="@Node.IsVisible(ActiveViewModel)"
+                    Click="OnClick">
+        @foreach (var child in Node.Children)
+        {
+            <EditorMenuNodeItem Node="child" ActiveViewModel="ActiveViewModel" OnNodeClicked="OnNodeClicked" />
+        }
+    </RadzenMenuItem>
+}
+else
+{
+    @* Radzen renders a dropdown indicator if the content is non-null, even if it's empty.*@
+    <RadzenMenuItem Text="@Node.Text"
+                    Icon="@Node.Icon"
+                    Visible="@Node.IsVisible(ActiveViewModel)"
+                    Click="OnClick" />
+}
+
+@code {
+    [Parameter, EditorRequired]
+    public EditorMenuNode Node { get; set; } = null!;
+
+    [Parameter]
+    public object? ActiveViewModel { get; set; }
+
+    [Parameter]
+    public EventCallback<EditorMenuNode> OnNodeClicked { get; set; }
+
+    private async Task OnClick(MenuItemEventArgs args)
+    {
+        if (Node.MenuItem != null && (Node.Children.Count == 0 || Node.MenuItem.ClickDelegate != null))
+        {
+            await OnNodeClicked.InvokeAsync(Node);
+        }
+    }
+}
