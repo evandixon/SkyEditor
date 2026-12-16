@@ -9,7 +9,7 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation
             return JsonConvert.SerializeObject(obj);
         }
 
-        public T DeserializeJson<T>(string json)
+        public T? DeserializeJson<T>(string json)
         {
             return JsonConvert.DeserializeObject<T>(json);
         }

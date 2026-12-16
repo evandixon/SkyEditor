@@ -294,7 +294,7 @@ namespace SkyEditor.RomEditor.Domain.Psmd.Structures
                 return new Animation(Name, DevName, AnimationType);
             }
 
-            public override string ToString()
+            public override string? ToString()
             {
                 return Name ?? base.ToString();
             }

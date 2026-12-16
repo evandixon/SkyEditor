@@ -42,7 +42,7 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Lua
 
                 var sourceValue = property.GetValue(source);
                 var targetValue = property.GetValue(modified);
-                if (sourceValue.Equals(targetValue))
+                if (object.Equals(sourceValue, targetValue))
                 {
                     continue;
                 }
@@ -85,17 +85,17 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Lua
                 || value is float
                 || value is double)
             {
-                return value.ToString();
+                return value.ToString() ?? string.Empty;
             }
             else
             {
                 var type = value.GetType();
                 if (type.IsGenericType && type.GetGenericTypeDefinition() == NullableType)
                 {
-                    var hasValue = (bool)type.GetProperty("HasValue").GetValue(value);
+                    var hasValue = (bool)(type.GetProperty("HasValue")?.GetValue(value) ?? false);
                     if (hasValue)
                     {
-                        return GenerateExpression(type.GetProperty("Value").GetValue(value));
+                        return GenerateExpression(type.GetProperty("Value")?.GetValue(value));
                     }
                     else
                     {
@@ -106,7 +106,8 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Lua
                 if (converterAttribute != null)
                 {
                     var generatorType = converterAttribute.Generator;
-                    var converter = (ILuaExpressionGenerator)serviceProvider.GetService(generatorType);
+                    var converter = (ILuaExpressionGenerator?)serviceProvider.GetService(generatorType)
+                        ?? throw new InvalidOperationException($"No service registered for {generatorType.FullName}.");
                     return converter.Generate(value);
                 }
             }

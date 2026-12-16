@@ -150,7 +150,9 @@ namespace SkyEditor.RomEditor.Domain.Rtdx
         {
             if (natureDiagnosis == null)
             {
-                natureDiagnosis = JsonConvert.DeserializeObject<NatureDiagnosisConfiguration>(FileSystem.ReadAllText(GetNatureDiagnosisPath(this.RomDirectory)));
+                var path = GetNatureDiagnosisPath(this.RomDirectory);
+                natureDiagnosis = JsonConvert.DeserializeObject<NatureDiagnosisConfiguration>(FileSystem.ReadAllText(path))
+                    ?? throw new InvalidDataException($"Failed to deserialize {path}.");
             }
             return natureDiagnosis;
         }
@@ -403,9 +405,10 @@ namespace SkyEditor.RomEditor.Domain.Rtdx
         {
             void EnsureDirectoryExists(string path)
             {
-                if (!Directory.Exists(Path.GetDirectoryName(path)))
+                var directoryName = Path.GetDirectoryName(path);
+                if (!string.IsNullOrEmpty(directoryName) && !Directory.Exists(directoryName))
                 {
-                    Directory.CreateDirectory(Path.GetDirectoryName(path));
+                    Directory.CreateDirectory(directoryName);
                 }
             }
             

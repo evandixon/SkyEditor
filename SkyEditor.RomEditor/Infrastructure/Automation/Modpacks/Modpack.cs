@@ -28,7 +28,7 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Modpacks
             }
             else if (fileSystem.FileExists(path))
             {
-                directory = Path.GetDirectoryName(path);
+                directory = Path.GetDirectoryName(path) ?? string.Empty;
                 var extension = Path.GetExtension(path);
                 if (string.Equals(extension, ".zip", StringComparison.OrdinalIgnoreCase))
                 {
@@ -78,11 +78,13 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Modpacks
             var modFilename = Path.Combine(directory, "mod.json");
             if (fileSystem.FileExists(modpackFilename))
             {
-                metadata = JsonConvert.DeserializeObject<ModpackMetadata>(fileSystem.ReadAllText(modpackFilename));
+                metadata = JsonConvert.DeserializeObject<ModpackMetadata>(fileSystem.ReadAllText(modpackFilename))
+                    ?? throw new InvalidDataException($"Failed to deserialize {modpackFilename}.");
             }
             else if (fileSystem.FileExists(modFilename))
             {
-                var modMetadata = JsonConvert.DeserializeObject<ModMetadata>(fileSystem.ReadAllText(modFilename));
+                var modMetadata = JsonConvert.DeserializeObject<ModMetadata>(fileSystem.ReadAllText(modFilename))
+                    ?? throw new InvalidDataException($"Failed to deserialize {modFilename}.");
                 modMetadata.Enabled = true;
                 metadata = new ModpackMetadata
                 {
@@ -98,7 +100,7 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Modpacks
             {
                 throw new FileNotFoundException("Could not find a modpack.json or a mod.json file in the given directory");
             }
-            mods = metadata.Mods.Select(m => new Mod(m, directory, fileSystem)).ToList();
+            mods = (metadata.Mods ?? Enumerable.Empty<ModMetadata>()).Select(m => new Mod(m, directory, fileSystem)).ToList();
         }
 
         private readonly Stream? zipStream;

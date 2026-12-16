@@ -233,23 +233,31 @@ namespace SkyEditor.RomEditor.Domain.Rtdx.Structures.Executable
 
     private IFileFormatReader CreateAndInitElfReader(Stream binaryStream)
     {
-      var elfReaderType = typeof(Il2CppInspector.Il2CppInspector).Assembly.GetType("Il2CppInspector.ElfReader64");
-      var elfReader = (IFileFormatReader)Activator.CreateInstance(elfReaderType, binaryStream);
-      elfReaderType.BaseType.GetMethod("Init", BindingFlags.Instance | BindingFlags.NonPublic)
-        .Invoke(elfReader, new object[] { });
+      var elfReaderType = typeof(Il2CppInspector.Il2CppInspector).Assembly.GetType("Il2CppInspector.ElfReader64")
+        ?? throw new InvalidOperationException("Could not find Il2CppInspector.ElfReader64 type.");
+      var elfReader = (IFileFormatReader)(Activator.CreateInstance(elfReaderType, binaryStream)
+        ?? throw new InvalidOperationException("Failed to create ElfReader64 instance."));
+      var initMethod = elfReaderType.BaseType?.GetMethod("Init", BindingFlags.Instance | BindingFlags.NonPublic)
+        ?? throw new InvalidOperationException("Could not find Init method on ElfReader64.");
+      initMethod.Invoke(elfReader, Array.Empty<object>());
       return elfReader;
     }
 
     private void ReadSectionOffsets(IFileFormatReader elfReader)
     {
-      var sectionByName = (IDictionary)elfReader.GetType().BaseType.GetField("sectionByName", BindingFlags.Instance
-        | BindingFlags.NonPublic).GetValue(elfReader);
+      var sectionByName = (IDictionary?)(elfReader.GetType().BaseType?.GetField("sectionByName", BindingFlags.Instance
+        | BindingFlags.NonPublic)?.GetValue(elfReader))
+        ?? throw new InvalidOperationException("Could not read sectionByName from ElfReader.");
 
       sectionOffsets = new Dictionary<string, ulong>();
       foreach (DictionaryEntry sectionKeyValue in sectionByName)
       {
-        var value = sectionKeyValue.Value;
-        ulong offset = (ulong)value.GetType().GetField("sh_offset").GetValue(value);
+        var value = sectionKeyValue.Value
+          ?? throw new InvalidOperationException("Section entry value was null.");
+        var shOffsetField = value.GetType().GetField("sh_offset")
+          ?? throw new InvalidOperationException("Could not find sh_offset field.");
+        ulong offset = (ulong)(shOffsetField.GetValue(value)
+          ?? throw new InvalidOperationException("sh_offset value was null."));
         sectionOffsets.Add((string)sectionKeyValue.Key, offset);
       }
     }
