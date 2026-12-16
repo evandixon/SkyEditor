@@ -26,7 +26,7 @@
     @if (HasGameCodeMismatch)
     {
         <div class="alert alert-warning" role="alert">
-            Warning: The selected ROM's game code (@romGameCode) differs from this mod's target game code (@ViewModel.MetadataViewModel.GameCode).
+            Warning: The selected ROM's game code (@romGameCode) differs from this mod's target game codes (@string.Join(", ", ViewModel.MetadataViewModel.GameCodes)).
         </div>
     }
 
@@ -107,9 +107,9 @@
 
     private bool HasGameCodeMismatch =>
         romType != RomType.None &&
-        !string.IsNullOrWhiteSpace(ViewModel.MetadataViewModel.GameCode) &&
+        ViewModel.MetadataViewModel.GameCodes.Count > 0 &&
         !string.IsNullOrWhiteSpace(romGameCode) &&
-        !string.Equals(ViewModel.MetadataViewModel.GameCode, romGameCode, StringComparison.OrdinalIgnoreCase);
+        !ViewModel.MetadataViewModel.GameCodes.Contains(romGameCode, StringComparer.OrdinalIgnoreCase);
 
     private bool CanApplyPatch =>
         romFile != null &&

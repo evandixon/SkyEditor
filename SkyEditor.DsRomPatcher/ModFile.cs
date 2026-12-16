@@ -14,7 +14,7 @@ using VCDiff.Encoders;
 
 namespace SkyEditor.DsRomPatcher
 {
-    public class ModFile
+    public class ModFile : IDisposable
     {
         public static Task BuildMod(string originalDirectory, IFileSystem originalFileSystem, string modifiedDirectory, IFileSystem modifiedFileSystem, string outputModFilename, IFileSystem outputFileSystem, ProgressReportToken? progressReportToken = null)
         {
@@ -42,7 +42,7 @@ namespace SkyEditor.DsRomPatcher
                     Author = metadata?.Author ?? string.Empty,
                     Description = metadata?.Description ?? string.Empty,
                     UpdateUrl = metadata?.UpdateUrl ?? string.Empty,
-                    GameCode = metadata?.GameCode ?? string.Empty
+                    GameCodes = metadata?.GameCodes?.ToList() ?? []
                 };
 
                 if (progressReportToken != null)
@@ -378,7 +378,12 @@ namespace SkyEditor.DsRomPatcher
             return dictionary.Values.Any(v => v.SequenceEqual(value));
         }
 
-        public static async Task<ModFile> Load(string directory, IReadOnlyFileSystem fileSystem)
+        public static Task<ModFile> LoadFromDirectory(string directory)
+        {
+            return LoadFromDirectory(directory, PhysicalFileSystem.Instance);
+        }
+
+        public static async Task<ModFile> LoadFromDirectory(string directory, IReadOnlyFileSystem fileSystem, params IDisposable[] ownedDisposables)
         {
             var modMetadataJson = await fileSystem.ReadAllTextAsync(Path.Combine(directory, "mod.json")).ConfigureAwait(false);
             var modMetadata = JsonSerializer.Deserialize<ModMetadata>(modMetadataJson);
@@ -396,11 +401,42 @@ namespace SkyEditor.DsRomPatcher
             //    modLevelPatchers = FilePatcher.DeserializePatcherList(patchersPath, toolsDir);
             //}
 
-            var modFile = new ModFile(modMetadata, modLevelPatchers, directory, fileSystem);
+            var modFile = new ModFile(modMetadata, modLevelPatchers, directory, fileSystem, ownedDisposables);
             return modFile;
         }
 
-        private ModFile(ModMetadata modMetadata, List<IFilePatcher> modLevelPatchers, string directory, IReadOnlyFileSystem fileSystem)
+        public static Task<ModFile> LoadFromFile(string filename)
+        {
+            var stream = File.OpenRead(filename);
+            return LoadFromFile(stream, leaveOpen: false);
+        }
+
+        public static Task<ModFile> LoadFromFile(byte[] rawData)
+        {
+            var stream = new MemoryStream(rawData);
+            return LoadFromFile(stream, leaveOpen: false);
+        }
+
+        public static async Task<ModFile> LoadFromFile(Stream stream, bool leaveOpen = false)
+        {
+            var archive = new ZipArchive(stream, ZipArchiveMode.Read, leaveOpen);
+            try
+            {
+                var zipFs = new ZipFileSystem(archive);
+                return await LoadFromDirectory("/", zipFs, leaveOpen ? [archive] : [archive, stream]).ConfigureAwait(false);
+            }
+            catch
+            {
+                archive.Dispose();
+                if (!leaveOpen)
+                {
+                    stream.Dispose();
+                }
+                throw;
+            }
+        }
+
+        private ModFile(ModMetadata modMetadata, List<IFilePatcher> modLevelPatchers, string directory, IReadOnlyFileSystem fileSystem, IDisposable[] ownedDisposables)
         {
             var provider = new PhysicalFileSystem();
             ModDetails = modMetadata;
@@ -410,8 +446,10 @@ namespace SkyEditor.DsRomPatcher
             Directory = directory;
             FileSystem = fileSystem;
             ModLevelPatchers = modLevelPatchers;
+            this.ownedDisposables = ownedDisposables;
         }
 
+        private readonly IDisposable[] ownedDisposables;
         private readonly bool tempFileInMemory = true;
 
         public ModMetadata ModDetails { get; set; }
@@ -779,6 +817,15 @@ namespace SkyEditor.DsRomPatcher
             }
 
             return filesModified.Distinct().ToList();
+        }
+
+        public void Dispose()
+        {
+            foreach (var disposable in ownedDisposables)
+            {
+                disposable.Dispose();
+            }
+            GC.SuppressFinalize(this);
         }
     }
 }

@@ -1,17 +1,22 @@
+using Mimeo.DynamicUI;
 using SkyEditor.IO.FileSystem;
 using System.IO.Compression;
 using System.Text.Json;
 
 namespace SkyEditor.DsRomPatcher.ViewModels
 {
-    public class ModFileViewModel : IDisposable
+    public class ModFileViewModel : ViewModel, IDisposable
     {
         public ModFileViewModel(MemoryStream memoryStream, ModFile modFile, ZipArchive archive)
         {
             this.memoryStream = memoryStream ?? throw new ArgumentNullException(nameof(memoryStream));
             ModFile = modFile ?? throw new ArgumentNullException(nameof(modFile));
             Archive = archive ?? throw new ArgumentNullException(nameof(archive));
+
+            General = new ModFileGeneralViewModel(this);
             MetadataViewModel = new ModMetadataViewModel(modFile.ModDetails);
+            Files = new ModFileFilesViewModel(modFile.ModDetails);
+            Tabs = [General, MetadataViewModel, Files];
         }
 
         private readonly MemoryStream memoryStream;
@@ -22,7 +27,23 @@ namespace SkyEditor.DsRomPatcher.ViewModels
 
         public ModMetadata Metadata => ModFile.ModDetails;
 
+        public ModFileGeneralViewModel General { get; }
+
         public ModMetadataViewModel MetadataViewModel { get; }
+
+        public ModFileFilesViewModel Files { get; }
+
+        public List<ViewModel> Tabs { get; }
+
+        public override bool HideFieldNames => true;
+
+        protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+        {
+            yield return new TabsFieldDefinition(() => Tabs)
+            {
+                TabPosition = TabsFieldDefinition.TabPositionValue.Left
+            };
+        }
 
         public static async Task<ModFileViewModel> LoadAsync(byte[] archiveBytes)
         {
@@ -33,7 +54,7 @@ namespace SkyEditor.DsRomPatcher.ViewModels
             try
             {
                 var zipFs = new ZipFileSystem(archive);
-                var modFile = await ModFile.Load("/", zipFs);
+                var modFile = await ModFile.LoadFromDirectory("/", zipFs);
                 return new ModFileViewModel(stream, modFile, archive);
             }
             catch
@@ -71,7 +92,7 @@ namespace SkyEditor.DsRomPatcher.ViewModels
 
             memoryStream.Position = 0;
             Archive = new ZipArchive(memoryStream, ZipArchiveMode.Update, leaveOpen: true);
-            ModFile = await ModFile.Load("/", new ZipFileSystem(Archive));
+            ModFile = await ModFile.LoadFromDirectory("/", new ZipFileSystem(Archive));
             return bytes;
         }
 

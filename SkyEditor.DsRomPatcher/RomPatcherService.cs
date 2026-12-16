@@ -170,20 +170,14 @@ namespace SkyEditor.DsRomPatcher
             {
                 var sourceRom = await NdsRom.LoadFromFile(sourceRomPath);
                 var modifiedRom = await NdsRom.LoadFromFile(modifiedRomPath);
-                if (string.IsNullOrEmpty(metadata.GameCode))
-                {
-                    metadata.GameCode = GetGameCode(sourceRom);
-                }
+                EnsureGameCode(metadata, GetGameCode(sourceRom));
                 await ModFile.BuildMod("/", sourceRom.FileSystem, "/", modifiedRom.FileSystem, patchFilePath, PhysicalFileSystem.Instance, metadata, progressReportToken);
             }
             else
             {
                 using var sourceRom = await ThreeDsRom.LoadFromFile(sourceRomPath);
                 using var modifiedRom = await ThreeDsRom.LoadFromFile(modifiedRomPath);
-                if (string.IsNullOrEmpty(metadata.GameCode))
-                {
-                    metadata.GameCode = GetGameCode(sourceRom);
-                }
+                EnsureGameCode(metadata, GetGameCode(sourceRom));
                 await ModFile.BuildMod("/", sourceRom.FileSystem, "/", modifiedRom.FileSystem, patchFilePath, PhysicalFileSystem.Instance, metadata, progressReportToken);
             }
         }
@@ -208,21 +202,24 @@ namespace SkyEditor.DsRomPatcher
             {
                 var sourceRom = await NdsRom.LoadFromFile(sourceRomFile);
                 var modifiedRom = await NdsRom.LoadFromFile(modifiedRomFile);
-                if (string.IsNullOrEmpty(metadata.GameCode))
-                {
-                    metadata.GameCode = GetGameCode(sourceRom);
-                }
+                EnsureGameCode(metadata, GetGameCode(sourceRom));
                 await ModFile.BuildMod("/", sourceRom.FileSystem, "/", modifiedRom.FileSystem, outputModFilename, outputFileSystem, metadata, progressReportToken);
             }
             else
             {
                 using var sourceRom = await ThreeDsRom.LoadFromFile(sourceRomFile);
                 using var modifiedRom = await ThreeDsRom.LoadFromFile(modifiedRomFile);
-                if (string.IsNullOrEmpty(metadata.GameCode))
-                {
-                    metadata.GameCode = GetGameCode(sourceRom);
-                }
+                EnsureGameCode(metadata, GetGameCode(sourceRom));
                 await ModFile.BuildMod("/", sourceRom.FileSystem, "/", modifiedRom.FileSystem, outputModFilename, outputFileSystem, metadata, progressReportToken);
+            }
+        }
+
+        private static void EnsureGameCode(ModMetadata metadata, string gameCode)
+        {
+            if (!string.IsNullOrWhiteSpace(gameCode) &&
+                !metadata.GameCodes.Contains(gameCode, StringComparer.OrdinalIgnoreCase))
+            {
+                metadata.GameCodes.Add(gameCode);
             }
         }
 
@@ -234,10 +231,7 @@ namespace SkyEditor.DsRomPatcher
             ProgressReportToken? applyProgressToken = null,
             ProgressReportToken? saveProgressToken = null)
         {
-            using var modZipStream = File.OpenRead(patchFilePath);
-            using var modZip = new ZipArchive(modZipStream, ZipArchiveMode.Read);
-            var modZipFs = new ZipFileSystem(modZip);
-            var modFile = await ModFile.Load("/", modZipFs);
+            using var modFile = await ModFile.LoadFromFile(patchFilePath);
 
             var romType = await DetectRomTypeAsync(sourceRomPath);
             if (romType == RomType.Nds)

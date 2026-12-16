@@ -1,0 +1,522 @@
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.CtrToolkit
+@using SkyEditor.DsRomPatcher
+@using SkyEditor.DsRomPatcher.ViewModels
+@using SkyEditor.IO.Binary
+@using SkyEditor.IO.FileSystem
+@using SkyEditor.NdsToolkit
+@using SkyEditor.Utilities.AsyncFor
+@inject IFileDialogService FileDialogs
+
+<RadzenStack Gap="1rem">
+    <RomFilePicker Id="modalRomFile"
+                   Label="ROM File (NDS or 3DS)"
+                   Title="Select ROM"
+                   Disabled="@isProcessing"
+                   IsPrepopulated="@hasPrepopulatedRom"
+                   UnrecognizedMessage="Not recognized as an NDS or 3DS ROM (only xdelta/vcdiff patches are supported)."
+                   Value="@romSelection"
+                   ValueChanged="OnRomSelectionChanged" />
+
+    <div>
+        <label class="form-label fw-semibold">Patch File (.skymod, .zip, or .xdelta)</label>
+        @if (hasPrepopulatedPatch && !changingPatch)
+        {
+            <div class="input-group">
+                <button type="button" class="btn btn-outline-secondary" @onclick="@(() => changingPatch = true)" disabled="@isProcessing">Change...</button>
+                <input type="text" class="form-control" readonly value="@patchDisplayName" />
+            </div>
+        }
+        else
+        {
+            <FileInput Id="modalPatchFile" Title="Select Patch" Accept=".skymod,.xdelta" Filters="@patchFileFilters" OnFileSelected="OnPatchFileSelected" />
+        }
+
+        @if (hasPatchLoaded)
+        {
+            <div class="mt-2 small text-muted">
+                @if (isModFile)
+                {
+                    <div><strong>Mod Name:</strong> @(!string.IsNullOrWhiteSpace(modMetadata?.Name) ? modMetadata.Name : patchDisplayName)</div>
+                }
+                else
+                {
+                    <div><strong>Patch Type:</strong> xdelta patch</div>
+                }
+            </div>
+        }
+    </div>
+
+    @if (HasGameCodeMismatch)
+    {
+        <div class="alert alert-warning mb-0" role="alert">
+            Warning: The selected ROM's game code (@romSelection.GameCode) does not match the mod's target game codes (@string.Join(", ", modMetadata?.GameCodes ?? [])).
+        </div>
+    }
+
+    @if (isModFile && romSelection.RomType == RomType.ThreeDs)
+    {
+        <div>
+            <label class="form-label fw-semibold">3DS Output Mode</label>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="modalOutputMode" id="modalOutputRom"
+                       checked="@(!useLayeredFs)" @onchange="@(() => useLayeredFs = false)" disabled="@isProcessing" />
+                <label class="form-check-label" for="modalOutputRom">Save Patched ROM (.3ds / .cci / .cia)</label>
+            </div>
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="modalOutputMode" id="modalOutputLayeredFs"
+                       disabled="@(!FileDialogs.IsNative || isProcessing)"
+                       checked="@useLayeredFs" @onchange="@(() => useLayeredFs = true)" />
+                <label class="form-check-label" for="modalOutputLayeredFs">
+                    Export to LayeredFS Directory @(!FileDialogs.IsNative ? "(Electron mode only)" : "")
+                </label>
+            </div>
+
+            @if (!useLayeredFs)
+            {
+                <div class="mt-2">
+                    <label for="modalCtrFormat" class="form-label">3DS ROM Output Format</label>
+                    <select id="modalCtrFormat" class="form-select" @bind="selectedCtrFormat" disabled="@isProcessing">
+                        <option value="auto">Auto (from extension or source ROM)</option>
+                        <option value="cci">CCI / NCSD (.3ds / .cci)</option>
+                        <option value="cia">CIA (.cia)</option>
+                    </select>
+                </div>
+            }
+            else if (FileDialogs.IsNative)
+            {
+                <div class="mt-2">
+                    <label class="form-label">LayeredFS Directory</label>
+                    <div class="input-group">
+                        <button type="button" class="btn btn-outline-secondary" @onclick="OnPickLayeredFsDirectory" disabled="@isProcessing">Browse...</button>
+                        <input type="text" class="form-control" readonly value="@layeredFsDirectory" placeholder="No directory selected" />
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <div>
+        <button class="btn btn-primary" @onclick="ApplyPatchAsync" disabled="@(!CanApplyPatch)">Patch</button>
+    </div>
+
+    @if (isProcessing)
+    {
+        <div>
+            <RadzenProgressBar Value="@progressPercent" Mode="@ProgressBarMode.Determinate" />
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(statusMessage))
+    {
+        <div class="alert @alertClass mb-0" role="alert">
+            @statusMessage
+        </div>
+    }
+</RadzenStack>
+
+@code {
+    private static readonly IReadOnlyList<FileDialogFilter> patchFileFilters =
+    [
+        new FileDialogFilter("Patch Files", ["skymod", "xdelta"]),
+        new FileDialogFilter("All Files", ["*"])
+    ];
+
+    [Parameter] public NdsRom? InitialNdsRom { get; set; }
+    [Parameter] public ThreeDsRom? InitialThreeDsRom { get; set; }
+    [Parameter] public string? InitialRomName { get; set; }
+    [Parameter] public ModFileViewModel? InitialModFile { get; set; }
+    [Parameter] public XdeltaPatchViewModel? InitialXdeltaPatch { get; set; }
+    [Parameter] public string? InitialPatchName { get; set; }
+
+    private bool hasPrepopulatedRom;
+    private RomSelectionInfo romSelection = new();
+
+    private bool hasPrepopulatedPatch;
+    private bool changingPatch;
+    private IPickedFile? patchFile;
+    private string patchDisplayName = string.Empty;
+    private bool hasPatchLoaded;
+    private bool isModFile;
+    private ModMetadata? modMetadata;
+    private byte[]? patchBytes;
+
+    private bool useLayeredFs;
+    private string? layeredFsDirectory;
+    private string selectedCtrFormat = "auto";
+    private bool isProcessing;
+    private double progressPercent;
+    private string statusMessage = string.Empty;
+    private string alertClass = "alert-info";
+
+    private bool HasGameCodeMismatch =>
+        isModFile &&
+        modMetadata != null &&
+        modMetadata.GameCodes.Count > 0 &&
+        !string.IsNullOrWhiteSpace(romSelection.GameCode) &&
+        !modMetadata.GameCodes.Contains(romSelection.GameCode, StringComparer.OrdinalIgnoreCase);
+
+    private bool CanApplyPatch =>
+        !isProcessing &&
+        hasPatchLoaded &&
+        (romSelection.RomType != RomType.None || (!isModFile && romSelection.File != null)) &&
+        (!useLayeredFs || !string.IsNullOrWhiteSpace(layeredFsDirectory));
+
+    protected override void OnInitialized()
+    {
+        if (InitialNdsRom != null)
+        {
+            hasPrepopulatedRom = true;
+            var ndsTitle = InitialNdsRom.Header?.GameTitle?.TrimEnd('\0') ?? string.Empty;
+            romSelection = new RomSelectionInfo
+            {
+                RomType = RomType.Nds,
+                NdsGameTitle = ndsTitle,
+                GameCode = RomPatcherService.GetGameCode(InitialNdsRom),
+                DisplayName = !string.IsNullOrWhiteSpace(InitialRomName)
+                    ? InitialRomName
+                    : (!string.IsNullOrWhiteSpace(ndsTitle) ? $"{ndsTitle}.nds" : "rom.nds")
+            };
+        }
+        else if (InitialThreeDsRom != null)
+        {
+            hasPrepopulatedRom = true;
+            romSelection = new RomSelectionInfo
+            {
+                RomType = RomType.ThreeDs,
+                GameCode = RomPatcherService.GetGameCode(InitialThreeDsRom),
+                ThreeDsProductCode = InitialThreeDsRom.GetPartitionOrDefault(0)?.Header?.ProductCode ?? string.Empty,
+                DisplayName = !string.IsNullOrWhiteSpace(InitialRomName) ? InitialRomName : "rom.3ds"
+            };
+        }
+
+        if (InitialModFile != null)
+        {
+            hasPrepopulatedPatch = true;
+            hasPatchLoaded = true;
+            isModFile = true;
+            modMetadata = InitialModFile.GetUpdatedMetadata();
+            patchDisplayName = !string.IsNullOrWhiteSpace(InitialPatchName)
+                ? InitialPatchName
+                : (!string.IsNullOrWhiteSpace(modMetadata.Name) ? $"{modMetadata.Name}.skymod" : "patch.skymod");
+        }
+        else if (InitialXdeltaPatch != null)
+        {
+            hasPrepopulatedPatch = true;
+            hasPatchLoaded = true;
+            isModFile = false;
+            patchBytes = InitialXdeltaPatch.PatchBytes;
+            patchDisplayName = !string.IsNullOrWhiteSpace(InitialPatchName)
+                ? InitialPatchName
+                : InitialXdeltaPatch.FileName;
+        }
+    }
+
+    private void OnRomSelectionChanged(RomSelectionInfo info)
+    {
+        romSelection = info;
+        if (info.File != null)
+        {
+            hasPrepopulatedRom = false;
+            useLayeredFs = false;
+        }
+    }
+
+    private async Task OnPatchFileSelected(IPickedFile file)
+    {
+        hasPrepopulatedPatch = false;
+        patchFile = file;
+        patchDisplayName = file.Name;
+        isModFile = false;
+        modMetadata = null;
+        hasPatchLoaded = false;
+
+        patchBytes = await file.ReadAllBytesAsync();
+        using var ms = new MemoryStream(patchBytes);
+        if (RomPatcherService.IsDsPatch(ms))
+        {
+            using var mod = await ModFile.LoadFromFile(patchBytes);
+            isModFile = true;
+            modMetadata = mod.ModDetails;
+        }
+
+        hasPatchLoaded = true;
+    }
+
+    private async Task OnPickLayeredFsDirectory()
+    {
+        var dir = await FileDialogs.ShowOpenFolderDialogAsync("Select LayeredFS output directory");
+        if (!string.IsNullOrEmpty(dir))
+        {
+            layeredFsDirectory = dir;
+        }
+    }
+
+    private CtrRomFormat? GetExplicitCtrFormat()
+    {
+        return selectedCtrFormat switch
+        {
+            "cci" => CtrRomFormat.Ncsd,
+            "cia" => CtrRomFormat.Cia,
+            _ => null
+        };
+    }
+
+    private string GetSuggestedOutputFileName()
+    {
+        var explicitFormat = romSelection.RomType == RomType.ThreeDs ? GetExplicitCtrFormat() : null;
+        var extension = romSelection.RomType switch
+        {
+            RomType.ThreeDs when explicitFormat == CtrRomFormat.Cia => ".cia",
+            RomType.ThreeDs when explicitFormat == CtrRomFormat.Ncsd => ".3ds",
+            RomType.Nds => ".nds",
+            _ => Path.GetExtension(romSelection.DisplayName)
+        };
+        if (string.IsNullOrEmpty(extension))
+        {
+            extension = romSelection.RomType == RomType.ThreeDs ? ".3ds" : ".nds";
+        }
+
+        return Path.GetFileNameWithoutExtension(romSelection.DisplayName) + "_patched" + extension;
+    }
+
+    private IReadOnlyList<FileDialogFilter> GetOutputSaveFilters()
+    {
+        return romSelection.RomType switch
+        {
+            RomType.ThreeDs =>
+            [
+                new FileDialogFilter("Nintendo 3DS ROM (CCI)", ["3ds", "cci"]),
+                new FileDialogFilter("Nintendo 3DS CIA", ["cia"]),
+                new FileDialogFilter("All Files", ["*"])
+            ],
+            RomType.Nds =>
+            [
+                new FileDialogFilter("Nintendo DS ROM", ["nds"]),
+                new FileDialogFilter("All Files", ["*"])
+            ],
+            _ => [new FileDialogFilter("All Files", ["*"])]
+        };
+    }
+
+    private async Task ApplyPatchAsync()
+    {
+        if (!CanApplyPatch)
+        {
+            return;
+        }
+
+        var suggestedName = GetSuggestedOutputFileName();
+        string? nativeOutputPath = null;
+
+        if (FileDialogs.IsNative && !(romSelection.RomType == RomType.ThreeDs && useLayeredFs))
+        {
+            nativeOutputPath = await FileDialogs.ShowSaveFileDialogAsync(suggestedName, GetOutputSaveFilters());
+            if (string.IsNullOrEmpty(nativeOutputPath))
+            {
+                return;
+            }
+        }
+
+        isProcessing = true;
+        progressPercent = 0;
+        statusMessage = "Starting...";
+        alertClass = "alert-info";
+
+        try
+        {
+            if (isModFile)
+            {
+                await ApplyModFileAsync(suggestedName, nativeOutputPath);
+            }
+            else
+            {
+                await ApplyVcDiffAsync(suggestedName, nativeOutputPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            statusMessage = $"Error: {ex.Message}";
+            alertClass = "alert-danger";
+        }
+        finally
+        {
+            isProcessing = false;
+        }
+    }
+
+    private async Task ApplyModFileAsync(string suggestedName, string? nativeOutputPath)
+    {
+        var activePatchBytes = patchBytes;
+        if (activePatchBytes == null && hasPrepopulatedPatch && InitialModFile != null)
+        {
+            activePatchBytes = await InitialModFile.GetBytesAsync();
+        }
+
+        if (activePatchBytes == null)
+        {
+            throw new InvalidOperationException("No mod file data is loaded.");
+        }
+
+        using var modFile = await ModFile.LoadFromFile(activePatchBytes);
+        using var sourceBinary = await OpenSourceRomBinaryAsync();
+        var applyToken = CreateProgressToken("Applying patch...", 0, 50);
+        var saveToken = CreateProgressToken("Saving patched ROM...", 50, 100);
+
+        if (romSelection.RomType == RomType.ThreeDs && useLayeredFs)
+        {
+            if (string.IsNullOrWhiteSpace(layeredFsDirectory))
+            {
+                throw new InvalidOperationException("Please select a LayeredFS output directory.");
+            }
+
+            var written = await RomPatcherService.ApplyModToLayeredFsAsync(
+                sourceBinary, modFile, PhysicalFileSystem.Instance, layeredFsDirectory, applyToken);
+            progressPercent = 100;
+            statusMessage = $"LayeredFS export complete! Wrote {written.Count} file(s) to '{layeredFsDirectory}'.";
+            alertClass = "alert-success";
+            return;
+        }
+
+        var explicitFormat = romSelection.RomType == RomType.ThreeDs ? GetExplicitCtrFormat() : null;
+        if (nativeOutputPath != null)
+        {
+            await RomPatcherService.ApplyModToRomAsync(
+                sourceBinary, modFile, nativeOutputPath, PhysicalFileSystem.Instance, explicitFormat, applyToken, saveToken);
+            progressPercent = 100;
+            statusMessage = $"Save complete! File: {nativeOutputPath}";
+            alertClass = "alert-success";
+        }
+        else
+        {
+            var memFs = new InMemoryFileSystem();
+            var virtualPath = "/" + suggestedName;
+            await RomPatcherService.ApplyModToRomAsync(
+                sourceBinary, modFile, virtualPath, memFs, explicitFormat, applyToken, saveToken);
+
+            progressPercent = 100;
+            statusMessage = "Patch complete! Preparing download...";
+            alertClass = "alert-success";
+            await InvokeAsync(StateHasChanged);
+
+            await FileDialogs.SaveFileAsync(suggestedName, memFs.ReadAllBytes(virtualPath));
+            statusMessage = $"Save complete! File: {suggestedName}";
+        }
+    }
+
+    private async Task ApplyVcDiffAsync(string suggestedName, string? nativeOutputPath)
+    {
+        var activePatchBytes = patchBytes ?? throw new InvalidOperationException("No xdelta patch data is loaded.");
+        statusMessage = "Applying xdelta patch...";
+        progressPercent = 25;
+        await InvokeAsync(StateHasChanged);
+
+        var romBytes = await ReadSourceRomBytesAsync();
+        using var romReader = new MemoryStream(romBytes);
+        using var patchReader = new MemoryStream(activePatchBytes);
+        using var outputStream = new MemoryStream();
+
+        var (result, bytesWritten) = await RomPatcherService.ApplyVcDiffAsync(romReader, patchReader, outputStream);
+        if (result != VCDiff.Includes.VCDiffResult.SUCCESS)
+        {
+            statusMessage = $"Patch failed with result: {result:F}";
+            alertClass = "alert-danger";
+            return;
+        }
+
+        progressPercent = 90;
+        var outputBytes = outputStream.ToArray();
+        if (nativeOutputPath != null)
+        {
+            statusMessage = "Saving patched ROM...";
+            await InvokeAsync(StateHasChanged);
+            await FileDialogs.SaveFileToPathAsync(nativeOutputPath, outputBytes);
+            progressPercent = 100;
+            statusMessage = $"Patch applied ({bytesWritten} bytes). Saved to: {nativeOutputPath}";
+        }
+        else
+        {
+            progressPercent = 100;
+            statusMessage = $"Patch applied ({bytesWritten} bytes). Downloading...";
+            await InvokeAsync(StateHasChanged);
+            await FileDialogs.SaveFileAsync(suggestedName, outputBytes);
+            statusMessage = $"Save complete! File: {suggestedName}";
+        }
+        alertClass = "alert-success";
+    }
+
+    private async Task<BinaryFile> OpenSourceRomBinaryAsync()
+    {
+        if (hasPrepopulatedRom)
+        {
+            if (InitialNdsRom != null)
+            {
+                if (InitialNdsRom.RawData != null)
+                {
+                    return new BinaryFile(await InitialNdsRom.RawData.ReadArrayAsync());
+                }
+
+                var memFs = new InMemoryFileSystem();
+                await InitialNdsRom.Save("/source.nds", memFs);
+                return new BinaryFile(memFs.ReadAllBytes("/source.nds"));
+            }
+
+            if (InitialThreeDsRom != null)
+            {
+                var memFs = new InMemoryFileSystem();
+                await InitialThreeDsRom.Save("/source.3ds", CtrRomFormat.Ncsd, memFs);
+                return new BinaryFile(memFs.ReadAllBytes("/source.3ds"));
+            }
+        }
+
+        var file = romSelection.File ?? throw new InvalidOperationException("No ROM file selected.");
+        if (!string.IsNullOrEmpty(file.FullPath))
+        {
+            return new BinaryFile(file.FullPath);
+        }
+
+        return new BinaryFile(await file.ReadAllBytesAsync());
+    }
+
+    private async Task<byte[]> ReadSourceRomBytesAsync()
+    {
+        if (hasPrepopulatedRom)
+        {
+            if (InitialNdsRom != null)
+            {
+                if (InitialNdsRom.RawData != null)
+                {
+                    return await InitialNdsRom.RawData.ReadArrayAsync();
+                }
+
+                var memFs = new InMemoryFileSystem();
+                await InitialNdsRom.Save("/source.nds", memFs);
+                return memFs.ReadAllBytes("/source.nds");
+            }
+
+            if (InitialThreeDsRom != null)
+            {
+                var memFs = new InMemoryFileSystem();
+                await InitialThreeDsRom.Save("/source.3ds", CtrRomFormat.Ncsd, memFs);
+                return memFs.ReadAllBytes("/source.3ds");
+            }
+        }
+
+        var file = romSelection.File ?? throw new InvalidOperationException("No ROM file selected.");
+        return await file.ReadAllBytesAsync();
+    }
+
+    private ProgressReportToken CreateProgressToken(string initialMessage, double startPercent, double endPercent)
+    {
+        var token = new ProgressReportToken { Message = initialMessage };
+        token.ProgressChanged += (_, e) =>
+        {
+            var localProgress = Math.Clamp(e.Progress, 0, 1);
+            progressPercent = Math.Round(startPercent + (endPercent - startPercent) * localProgress, 1);
+            var message = string.IsNullOrEmpty(e.Message) ? initialMessage : e.Message;
+            statusMessage = $"[{progressPercent:0}%] {message}";
+            _ = InvokeAsync(StateHasChanged);
+        };
+        return token;
+    }
+}

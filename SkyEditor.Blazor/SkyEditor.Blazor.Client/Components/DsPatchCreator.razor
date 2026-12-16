@@ -7,215 +7,174 @@
 @using SkyEditor.Utilities.AsyncFor
 @inject IFileDialogService FileDialogs
 
-<h1>DS Patch Creator</h1>
+<div class="container py-2" style="max-width: 800px;">
+    <h1 class="mb-3">DS Patch Creator</h1>
 
-<div class="container">
-    <div class="mb-3">
-        <label for="sourceRomFile" class="form-label">Source (Original) ROM:</label>
-        <FileInput Id="sourceRomFile" Title="Select Source ROM" OnFileSelected="OnSourceRomSelected" />
-    </div>
+    <RadzenSteps @bind-SelectedIndex="selectedStepIndex" ShowStepsButtons="true">
+        <Steps>
+            <RadzenStepsItem Text="Select ROMs">
+                <RadzenStack Gap="1rem" class="py-2">
+                    <RomFilePicker Id="sourceRomFile"
+                                   Label="Source (Original) ROM"
+                                   Title="Select Source ROM"
+                                   Disabled="@isProcessing"
+                                   Value="@sourceRom"
+                                   ValueChanged="OnSourceRomChanged" />
 
-    <div class="mb-3">
-        <label for="modifiedRomFile" class="form-label">Modified ROM:</label>
-        <FileInput Id="modifiedRomFile" Title="Select Modified ROM" OnFileSelected="OnModifiedRomSelected" />
-    </div>
+                    <RomFilePicker Id="modifiedRomFile"
+                                   Label="Modified ROM"
+                                   Title="Select Modified ROM"
+                                   Disabled="@isProcessing"
+                                   Value="@modifiedRom"
+                                   ValueChanged="OnModifiedRomChanged" />
 
-    @if (HasTypeMismatch)
-    {
-        <div class="alert alert-danger" role="alert">
-            Source ROM (@sourceRomType) and Modified ROM (@modifiedRomType) must be the same ROM type.
-        </div>
-    }
+                    @if (HasTypeMismatch)
+                    {
+                        <div class="alert alert-danger mb-0" role="alert">
+                            Source ROM (@sourceRom.RomType) and Modified ROM (@modifiedRom.RomType) must be the same ROM type.
+                        </div>
+                    }
+                    else if (HasGameCodeMismatch)
+                    {
+                        <div class="alert alert-danger mb-0" role="alert">
+                            Source ROM game code (@sourceRom.GameCode) and Modified ROM game code (@modifiedRom.GameCode) must match.
+                        </div>
+                    }
+                </RadzenStack>
+            </RadzenStepsItem>
 
-    <div class="card mb-3">
-        <div class="card-header">Mod Metadata</div>
-        <div class="card-body">
-            <DynamicEditForm ViewModel="metadataViewModel" ShowSubmitButton="false" />
-        </div>
-    </div>
+            <RadzenStepsItem Text="Metadata" Disabled="@(!CanProceedStep1)">
+                <div class="py-2">
+                    <DynamicEditForm ViewModel="metadataViewModel" ShowSubmitButton="false" />
+                </div>
+            </RadzenStepsItem>
 
-    <div class="mb-3">
-        <button class="btn btn-primary" @onclick="CreatePatch" disabled="@(!CanCreatePatch)">Create Patch</button>
-    </div>
+            <RadzenStepsItem Text="Create Patch" Disabled="@(!CanProceedStep1)">
+                <RadzenStack Gap="1rem" class="py-2">
+                    <ModGeneralSummary Metadata="@metadataViewModel" />
 
-    @if (!string.IsNullOrEmpty(statusMessage))
-    {
-        <div class="alert @alertClass" role="alert">
-            @statusMessage
-        </div>
-    }
+                    <div>
+                        <button class="btn btn-primary" @onclick="CreatePatchAsync" disabled="@(!CanCreatePatch)">Create &amp; Save Patch</button>
+                    </div>
 
-    @if (isProcessing)
-    {
-        <div class="spinner-border text-primary" role="status">
-            <span class="visually-hidden">Processing...</span>
-        </div>
-    }
+                    @if (isProcessing)
+                    {
+                        <div>
+                            <RadzenProgressBar Value="@progressPercent" Mode="@ProgressBarMode.Determinate" />
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(statusMessage))
+                    {
+                        <div class="alert @alertClass mb-0" role="alert">
+                            @statusMessage
+                        </div>
+                    }
+                </RadzenStack>
+            </RadzenStepsItem>
+        </Steps>
+    </RadzenSteps>
 </div>
 
 @code {
     [Parameter, EditorRequired]
     public DsPatchCreatorViewModel ViewModel { get; set; } = null!;
 
-    private IPickedFile? sourceRomFile;
-    private IPickedFile? modifiedRomFile;
-    private RomType sourceRomType = RomType.None;
-    private RomType modifiedRomType = RomType.None;
+    private int selectedStepIndex;
+    private RomSelectionInfo sourceRom = new();
+    private RomSelectionInfo modifiedRom = new();
     private readonly ModMetadataViewModel metadataViewModel = new();
+    private bool isProcessing;
+    private double progressPercent;
     private string statusMessage = string.Empty;
     private string alertClass = "alert-info";
-    private bool isProcessing;
 
     private bool HasTypeMismatch =>
-        sourceRomFile != null &&
-        modifiedRomFile != null &&
-        sourceRomType != RomType.None &&
-        modifiedRomType != RomType.None &&
-        sourceRomType != modifiedRomType;
+        sourceRom.RomType != RomType.None &&
+        modifiedRom.RomType != RomType.None &&
+        sourceRom.RomType != modifiedRom.RomType;
 
-    private bool CanCreatePatch =>
-        sourceRomFile != null &&
-        modifiedRomFile != null &&
-        sourceRomType != RomType.None &&
-        sourceRomType == modifiedRomType &&
-        !isProcessing;
+    private bool HasGameCodeMismatch =>
+        sourceRom.RomType != RomType.None &&
+        modifiedRom.RomType != RomType.None &&
+        sourceRom.RomType == modifiedRom.RomType &&
+        !string.Equals(sourceRom.GameCode, modifiedRom.GameCode, StringComparison.OrdinalIgnoreCase);
 
-    private async Task OnSourceRomSelected(IPickedFile file)
+    private bool CanProceedStep1 =>
+        sourceRom.RomType != RomType.None &&
+        modifiedRom.RomType != RomType.None &&
+        sourceRom.RomType == modifiedRom.RomType &&
+        string.Equals(sourceRom.GameCode, modifiedRom.GameCode, StringComparison.OrdinalIgnoreCase);
+
+    private bool CanCreatePatch => CanProceedStep1 && !isProcessing;
+
+    private void OnSourceRomChanged(RomSelectionInfo info)
     {
-        sourceRomFile = file;
-        sourceRomType = RomType.None;
-        metadataViewModel.SetGameCode(string.Empty);
-        statusMessage = $"Inspecting source ROM '{file.Name}'...";
-        alertClass = "alert-info";
-
-        try
+        sourceRom = info;
+        if (info.RomType != RomType.None && !string.IsNullOrWhiteSpace(info.GameCode))
         {
-            if (!string.IsNullOrEmpty(file.FullPath))
-            {
-                sourceRomType = await RomPatcherService.DetectRomTypeAsync(file.FullPath);
-                if (sourceRomType != RomType.None)
-                {
-                    var gameCode = await RomPatcherService.GetGameCodeAsync(file.FullPath);
-                    metadataViewModel.SetGameCode(gameCode);
-                }
-            }
-            else
-            {
-                var bytes = await file.ReadAllBytesAsync();
-                using var binaryFile = new BinaryFile(bytes);
-                sourceRomType = await RomPatcherService.DetectRomTypeAsync(binaryFile);
-                if (sourceRomType != RomType.None)
-                {
-                    var gameCode = await RomPatcherService.GetGameCodeAsync(binaryFile);
-                    metadataViewModel.SetGameCode(gameCode);
-                }
-            }
-
-            if (sourceRomType == RomType.None)
-            {
-                statusMessage = $"Error: '{file.Name}' is not a valid NDS or 3DS ROM.";
-                alertClass = "alert-danger";
-            }
-            else
-            {
-                statusMessage = $"Source ROM selected: {file.Name} ({sourceRomType}, Game Code: {metadataViewModel.GameCode})";
-                alertClass = "alert-info";
-            }
-        }
-        catch (Exception ex)
-        {
-            statusMessage = $"Error inspecting source ROM: {ex.Message}";
-            alertClass = "alert-danger";
+            metadataViewModel.EnsureGameCode(info.GameCode);
         }
     }
 
-    private async Task OnModifiedRomSelected(IPickedFile file)
+    private void OnModifiedRomChanged(RomSelectionInfo info)
     {
-        modifiedRomFile = file;
-        modifiedRomType = RomType.None;
-        statusMessage = $"Inspecting modified ROM '{file.Name}'...";
-        alertClass = "alert-info";
-
-        try
-        {
-            if (!string.IsNullOrEmpty(file.FullPath))
-            {
-                modifiedRomType = await RomPatcherService.DetectRomTypeAsync(file.FullPath);
-            }
-            else
-            {
-                var bytes = await file.ReadAllBytesAsync();
-                using var binaryFile = new BinaryFile(bytes);
-                modifiedRomType = await RomPatcherService.DetectRomTypeAsync(binaryFile);
-            }
-
-            if (modifiedRomType == RomType.None)
-            {
-                statusMessage = $"Error: '{file.Name}' is not a valid NDS or 3DS ROM.";
-                alertClass = "alert-danger";
-            }
-            else
-            {
-                statusMessage = $"Modified ROM selected: {file.Name} ({modifiedRomType})";
-                alertClass = "alert-info";
-            }
-        }
-        catch (Exception ex)
-        {
-            statusMessage = $"Error inspecting modified ROM: {ex.Message}";
-            alertClass = "alert-danger";
-        }
+        modifiedRom = info;
     }
 
-    private async Task CreatePatch()
+    private async Task CreatePatchAsync()
     {
-        if (sourceRomFile == null || modifiedRomFile == null)
+        if (sourceRom.File == null || modifiedRom.File == null || !CanProceedStep1)
         {
             return;
         }
 
+        var metadata = metadataViewModel.ToModMetadata();
+        var suggestedName = !string.IsNullOrWhiteSpace(metadata.Name)
+            ? $"{metadata.Name}.skymod"
+            : "patch.skymod";
+
+        string? nativeOutputPath = null;
+        if (FileDialogs.IsNative && !string.IsNullOrEmpty(sourceRom.File.FullPath) && !string.IsNullOrEmpty(modifiedRom.File.FullPath))
+        {
+            var filters = new[]
+            {
+                new FileDialogFilter("SkyEditor Mod Patch", ["skymod", "zip"]),
+                new FileDialogFilter("All Files", ["*"])
+            };
+            nativeOutputPath = await FileDialogs.ShowSaveFileDialogAsync(suggestedName, filters);
+            if (string.IsNullOrEmpty(nativeOutputPath))
+            {
+                return;
+            }
+        }
+
         isProcessing = true;
+        progressPercent = 0;
         statusMessage = "Creating patch...";
         alertClass = "alert-info";
 
         try
         {
-            var metadata = metadataViewModel.ToModMetadata();
-            var suggestedName = !string.IsNullOrWhiteSpace(metadata.Name)
-                ? $"{metadata.Name}.zip"
-                : "patch.zip";
-
             var progressToken = CreateProgressToken("Building patch...");
 
-            if (FileDialogs.IsNative && !string.IsNullOrEmpty(sourceRomFile.FullPath) && !string.IsNullOrEmpty(modifiedRomFile.FullPath))
+            if (nativeOutputPath != null && !string.IsNullOrEmpty(sourceRom.File.FullPath) && !string.IsNullOrEmpty(modifiedRom.File.FullPath))
             {
-                var filters = new[]
-                {
-                    new FileDialogFilter("DS/3DS Mod Patch", ["zip"]),
-                    new FileDialogFilter("All Files", ["*"])
-                };
-                var outputPath = await FileDialogs.ShowSaveFileDialogAsync(suggestedName, filters);
-                if (string.IsNullOrEmpty(outputPath))
-                {
-                    statusMessage = "Save cancelled.";
-                    alertClass = "alert-info";
-                    return;
-                }
-
                 await RomPatcherService.CreateModFromRomsAsync(
-                    sourceRomFile.FullPath,
-                    modifiedRomFile.FullPath,
-                    outputPath,
+                    sourceRom.File.FullPath,
+                    modifiedRom.File.FullPath,
+                    nativeOutputPath,
                     metadata,
                     progressToken);
 
-                statusMessage = $"Patch created successfully! Saved to: {outputPath}";
+                progressPercent = 100;
+                statusMessage = $"Patch created successfully! Saved to: {nativeOutputPath}";
                 alertClass = "alert-success";
             }
             else
             {
-                var sourceBytes = await sourceRomFile.ReadAllBytesAsync();
-                var modifiedBytes = await modifiedRomFile.ReadAllBytesAsync();
+                var sourceBytes = await sourceRom.File.ReadAllBytesAsync();
+                var modifiedBytes = await modifiedRom.File.ReadAllBytesAsync();
                 using var sourceBinary = new BinaryFile(sourceBytes);
                 using var modifiedBinary = new BinaryFile(modifiedBytes);
 
@@ -230,16 +189,19 @@
                     metadata,
                     progressToken);
 
+                progressPercent = 100;
+                statusMessage = "Patch built! Preparing download...";
+                alertClass = "alert-success";
+                await InvokeAsync(StateHasChanged);
+
                 var zipBytes = memFs.ReadAllBytes(outputVirtualPath);
                 await FileDialogs.SaveFileAsync(suggestedName, zipBytes);
 
                 statusMessage = $"Patch created successfully! File: {suggestedName}";
-                alertClass = "alert-success";
             }
         }
         catch (Exception ex)
         {
-            Console.WriteLine(ex.ToString());
             statusMessage = $"Error: {ex.Message}";
             alertClass = "alert-danger";
         }
@@ -254,9 +216,9 @@
         var token = new ProgressReportToken { Message = initialMessage };
         token.ProgressChanged += (_, e) =>
         {
-            var percent = Math.Clamp((int)Math.Round(e.Progress * 100), 0, 100);
+            progressPercent = Math.Round(Math.Clamp(e.Progress, 0, 1) * 100, 1);
             var message = string.IsNullOrEmpty(e.Message) ? initialMessage : e.Message;
-            statusMessage = $"[{percent}%] {message}";
+            statusMessage = $"[{progressPercent:0}%] {message}";
             _ = InvokeAsync(StateHasChanged);
         };
         return token;

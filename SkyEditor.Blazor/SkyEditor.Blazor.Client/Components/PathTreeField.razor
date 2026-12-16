@@ -1,0 +1,95 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@inherits FormFieldBase<object?>
+
+@if (rootNodes.Count == 0)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No files.</RadzenText>
+}
+else
+{
+    <RadzenTree Data="@rootNodes" Style="width: 100%; max-height: 480px; overflow: auto;">
+        <RadzenTreeLevel TextProperty="@nameof(PathTreeNode.Name)"
+                         ChildrenProperty="@nameof(PathTreeNode.Children)"
+                         HasChildren="@(item => item is PathTreeNode n && n.Children.Count > 0)">
+            <Template Context="context">
+                @if (context.Value is PathTreeNode node)
+                {
+                    <RadzenIcon Icon="@(node.IsDirectory ? "folder" : "insert_drive_file")" Style="margin-right: 0.35rem; vertical-align: middle;" />
+                    <span>@node.Name</span>
+                }
+            </Template>
+        </RadzenTreeLevel>
+    </RadzenTree>
+}
+
+@code {
+    private List<PathTreeNode> rootNodes = [];
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        rootNodes = BuildTree(Value as IEnumerable<string>);
+    }
+
+    private static List<PathTreeNode> BuildTree(IEnumerable<string>? paths)
+    {
+        var root = new PathTreeNode(string.Empty, isDirectory: true);
+        if (paths == null)
+        {
+            return root.Children;
+        }
+
+        foreach (var rawPath in paths)
+        {
+            var normalized = rawPath.Replace('\\', '/').Trim('/');
+            if (string.IsNullOrEmpty(normalized))
+            {
+                continue;
+            }
+
+            var segments = normalized.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            var current = root;
+            for (int i = 0; i < segments.Length; i++)
+            {
+                var isDir = i < segments.Length - 1;
+                var segment = segments[i];
+                var child = current.Children.FirstOrDefault(c => c.Name == segment && c.IsDirectory == isDir);
+                if (child == null)
+                {
+                    child = new PathTreeNode(segment, isDir);
+                    current.Children.Add(child);
+                }
+                current = child;
+            }
+        }
+
+        SortChildren(root);
+        return root.Children;
+    }
+
+    private static void SortChildren(PathTreeNode node)
+    {
+        node.Children.Sort((a, b) =>
+        {
+            var dirCompare = b.IsDirectory.CompareTo(a.IsDirectory);
+            return dirCompare != 0 ? dirCompare : string.Compare(a.Name, b.Name, StringComparison.OrdinalIgnoreCase);
+        });
+        foreach (var child in node.Children)
+        {
+            SortChildren(child);
+        }
+    }
+
+    private sealed class PathTreeNode
+    {
+        public PathTreeNode(string name, bool isDirectory)
+        {
+            Name = name;
+            IsDirectory = isDirectory;
+        }
+
+        public string Name { get; }
+        public bool IsDirectory { get; }
+        public List<PathTreeNode> Children { get; } = [];
+    }
+}

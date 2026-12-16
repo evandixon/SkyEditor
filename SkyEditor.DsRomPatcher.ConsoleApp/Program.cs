@@ -301,7 +301,7 @@ namespace SkyEditor.DsRomPatcher.ConsoleApp
             var progressToken = CreateConsoleProgressToken();
             await RomPatcherService.CreateModFromRomsAsync(sourceRomPath, modifiedRomPath, patchFilePath, metadata, progressToken);
 
-            Console.WriteLine($"Patch created: {patchFilePath} (GameCode: {metadata.GameCode})");
+            Console.WriteLine($"Patch created: {patchFilePath} (GameCodes: {string.Join(", ", metadata.GameCodes)})");
             return 0;
         }
 

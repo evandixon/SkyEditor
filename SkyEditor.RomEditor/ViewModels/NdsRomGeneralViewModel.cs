@@ -25,7 +25,7 @@ namespace SkyEditor.RomEditor.ViewModels
             Arm7RamAddress = header.Arm7RamAddress;
         }
 
-        public override string? HeaderName => "ndsromviewmodel_general";
+        public override string? HeaderName => "Details";
 
         public void UpdateModel(NdsHeader header)
         {

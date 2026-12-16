@@ -8,9 +8,9 @@ namespace SkyEditor.DsRomPatcher
     {
         public static FileType ModFileType { get; } = new FileType
         {
-            Name = "DS/3DS Mod Patch",
-            FileExtensions = ["zip"],
-            FileMimeTypes = ["application/zip"],
+            Name = "SkyEditor Mod Patch",
+            FileExtensions = ["skymod"],
+            FileMimeTypes = ["application/skymod"],
             CanLoadDelegate = file => RomPatcherService.IsDsPatchAsync(file),
             LoadDelegate = async file =>
             {
@@ -28,9 +28,32 @@ namespace SkyEditor.DsRomPatcher
             }
         };
 
+        public static FileType XdeltaFileType { get; } = new FileType
+        {
+            Name = "xdelta Patch",
+            FileExtensions = ["xdelta"],
+            FileMimeTypes = ["application/octet-stream"],
+            CanLoadDelegate = file => Task.FromResult(
+                string.Equals(Path.GetExtension(file.Filename), ".xdelta", StringComparison.OrdinalIgnoreCase)),
+            LoadDelegate = async file => new XdeltaPatchViewModel(
+                Path.GetFileName(file.Filename) ?? "patch.xdelta",
+                await file.ReadArrayAsync(),
+                file.Filename),
+            SaveAsNewDelegate = (file, _) =>
+            {
+                if (file is not XdeltaPatchViewModel vm)
+                {
+                    throw new ArgumentException("File must be XdeltaPatchViewModel", nameof(file));
+                }
+
+                return Task.FromResult(new BinaryFile(vm.PatchBytes));
+            }
+        };
+
         public override IEnumerable<FileType> FileTypes { get; } = new[]
         {
-            ModFileType
+            ModFileType,
+            XdeltaFileType
         };
     }
 }

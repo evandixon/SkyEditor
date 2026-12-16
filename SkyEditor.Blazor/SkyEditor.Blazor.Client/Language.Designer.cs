@@ -97,6 +97,15 @@ namespace SkyEditor.Blazor.Client {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Game Code.
+        /// </summary>
+        internal static string modmetadataviewmodel_gamecodes_header {
+            get {
+                return ResourceManager.GetString("modmetadataviewmodel_gamecodes_header", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to ARM7 RAM Address.
         /// </summary>
         internal static string ndsromgeneralviewmodel_arm7ramaddress {

@@ -12,9 +12,10 @@ namespace SkyEditor.RomEditor.ViewModels
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             Format = format;
 
+            General = new ThreeDsRomGeneralViewModel(model, format);
             Files = new ThreeDsRomFilesViewModel(model.FileSystem);
             Partitions = new ThreeDsRomPartitionsViewModel(model.Partitions);
-            Tabs = [Files, Partitions];
+            Tabs = [General, Files, Partitions];
         }
 
         private readonly ThreeDsRom model;
@@ -28,6 +29,7 @@ namespace SkyEditor.RomEditor.ViewModels
 
         public override bool HideFieldNames => true;
 
+        private ThreeDsRomGeneralViewModel General { get; }
         private ThreeDsRomFilesViewModel Files { get; }
         private ThreeDsRomPartitionsViewModel Partitions { get; }
 

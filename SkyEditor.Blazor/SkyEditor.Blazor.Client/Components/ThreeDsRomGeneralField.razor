@@ -1,0 +1,42 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.CtrToolkit
+@using SkyEditor.RomEditor.ViewModels
+@inherits FormFieldBase<object?>
+@inject DialogService DialogService
+
+@{
+    var target = Value as ThreeDsRomGeneralViewModel ?? ViewModel as ThreeDsRomGeneralViewModel;
+}
+
+@if (target != null)
+{
+    <RadzenStack Gap="1rem">
+        <RadzenStack Gap="0.35rem">
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Code:</strong> @target.GameCode</RadzenText>
+            @if (!string.IsNullOrWhiteSpace(target.ProductCode))
+            {
+                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Product Code:</strong> @target.ProductCode</RadzenText>
+            }
+        </RadzenStack>
+
+        <div>
+            <RadzenButton Text="Apply Patch" Icon="handyman" Click="@(() => OnApplyPatchClicked(target))" />
+        </div>
+    </RadzenStack>
+}
+
+@code {
+    private async Task OnApplyPatchClicked(ThreeDsRomGeneralViewModel target)
+    {
+        var ext = target.Format == CtrRomFormat.Cia ? ".cia" : ".3ds";
+        var romName = !string.IsNullOrWhiteSpace(target.GameCode) ? $"{target.GameCode}{ext}" : $"rom{ext}";
+        await DialogService.OpenAsync<ApplyPatchModal>(
+            "Apply Patch",
+            new Dictionary<string, object?>
+            {
+                [nameof(ApplyPatchModal.InitialThreeDsRom)] = target.Rom,
+                [nameof(ApplyPatchModal.InitialRomName)] = romName
+            },
+            new DialogOptions { Width = "640px", Resizable = true, Draggable = true });
+    }
+}

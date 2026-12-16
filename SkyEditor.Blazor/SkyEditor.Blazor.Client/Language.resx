@@ -261,4 +261,7 @@
   <data name="modmetadataviewmodel_dependenciesafter_header" xml:space="preserve">
     <value>Mod ID</value>
   </data>
+  <data name="modmetadataviewmodel_gamecodes_header" xml:space="preserve">
+    <value>Game Code</value>
+  </data>
 </root>

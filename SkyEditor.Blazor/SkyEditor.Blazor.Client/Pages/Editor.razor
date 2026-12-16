@@ -9,6 +9,7 @@
 @using SkyEditor.DsRomPatcher.ViewModels
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor
+@using SkyEditor.RomEditor.ViewModels
 @using SkyEditor.SaveEditor
 @using SkyEditor.SaveEditor.ViewModels
 @using SkyEditor.Utilities.AsyncFor
@@ -26,7 +27,6 @@
     <RadzenMenuItem Icon"save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true && activeFile.Filename != null)" Click="OnSaveClicked" />
     <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSave == true)" Click="OnSaveAsClicked" />
     <RadzenMenuItem Icon="settings" Text="Tools">
-        <RadzenMenuItem Icon="handyman" Text="DS Rom Patcher" Click="OnOpenDsPatcherClicked" />
         <RadzenMenuItem Icon="difference" Text="DS Patch Creator" Click="OnOpenDsPatchCreatorClicked" />
         <RadzenMenuItem Icon="build" Text="NDS ROM Builder" Visible="@FileDialogs.IsNative" Click="OnOpenNdsRomBuilderClicked" />
     </RadzenMenuItem>
@@ -72,9 +72,8 @@
     // Maps view models without a file type to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
     {
-        [typeof(DsPatcherViewModel)] = typeof(DsPatcher),
         [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
-        [typeof(ModFileViewModel)] = typeof(ModFileEditor),
+        [typeof(XdeltaPatchViewModel)] = typeof(XdeltaPatchEditor),
         [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder)
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
@@ -94,6 +93,11 @@
         [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
+        [nameof(ModFileGeneralViewModel)] = typeof(ModFileGeneralField),
+        [nameof(NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
+        [nameof(ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
+        ["pathtree"] = typeof(PathTreeField),
+        ["renametable"] = typeof(ModRenameTableField),
         ["hexinteger"] = typeof(HexIntegerField)
     };
 
@@ -197,11 +201,6 @@
         yield return new FileDialogFilter("All Files", ["*"]);
     }
 
-    private void OnOpenDsPatcherClicked(MenuItemEventArgs args)
-    {
-        OpenDsPatcher();
-    }
-
     private void OnOpenDsPatchCreatorClicked(MenuItemEventArgs args)
     {
         OpenDsPatchCreator();
@@ -229,16 +228,21 @@
 
     private async Task OnCloseClicked(FileViewModel fileToClose)
     {
-        var confirmed = await DialogService.Confirm(
-            $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
-            "Close file",
-            new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
-
-        if (confirmed == true)
+        if (fileToClose.ShouldConfirmClose())
         {
-            editorViewModel.CloseFile(fileToClose);
-            StateHasChanged();
+            var confirmed = await DialogService.Confirm(
+                $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
+                "Close file",
+                new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+
+            if (confirmed != true)
+            {
+                return;
+            }
         }
+
+        editorViewModel.CloseFile(fileToClose);
+        StateHasChanged();
     }
 
     private async Task LoadFile(IPickedFile pickedFile)
@@ -262,17 +266,6 @@
         }
 
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
-    }
-
-    private void OpenDsPatcher()
-    {
-        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is DsPatcherViewModel);
-        if (existing == null)
-        {
-            var viewModel = new DsPatcherViewModel();
-            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
-        }
-        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
     }
 
     private void OpenDsPatchCreator()

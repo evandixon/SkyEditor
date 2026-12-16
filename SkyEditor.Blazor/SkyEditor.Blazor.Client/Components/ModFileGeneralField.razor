@@ -1,0 +1,32 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.DsRomPatcher.ViewModels
+@inherits FormFieldBase<object?>
+@inject DialogService DialogService
+
+@{
+    var target = Value as ModFileGeneralViewModel ?? ViewModel as ModFileGeneralViewModel;
+}
+
+@if (target != null)
+{
+    <RadzenStack Gap="1rem">
+        <ModGeneralSummary Metadata="@target.Parent.MetadataViewModel" />
+
+        <div>
+            <RadzenButton Text="Apply Patch" Icon="handyman" Click="@(() => OnApplyPatchClicked(target.Parent))" />
+        </div>
+    </RadzenStack>
+}
+
+@code {
+    private async Task OnApplyPatchClicked(ModFileViewModel modFileViewModel)
+    {
+        await DialogService.OpenAsync<ApplyPatchModal>(
+            "Apply Patch",
+            new Dictionary<string, object?>
+            {
+                [nameof(ApplyPatchModal.InitialModFile)] = modFileViewModel
+            },
+            new DialogOptions { Width = "640px", Resizable = true, Draggable = true });
+    }
+}

@@ -1,10 +1,9 @@
 using Mimeo.DynamicUI;
-using System.ComponentModel;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.DsRomPatcher.ViewModels
 {
-    public class ModMetadataViewModel : ViewModel
+    public class ModMetadataViewModel : SectionViewModel
     {
         public ModMetadataViewModel()
         {
@@ -23,10 +22,12 @@ namespace SkyEditor.DsRomPatcher.ViewModels
             Author = metadata.Author ?? string.Empty;
             Description = metadata.Description ?? string.Empty;
             UpdateUrl = metadata.UpdateUrl ?? string.Empty;
-            GameCode = metadata.GameCode ?? string.Empty;
+            GameCodes = metadata.GameCodes?.ToList() ?? [];
             DependenciesBefore = metadata.DependenciesBefore?.ToList() ?? [];
             DependenciesAfter = metadata.DependenciesAfter?.ToList() ?? [];
         }
+
+        public override string? HeaderName => "Metadata";
 
         [Display(Name = "Mod ID")]
         public string ID { get; set; } = string.Empty;
@@ -46,9 +47,8 @@ namespace SkyEditor.DsRomPatcher.ViewModels
         [Display(Name = "Update URL")]
         public string UpdateUrl { get; set; } = string.Empty;
 
-        [Display(Name = "Game Code")]
-        [ReadOnly(true)]
-        public string GameCode { get; set; } = string.Empty;
+        [Display(Name = "Game Codes")]
+        public List<string> GameCodes { get; set; } = [];
 
         [Display(Name = "Dependencies (Before)")]
         public List<string> DependenciesBefore { get; set; } = [];
@@ -56,9 +56,13 @@ namespace SkyEditor.DsRomPatcher.ViewModels
         [Display(Name = "Dependencies (After)")]
         public List<string> DependenciesAfter { get; set; } = [];
 
-        public void SetGameCode(string gameCode)
+        public void EnsureGameCode(string gameCode)
         {
-            GameCode = gameCode ?? string.Empty;
+            if (!string.IsNullOrWhiteSpace(gameCode) &&
+                !GameCodes.Contains(gameCode, StringComparer.OrdinalIgnoreCase))
+            {
+                GameCodes.Add(gameCode);
+            }
         }
 
         public ModMetadata ToModMetadata()
@@ -71,7 +75,7 @@ namespace SkyEditor.DsRomPatcher.ViewModels
                 Author = Author,
                 Description = Description,
                 UpdateUrl = UpdateUrl,
-                GameCode = GameCode,
+                GameCodes = GameCodes.Where(s => !string.IsNullOrWhiteSpace(s)).ToList(),
                 DependenciesBefore = DependenciesBefore.Where(s => !string.IsNullOrWhiteSpace(s)).ToList(),
                 DependenciesAfter = DependenciesAfter.Where(s => !string.IsNullOrWhiteSpace(s)).ToList()
             };
@@ -85,7 +89,7 @@ namespace SkyEditor.DsRomPatcher.ViewModels
             yield return FormField(() => Author);
             yield return FormField(() => Description);
             yield return FormField(() => UpdateUrl);
-            yield return FormField(() => GameCode);
+            yield return Table(() => GameCodes);
             yield return Table(() => DependenciesBefore);
             yield return Table(() => DependenciesAfter);
         }

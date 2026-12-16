@@ -1,0 +1,37 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.RomEditor.ViewModels
+@inherits FormFieldBase<object?>
+@inject DialogService DialogService
+
+@{
+    var target = Value as NdsRomOverviewViewModel ?? ViewModel as NdsRomOverviewViewModel;
+}
+
+@if (target != null)
+{
+    <RadzenStack Gap="1rem">
+        <RadzenStack Gap="0.35rem">
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Title:</strong> @target.GameTitle</RadzenText>
+            <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Code:</strong> @target.GameCode</RadzenText>
+        </RadzenStack>
+
+        <div>
+            <RadzenButton Text="Apply Patch" Icon="handyman" Click="@(() => OnApplyPatchClicked(target))" />
+        </div>
+    </RadzenStack>
+}
+
+@code {
+    private async Task OnApplyPatchClicked(NdsRomOverviewViewModel target)
+    {
+        var romName = !string.IsNullOrWhiteSpace(target.GameTitle) ? $"{target.GameTitle}.nds" : "rom.nds";
+        await DialogService.OpenAsync<ApplyPatchModal>(
+            "Apply Patch",
+            new Dictionary<string, object?>
+            {
+                [nameof(ApplyPatchModal.InitialNdsRom)] = target.Rom,
+                [nameof(ApplyPatchModal.InitialRomName)] = romName
+            },
+            new DialogOptions { Width = "640px", Resizable = true, Draggable = true });
+    }
+}

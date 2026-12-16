@@ -12,6 +12,7 @@ namespace SkyEditor.Core
         string Name { get; }
         List<string> FileExtensions { get; }
         List<string> FileMimeTypes { get; }
+        bool ShouldConfirmClose(object file);
         Task<bool> CanLoad(BinaryFile file);
         Task<object> Load(BinaryFile file);
         Task<BinaryFile> SaveAsNew(object file, ProgressReportToken? progressReportToken = null);
@@ -24,11 +25,17 @@ namespace SkyEditor.Core
         public required string Name { get; set; }
         public required List<string> FileExtensions { get; set; }
         public required List<string> FileMimeTypes { get; set; }
+        public Func<object, bool>? ConfirmOnCloseDelegate { get; set; }
         public required Func<BinaryFile, Task<bool>> CanLoadDelegate { get; set; }
         public required Func<BinaryFile, Task<object>> LoadDelegate { get; set; }
         public required Func<object, ProgressReportToken?, Task<BinaryFile>> SaveAsNewDelegate { get; set; }
         public Func<object, BinaryFile, ProgressReportToken?, Task>? SaveToDelegate { get; set; }
         public Func<object, string, ProgressReportToken?, Task>? SaveToFileDelegate { get; set; }
+
+        public bool ShouldConfirmClose(object file)
+        {
+            return ConfirmOnCloseDelegate?.Invoke(file) ?? false;
+        }
 
         public Task<bool> CanLoad(BinaryFile file)
         {

@@ -19,7 +19,7 @@
         public List<string> DependenciesAfter { get; set; } = [];
         public string? UpdateUrl { get; set; }
         public string? Filename { get; set; }
-        public string? GameCode { get; set; }
+        public List<string> GameCodes { get; set; } = [];
 
         public string? GetDescription()
         {

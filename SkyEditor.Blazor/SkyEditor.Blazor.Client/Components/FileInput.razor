@@ -22,11 +22,13 @@ else
 
     [Parameter] public string? Accept { get; set; }
 
+    [Parameter] public IEnumerable<FileDialogFilter>? Filters { get; set; }
+
     [Parameter] public EventCallback<IPickedFile> OnFileSelected { get; set; }
 
     private async Task BrowseAsync()
     {
-        var picked = await FileDialogs.OpenFileAsync(Title);
+        var picked = await FileDialogs.OpenFileAsync(Title, Filters);
         if (picked != null)
         {
             selectedName = picked.Name;
