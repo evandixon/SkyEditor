@@ -1,4 +1,5 @@
-﻿using SkyEditor.IO.Binary;
+using SkyEditor.SaveEditor.Infrastructure;
+using SkyEditor.IO.Binary;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 
@@ -35,7 +36,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Rescue
         }
 
         /// <summary>
-        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Red and Blue Rescue Team (EU).
+        /// Determines whether or not the given file is a save file for Pok�mon Mystery Dungeon: Red and Blue Rescue Team (EU).
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>

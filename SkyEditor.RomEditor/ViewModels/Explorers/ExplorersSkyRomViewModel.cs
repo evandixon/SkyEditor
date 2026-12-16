@@ -1,4 +1,5 @@
 using SkyEditor.NdsToolkit;
+using SkyEditor.RomEditor.ViewModels.Nds;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers
 {

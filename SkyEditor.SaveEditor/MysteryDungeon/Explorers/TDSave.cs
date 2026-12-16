@@ -1,4 +1,5 @@
-ï»¿using SkyEditor.IO.Binary;
+using SkyEditor.SaveEditor.Infrastructure;
+using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.SaveEditor.Extensions;
 using System.Collections.Generic;
@@ -412,7 +413,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         }
 
         /// <summary>
-        /// Determines whether or not the given file is a save file for PokÃ©mon Mystery Dungeon: Explorers of Time and Darkness.
+        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Time and Darkness.
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <param name="offsets">The offsets to check against</param>
@@ -439,7 +440,7 @@ namespace SkyEditor.SaveEditor.MysteryDungeon.Explorers
         }
 
         /// <summary>
-        /// Determines whether or not the given file is a save file for PokÃ©mon Mystery Dungeon: Explorers of Time and Darkness.
+        /// Determines whether or not the given file is a save file for Pokémon Mystery Dungeon: Explorers of Time and Darkness.
         /// </summary>
         /// <param name="file">The file to be checked</param>
         /// <returns>A boolean indicating whether or not the given file is supported by this class</returns>
