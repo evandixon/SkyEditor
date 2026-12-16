@@ -1,0 +1,118 @@
+@using SkyEditor.RomEditor.Domain.Rtdx.Constants
+@using SkyEditor.RomEditor.ViewModels.Rtdx
+
+@if (ViewModel != null)
+{
+    <RadzenStack Gap="0.75rem" Style="max-width: 520px;">
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenLabel Text="Pokemon" Style="width: 120px;" />
+            <RadzenDropDown TValue="CreatureIndex"
+                            Data="@ViewModel.PokemonOptions"
+                            TextProperty="DisplayName"
+                            ValueProperty="Value"
+                            Value="@ViewModel.PokemonId"
+                            ValueChanged="@OnPokemonChangedAsync"
+                            Disabled="@(ReadOnly || Disabled)"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Style="flex: 1;" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenLabel Text="Move 1" Style="width: 120px;" />
+            <RadzenDropDown TValue="WazaIndex"
+                            Data="@ViewModel.MoveOptions"
+                            TextProperty="DisplayName"
+                            ValueProperty="Value"
+                            Value="@ViewModel.Move1Id"
+                            ValueChanged="@(v => OnMoveChangedAsync(1, v))"
+                            Disabled="@(ReadOnly || Disabled)"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Style="flex: 1;" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenLabel Text="Move 2" Style="width: 120px;" />
+            <RadzenDropDown TValue="WazaIndex"
+                            Data="@ViewModel.MoveOptions"
+                            TextProperty="DisplayName"
+                            ValueProperty="Value"
+                            Value="@ViewModel.Move2Id"
+                            ValueChanged="@(v => OnMoveChangedAsync(2, v))"
+                            Disabled="@(ReadOnly || Disabled)"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Style="flex: 1;" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenLabel Text="Move 3" Style="width: 120px;" />
+            <RadzenDropDown TValue="WazaIndex"
+                            Data="@ViewModel.MoveOptions"
+                            TextProperty="DisplayName"
+                            ValueProperty="Value"
+                            Value="@ViewModel.Move3Id"
+                            ValueChanged="@(v => OnMoveChangedAsync(3, v))"
+                            Disabled="@(ReadOnly || Disabled)"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Style="flex: 1;" />
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.75rem">
+            <RadzenLabel Text="Move 4" Style="width: 120px;" />
+            <RadzenDropDown TValue="WazaIndex"
+                            Data="@ViewModel.MoveOptions"
+                            TextProperty="DisplayName"
+                            ValueProperty="Value"
+                            Value="@ViewModel.Move4Id"
+                            ValueChanged="@(v => OnMoveChangedAsync(4, v))"
+                            Disabled="@(ReadOnly || Disabled)"
+                            AllowFiltering="true"
+                            FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                            Style="flex: 1;" />
+        </RadzenStack>
+    </RadzenStack>
+}
+
+@code {
+    [Parameter]
+    public RtdxStarterViewModel? ViewModel { get; set; }
+
+    [Parameter]
+    public bool ReadOnly { get; set; }
+
+    [Parameter]
+    public bool Disabled { get; set; }
+
+    [Parameter]
+    public EventCallback OnChanged { get; set; }
+
+    private async Task OnPokemonChangedAsync(CreatureIndex value)
+    {
+        if (ViewModel != null)
+        {
+            ViewModel.PokemonId = value;
+            await OnChanged.InvokeAsync();
+        }
+    }
+
+    private async Task OnMoveChangedAsync(int slot, WazaIndex value)
+    {
+        if (ViewModel == null)
+        {
+            return;
+        }
+
+        switch (slot)
+        {
+            case 1: ViewModel.Move1Id = value; break;
+            case 2: ViewModel.Move2Id = value; break;
+            case 3: ViewModel.Move3Id = value; break;
+            case 4: ViewModel.Move4Id = value; break;
+        }
+
+        await OnChanged.InvokeAsync();
+    }
+}

@@ -192,7 +192,8 @@ namespace SkyEditor.RomEditor.Domain.Rtdx.Structures.Executable
 
         // Create the inspector manually instead of using Il2CppInspector.LoadFromStream to avoid
         // reading the ELF a second time.
-        var metadata = new Metadata(metadataStream);
+        var metadata = Metadata.FromStream(metadataStream)
+          ?? throw new InvalidOperationException("Failed to load Il2Cpp metadata.");
         var binary = Il2CppBinary.Load(elfReader, metadata);
         var inspector = new Il2CppInspector.Il2CppInspector(binary, metadata);
 
@@ -231,23 +232,28 @@ namespace SkyEditor.RomEditor.Domain.Rtdx.Structures.Executable
       return IlAppModel.Methods[overloadMethodInfo].MethodCodeAddress;
     }
 
-    private IFileFormatReader CreateAndInitElfReader(Stream binaryStream)
+    private IFileFormatStream CreateAndInitElfReader(Stream binaryStream)
     {
       var elfReaderType = typeof(Il2CppInspector.Il2CppInspector).Assembly.GetType("Il2CppInspector.ElfReader64")
         ?? throw new InvalidOperationException("Could not find Il2CppInspector.ElfReader64 type.");
-      var elfReader = (IFileFormatReader)(Activator.CreateInstance(elfReaderType, binaryStream)
-        ?? throw new InvalidOperationException("Failed to create ElfReader64 instance."));
-      var initMethod = elfReaderType.BaseType?.GetMethod("Init", BindingFlags.Instance | BindingFlags.NonPublic)
+      var elfReader = Activator.CreateInstance(elfReaderType)
+        ?? throw new InvalidOperationException("Failed to create ElfReader64 instance.");
+      if (elfReader is Stream elfStream)
+      {
+        binaryStream.CopyTo(elfStream);
+        elfStream.Position = 0;
+      }
+      var initMethod = elfReaderType.BaseType?.GetMethod("Init", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
         ?? throw new InvalidOperationException("Could not find Init method on ElfReader64.");
       initMethod.Invoke(elfReader, Array.Empty<object>());
-      return elfReader;
+      return (IFileFormatStream)elfReader;
     }
 
-    private void ReadSectionOffsets(IFileFormatReader elfReader)
+    private void ReadSectionOffsets(IFileFormatStream elfReader)
     {
-      var sectionByName = (IDictionary?)(elfReader.GetType().BaseType?.GetField("sectionByName", BindingFlags.Instance
-        | BindingFlags.NonPublic)?.GetValue(elfReader))
-        ?? throw new InvalidOperationException("Could not read sectionByName from ElfReader.");
+      var sectionByName = (IDictionary?)(elfReader.GetType().BaseType?.GetField("SectionByName", BindingFlags.Instance
+        | BindingFlags.NonPublic | BindingFlags.Public)?.GetValue(elfReader))
+        ?? throw new InvalidOperationException("Could not read SectionByName from ElfReader.");
 
       sectionOffsets = new Dictionary<string, ulong>();
       foreach (DictionaryEntry sectionKeyValue in sectionByName)

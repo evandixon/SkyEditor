@@ -15,7 +15,8 @@ namespace SkyEditor.RomEditor.ViewModels.Rtdx
             FileSystem = new SubdirectoryFileSystem(fileSystem ?? PhysicalFileSystem.Instance, model.RomDirectory);
             FilesTab = new NdsRomFilesViewModel(FileSystem);
             GeneralTab = new RtdxRomGeneralViewModel(model);
-            Tabs = [GeneralTab, FilesTab];
+            StartersTab = new RtdxStarterCollectionViewModel(model.GetStarters(), model.GetCommonStrings());
+            Tabs = [GeneralTab, StartersTab, FilesTab];
         }
 
         private readonly RtdxRom model;
@@ -26,8 +27,17 @@ namespace SkyEditor.RomEditor.ViewModels.Rtdx
         public IFileSystem FileSystem { get; }
 
         private RtdxRomGeneralViewModel GeneralTab { get; }
+        private RtdxStarterCollectionViewModel StartersTab { get; }
         private NdsRomFilesViewModel FilesTab { get; }
         public List<ViewModel> Tabs { get; }
+
+        /// <summary>
+        /// Signals that properties on the model were changed and the view model should emit property changed events where appropriate
+        /// </summary>
+        public void ReloadFromModel()
+        {
+            StartersTab.ReloadFromModel();
+        }
 
         public override bool HideFieldNames => true;
 
