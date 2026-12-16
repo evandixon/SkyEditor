@@ -4,7 +4,7 @@ using SkyEditor.IO.FileSystem;
 
 namespace SkyEditor.RomEditor.Models.Psmd.Structures
 {
-    public class CteImage
+    public class CteImage : IDisposable
     {
         public SKBitmap? ContainedImage { get; set; }
 
@@ -15,9 +15,9 @@ namespace SkyEditor.RomEditor.Models.Psmd.Structures
         /// </summary>
         private int PixelLength { get; set; }
 
-        private int Width { get; set; }
+        public int Width { get; private set; }
 
-        private int Height { get; set; }
+        public int Height { get; private set; }
 
         public static async Task<CteImage> OpenFile(string filename, IFileSystem provider)
         {
@@ -180,6 +180,51 @@ namespace SkyEditor.RomEditor.Models.Psmd.Structures
             }
             var header = await file.ReadArrayAsync(0, 4).ConfigureAwait(false);
             return header[0] == 0 && header[1] == 0x63 && header[2] == 0x74 && header[3] == 0x65;
+        }
+
+        public byte[] ToPngBytes()
+        {
+            if (ContainedImage == null)
+            {
+                throw new InvalidOperationException("ContainedImage must not be null.");
+            }
+
+            using var skImage = SKImage.FromBitmap(ContainedImage);
+            using var data = skImage.Encode(SKEncodedImageFormat.Png, 100);
+            return data.ToArray();
+        }
+
+        public void LoadFromPng(byte[] pngBytes)
+        {
+            if (pngBytes == null)
+            {
+                throw new ArgumentNullException(nameof(pngBytes));
+            }
+
+            var decoded = SKBitmap.Decode(pngBytes)
+                ?? throw new InvalidDataException("Could not decode the selected PNG file.");
+
+            if (Width > 0 && Height > 0 && (decoded.Width != Width || decoded.Height != Height))
+            {
+                decoded.Dispose();
+                throw new InvalidDataException($"CTE images must be {Width}x{Height} pixels (got {decoded.Width}x{decoded.Height}).");
+            }
+
+            if (Width == 0 || Height == 0)
+            {
+                Width = decoded.Width;
+                Height = decoded.Height;
+            }
+
+            ContainedImage?.Dispose();
+            ContainedImage = decoded;
+        }
+
+        public void Dispose()
+        {
+            ContainedImage?.Dispose();
+            ContainedImage = null;
+            GC.SuppressFinalize(this);
         }
     }
 }

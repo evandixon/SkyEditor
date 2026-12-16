@@ -73,6 +73,7 @@ namespace SkyEditor.RomEditor.Models.Psmd.Structures
         protected int Sir0Type { get; set; } = 5;
         protected int Sir0FatType { get; set; }
         protected bool UseFilenames { get; set; }
+        public bool UsesFilenames => UseFilenames;
         public bool PreLoadFiles { get; set; }
         public bool EnableMultiReferenceOnSave { get; set; } = true;
         private ConcurrentDictionary<uint, FarcEntry> Entries { get; set; }
@@ -142,102 +143,77 @@ namespace SkyEditor.RomEditor.Models.Psmd.Structures
                 farc.Entries[fileEntry.FilenameHash!.Value] = fileEntry;
             }
 
-            if (!header.UsesFilenames)
-            {
-                await farc.TryInferFilenamesAsync(filename, provider).ConfigureAwait(false);
-            }
-
             return farc;
         }
 
-        private async Task TryInferFilenamesAsync(string filename, IFileSystem provider)
+        public int SetFilenames(SAJD imageDatabase)
         {
-            string? dir = Path.GetDirectoryName(filename);
-            if (string.IsNullOrEmpty(dir))
+            if (imageDatabase == null)
             {
-                return;
+                throw new ArgumentNullException(nameof(imageDatabase));
             }
 
-            switch (Path.GetFileName(filename).ToLowerInvariant())
+            return SetFilenames(imageDatabase.Entries
+                .Where(e => !string.IsNullOrEmpty(e.FileName))
+                .Select(e => e.FileName + ".img"));
+        }
+
+        public async Task<int> SetFilenamesAsync(PokemonGraphicsDatabase graphicsDatabase)
+        {
+            if (graphicsDatabase == null)
             {
-                case "image_2d.bin":
-                    {
-                        string dbPath = Path.Combine(dir, "image_2d_database.bin");
-                        if (provider.FileExists(dbPath))
-                        {
-                            var dbFile = await SAJD.OpenFile(dbPath, provider).ConfigureAwait(false);
-                            SetFilenames(dbFile.Entries.Select(e => e.FileName + ".img"));
-                        }
-                        break;
-                    }
-                case "pokemon_graphic.bin":
-                    {
-                        string dbPath = Path.Combine(dir, "pokemon_graphics_database.bin");
-                        if (provider.FileExists(dbPath))
-                        {
-                            var dbFile = await PokemonGraphicsDatabase.OpenFile(dbPath, provider).ConfigureAwait(false);
-                            SetFilenames(dbFile.Entries.Select(e => e.BgrsFilename).Distinct());
-                            SetFilenames(dbFile.Entries.Select(e => e.SecondaryBgrsFilename + ".bgrs").Distinct());
-
-                            var af = new AsyncFor();
-                            await af.RunForEach(Entries.Values.Where(e => e.Filename == null), async unmatchedFile =>
-                            {
-                                var data = await GetFileDataAsync(unmatchedFile).ConfigureAwait(false);
-                                if (data != null)
-                                {
-                                    using var dataFile = new BinaryFile(data);
-                                    if (await BGRS.IsOfType(dataFile).ConfigureAwait(false))
-                                    {
-                                        var bgrs = new BGRS(data);
-                                        if (!string.IsNullOrEmpty(bgrs.BgrsName))
-                                        {
-                                            SetFilenames(new[] { bgrs.BgrsName + ".bgrs" }, false);
-                                        }
-                                    }
-                                }
-                            }).ConfigureAwait(false);
-
-                            var bchFilenames = new List<string>();
-                            foreach (var bgrsFilename in Entries.Values.Where(e => e.Filename != null && e.Filename.EndsWith(".bgrs", StringComparison.OrdinalIgnoreCase)).Select(e => e.Filename!))
-                            {
-                                var data = await ReadAllBytesAsync("/" + bgrsFilename).ConfigureAwait(false);
-                                var bgrs = new BGRS(data);
-                                bchFilenames.Add(bgrs.ReferencedBchFileName);
-                                foreach (var item in bgrs.Animations)
-                                {
-                                    bchFilenames.Add(item.Name + ".bchmata");
-                                    bchFilenames.Add(item.Name + ".bchskla");
-                                }
-                            }
-
-                            SetFilenames(bchFilenames.Distinct(), false);
-                        }
-                        break;
-                    }
-                case "message.bin":
-                case "message_en.bin":
-                case "message_fr.bin":
-                case "message_ge.bin":
-                case "message_it.bin":
-                case "message_sp.bin":
-                case "message_us.bin":
-                case "message_debug.bin":
-                case "message_debug_en.bin":
-                case "message_debug_fr.bin":
-                case "message_debug_ge.bin":
-                case "message_debug_it.bin":
-                case "message_debug_sp.bin":
-                case "message_debug_us.bin":
-                    {
-                        string dbPath = Path.ChangeExtension(filename, ".lst");
-                        if (provider.FileExists(dbPath))
-                        {
-                            var lines = provider.ReadAllText(dbPath).Split('\n');
-                            SetFilenames(lines.Select(l => Path.GetFileName(l.Trim())));
-                        }
-                        break;
-                    }
+                throw new ArgumentNullException(nameof(graphicsDatabase));
             }
+
+            int count = SetFilenames(graphicsDatabase.Entries.Select(e => e.BgrsFilename).Distinct());
+            count += SetFilenames(graphicsDatabase.Entries.Select(e => e.SecondaryBgrsFilename + ".bgrs").Distinct(), clearCache: false);
+
+            var af = new AsyncFor();
+            await af.RunForEach(Entries.Values.Where(e => e.Filename == null), async unmatchedFile =>
+            {
+                var data = await GetFileDataAsync(unmatchedFile).ConfigureAwait(false);
+                if (data != null)
+                {
+                    using var dataFile = new BinaryFile(data);
+                    if (await BGRS.IsOfType(dataFile).ConfigureAwait(false))
+                    {
+                        var bgrs = new BGRS(data);
+                        if (!string.IsNullOrEmpty(bgrs.BgrsName))
+                        {
+                            Interlocked.Add(ref count, SetFilenames(new[] { bgrs.BgrsName + ".bgrs" }, false));
+                        }
+                    }
+                }
+            }).ConfigureAwait(false);
+
+            var bchFilenames = new List<string>();
+            foreach (var bgrsFilename in Entries.Values
+                .Where(e => e.Filename != null && e.Filename.EndsWith(".bgrs", StringComparison.OrdinalIgnoreCase))
+                .Select(e => e.Filename!))
+            {
+                var data = await ReadAllBytesAsync("/" + bgrsFilename).ConfigureAwait(false);
+                var bgrs = new BGRS(data);
+                bchFilenames.Add(bgrs.ReferencedBchFileName);
+                foreach (var item in bgrs.Animations)
+                {
+                    bchFilenames.Add(item.Name + ".bchmata");
+                    bchFilenames.Add(item.Name + ".bchskla");
+                }
+            }
+
+            count += SetFilenames(bchFilenames.Distinct(), false);
+            return count;
+        }
+
+        public int SetFilenamesFromList(string listContent)
+        {
+            if (listContent == null)
+            {
+                throw new ArgumentNullException(nameof(listContent));
+            }
+
+            var lines = listContent.Split('\n');
+            return SetFilenames(lines.Select(l => Path.GetFileName(l.Trim())));
         }
 
         public static async Task<bool> IsOfType(IReadOnlyBinaryDataAccessor file)

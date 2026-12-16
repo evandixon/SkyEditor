@@ -17,12 +17,12 @@ namespace SkyEditor.RomEditor.ViewModels.Rtdx
             }
 
             PokemonOptions = commonStrings.Pokemon
-                .Select(kv => new RtdxListItem<CreatureIndex>(kv.Value, kv.Key))
+                .Select(kv => new RtdxListItem<CreatureIndex>(FormatDisplayName(kv.Value, kv.Key), kv.Key))
                 .OrderBy(li => li.DisplayName)
                 .ThenBy(li => li.Value)
                 .ToList();
             MoveOptions = commonStrings.Moves
-                .Select(kv => new RtdxListItem<WazaIndex>(kv.Value, kv.Key))
+                .Select(kv => new RtdxListItem<WazaIndex>(FormatDisplayName(kv.Value, kv.Key), kv.Key))
                 .OrderBy(li => li.DisplayName)
                 .ThenBy(li => li.Value)
                 .ToList();
@@ -57,7 +57,7 @@ namespace SkyEditor.RomEditor.ViewModels.Rtdx
         {
             get => PokemonOptionsByValue.TryGetValue(model.PokemonId, out var item)
                 ? item
-                : new RtdxListItem<CreatureIndex>(model.PokemonId.ToString(), model.PokemonId);
+                : new RtdxListItem<CreatureIndex>(FormatFallbackDisplayName(model.PokemonId), model.PokemonId);
             set
             {
                 if (value != null && model.PokemonId != value.Value)
@@ -258,7 +258,17 @@ namespace SkyEditor.RomEditor.ViewModels.Rtdx
         {
             return MoveOptionsByValue.TryGetValue(move, out var item)
                 ? item
-                : new RtdxListItem<WazaIndex>(move.ToString(), move);
+                : new RtdxListItem<WazaIndex>(FormatFallbackDisplayName(move), move);
+        }
+
+        private static string FormatDisplayName<TEnum>(string friendlyName, TEnum value) where TEnum : struct, Enum
+        {
+            return $"{friendlyName} ({Convert.ToInt32(value):D3} {value})";
+        }
+
+        private static string FormatFallbackDisplayName<TEnum>(TEnum value) where TEnum : struct, Enum
+        {
+            return $"{Convert.ToInt32(value):D3} {value}";
         }
 
         private void OnPropertyChanged(string propertyName)
