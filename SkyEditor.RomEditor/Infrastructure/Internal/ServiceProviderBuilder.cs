@@ -1,7 +1,7 @@
 ﻿using Microsoft.Extensions.DependencyInjection;
 using SkyEditor.RomEditor.Infrastructure.Automation.CSharp;
 using SkyEditor.RomEditor.Infrastructure.Automation.Lua;
-using SkyEditor.RomEditor.Domain.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx;
 using System;
 
 namespace SkyEditor.RomEditor.Infrastructure.Internal

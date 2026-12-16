@@ -1,0 +1,187 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
+@using SkyEditor.Blazor.Client.Services
+@inject IFileDialogService FileDialogs
+@inject IJSRuntime JS
+
+<div class="cte-image-editor">
+    <RadzenStack Gap="0.75rem">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="true" Close="@(() => errorMessage = null)">
+                @errorMessage
+            </RadzenAlert>
+        }
+
+        @if (!string.IsNullOrEmpty(imageDataUrl))
+        {
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap" AlignItems="AlignItems.Center">
+                <RadzenButton Text="Save as PNG"
+                              Icon="download"
+                              Click="OnSaveAsPngClicked"
+                              Disabled="@isBusy" />
+
+                @if (FileDialogs.IsNative)
+                {
+                    <RadzenButton Text="Load from PNG"
+                                  Icon="upload"
+                                  ButtonStyle="ButtonStyle.Secondary"
+                                  Click="OnLoadFromPngNativeClicked"
+                                  Disabled="@isBusy" />
+                }
+                else
+                {
+                    <label class="rz-button rz-button-md rz-variant-filled rz-secondary rz-shade-default"
+                           style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.4rem;">
+                        <RadzenIcon Icon="upload" />
+                        <span>Load from PNG</span>
+                        <InputFile accept=".png,image/png" OnChange="OnLoadFromPngBrowserAsync" style="display: none;" disabled="@isBusy" />
+                    </label>
+                }
+            </RadzenStack>
+
+            <div>
+                <img src="@imageDataUrl"
+                     alt="Background Image"
+                     width="@width"
+                     height="@height"
+                     style="image-rendering: pixelated; border: 1px solid var(--rz-border-color, #ccc);" />
+            </div>
+        }
+    </RadzenStack>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public object ViewModel { get; set; } = null!;
+
+    [Parameter]
+    public string? SuggestedFileName { get; set; }
+
+    [Parameter]
+    public EventCallback<object> OnImageChanged { get; set; }
+
+    private string? imageDataUrl;
+    private int width = 0;
+    private int height = 0;
+    private string? errorMessage;
+    private bool isBusy = false;
+
+    protected override void OnParametersSet()
+    {
+        errorMessage = null;
+        RefreshPreview();
+    }
+
+    private void RefreshPreview()
+    {
+        imageDataUrl = null;
+
+        if (ViewModel is SkyEditor.RomEditor.Models.Psmd.Structures.CteImage image)
+        {
+            try
+            {
+                var pngBytes = image.ToPngBytes();
+                width = image.Width;
+                height = image.Height;
+                imageDataUrl = $"data:image/png;base64,{Convert.ToBase64String(pngBytes)}";
+            }
+            catch (Exception ex)
+            {
+                _ = LogErrorAsync(ex);
+                errorMessage = $"Failed to render CTE image: {ex.InnerException?.Message ?? ex.Message}";
+            }
+        }
+    }
+
+    private async Task LogErrorAsync(Exception ex)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("console.error", ex.ToString());
+        }
+        catch
+        {
+            Console.Error.WriteLine(ex);
+        }
+    }
+
+    private async Task OnSaveAsPngClicked()
+    {
+        if (ViewModel is not SkyEditor.RomEditor.Models.Psmd.Structures.CteImage image)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            var pngBytes = image.ToPngBytes();
+            var suggestedName = string.IsNullOrWhiteSpace(SuggestedFileName)
+                ? "background.png"
+                : Path.ChangeExtension(Path.GetFileName(SuggestedFileName), ".png");
+
+            await FileDialogs.SaveFileAsync(suggestedName, pngBytes);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to save PNG: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task OnLoadFromPngNativeClicked()
+    {
+        var picked = await FileDialogs.OpenFileAsync("Load PNG");
+        if (picked == null)
+        {
+            return;
+        }
+
+        var bytes = await picked.ReadAllBytesAsync();
+        await LoadFromPngBytesAsync(bytes);
+    }
+
+    private async Task OnLoadFromPngBrowserAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file == null)
+        {
+            return;
+        }
+
+        using var stream = file.OpenReadStream(maxAllowedSize: 32 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        await LoadFromPngBytesAsync(ms.ToArray());
+    }
+
+    private async Task LoadFromPngBytesAsync(byte[] pngBytes)
+    {
+        if (ViewModel is not SkyEditor.RomEditor.Models.Psmd.Structures.CteImage image)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            image.LoadFromPng(pngBytes);
+            RefreshPreview();
+            await OnImageChanged.InvokeAsync(image);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to load PNG: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+}

@@ -1,6 +1,6 @@
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Psmd.Structures;
+using SkyEditor.RomEditor.Models.Psmd.Structures;
 using SkyEditor.RomEditor.ViewModels.Psmd;
 using SkyEditor.Utilities.AsyncFor;
 

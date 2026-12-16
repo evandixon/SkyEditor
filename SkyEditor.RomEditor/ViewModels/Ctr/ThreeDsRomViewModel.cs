@@ -53,6 +53,11 @@ namespace SkyEditor.RomEditor.ViewModels.Ctr
             return ToModel().Unpack(directoryName, fileSystem, progressReportToken);
         }
 
+        public virtual Task PrepareForSaveAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.CompletedTask;
+        }
+
         public void Dispose()
         {
             model.Dispose();

@@ -1,0 +1,349 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Services
+@inherits FormFieldBase<object?>
+@inject IFileDialogService FileDialogs
+@inject DialogService DialogService
+
+@if (Value == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No backgrounds available.</RadzenText>
+}
+else
+{
+    <RadzenStack Gap="0.75rem">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="true" Close="@(() => errorMessage = null)">
+                @errorMessage
+            </RadzenAlert>
+        }
+
+        <RadzenRow Gap="1rem">
+            <RadzenColumn Size="12" SizeMD="4">
+                <RadzenStack Gap="0.5rem">
+                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                        @if (FileDialogs.IsNative)
+                        {
+                            <RadzenButton Text="Add"
+                                          Icon="add"
+                                          Size="ButtonSize.Small"
+                                          Click="OnAddNativeClicked"
+                                          Disabled="@isBusy" />
+                        }
+                        else
+                        {
+                            <label class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default"
+                                   style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;">
+                                <RadzenIcon Icon="add" />
+                                <span>Add</span>
+                                <InputFile OnChange="OnAddBrowserAsync" style="display: none;" disabled="@isBusy" />
+                            </label>
+                        }
+
+                        <RadzenButton Text="Remove"
+                                      Icon="delete"
+                                      Size="ButtonSize.Small"
+                                      ButtonStyle="ButtonStyle.Danger"
+                                      Click="OnRemoveClicked"
+                                      Disabled="@(isBusy || string.IsNullOrEmpty(selectedPath))" />
+                    </RadzenStack>
+
+                    <RadzenCard Style="padding: 0.25rem;">
+                        @if (isBusy && backgroundItems.Count == 0)
+                        {
+                            <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
+                                Loading backgrounds...
+                            </RadzenText>
+                        }
+                        else if (backgroundItems.Count == 0)
+                        {
+                            <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
+                                No background files found.
+                            </RadzenText>
+                        }
+                        else
+                        {
+                            <RadzenListBox TValue="string"
+                                           Data="@backgroundItems"
+                                           Value="@selectedPath"
+                                           ValueChanged="@OnFileSelectedAsync"
+                                           TextProperty="@nameof(BackgroundListItem.Name)"
+                                           ValueProperty="@nameof(BackgroundListItem.FullPath)"
+                                           Style="width: 100%; height: 500px;" />
+                        }
+                    </RadzenCard>
+                </RadzenStack>
+            </RadzenColumn>
+
+            <RadzenColumn Size="12" SizeMD="8">
+                <RadzenCard>
+                    @if (!string.IsNullOrEmpty(selectedName))
+                    {
+                        <RadzenStack Gap="0.75rem">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+                                <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@selectedName</RadzenText>
+                                <RadzenButton Text="Export"
+                                              Icon="download"
+                                              Size="ButtonSize.Small"
+                                              ButtonStyle="ButtonStyle.Secondary"
+                                              Click="OnExportClicked"
+                                              Disabled="@isBusy" />
+                            </RadzenStack>
+                            @if (selectedImage != null)
+                            {
+                                <CteImageEditor ViewModel="@selectedImage"
+                                                SuggestedFileName="@selectedName"
+                                                OnImageChanged="OnSelectedImageChangedAsync" />
+                            }
+                            else
+                            {
+                                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                                    This file is not a CTE image and cannot be previewed or edited as one, but it can still be exported.
+                                </RadzenText>
+                            }
+                        </RadzenStack>
+                    }
+                    else
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                            Select a background file to preview or edit it.
+                        </RadzenText>
+                    }
+                </RadzenCard>
+            </RadzenColumn>
+        </RadzenRow>
+    </RadzenStack>
+}
+
+@code {
+    private sealed record BackgroundListItem(string Name, string FullPath);
+
+    private List<BackgroundListItem> backgroundItems = [];
+    private string? selectedPath;
+    private string? selectedName;
+    private object? selectedImage;
+    private string? errorMessage;
+    private bool isBusy = false;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm)
+        {
+            isBusy = true;
+            try
+            {
+                await vm.EnsureLoadedAsync();
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Failed to load backgrounds: {ex.Message}";
+            }
+            finally
+            {
+                isBusy = false;
+            }
+        }
+        SyncBackgroundList();
+    }
+
+    private void SyncBackgroundList()
+    {
+        backgroundItems.Clear();
+
+        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm)
+        {
+            backgroundItems = vm.Backgrounds
+                .Select(b => new BackgroundListItem(b.Name, b.FullPath))
+                .ToList();
+
+            if (selectedPath != null && backgroundItems.All(b => !string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase)))
+            {
+                selectedPath = null;
+                selectedName = null;
+                DisposeSelectedImage();
+            }
+        }
+    }
+
+    private async Task OnFileSelectedAsync(string? path)
+    {
+        selectedPath = path;
+        selectedName = backgroundItems.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase))?.Name;
+        errorMessage = null;
+        DisposeSelectedImage();
+
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm)
+        {
+            var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase));
+            if (entry == null)
+            {
+                return;
+            }
+
+            isBusy = true;
+            try
+            {
+                selectedImage = await vm.OpenBackgroundAsync(entry);
+            }
+            catch (Exception ex)
+            {
+                errorMessage = $"Failed to open '{entry.Name}': {ex.Message}";
+            }
+            finally
+            {
+                isBusy = false;
+            }
+        }
+    }
+
+    private async Task OnSelectedImageChangedAsync(object updated)
+    {
+        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm
+            && !string.IsNullOrEmpty(selectedPath)
+            && updated is SkyEditor.RomEditor.Models.Psmd.Structures.CteImage image)
+        {
+            var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
+            if (entry != null)
+            {
+                await vm.SaveBackgroundAsync(entry, image);
+            }
+        }
+    }
+
+    private async Task OnAddNativeClicked()
+    {
+        var picked = await FileDialogs.OpenFileAsync("Add Background File");
+        if (picked == null)
+        {
+            return;
+        }
+
+        var bytes = await picked.ReadAllBytesAsync();
+        await AddFileAsync(picked.Name, bytes);
+    }
+
+    private async Task OnAddBrowserAsync(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file == null)
+        {
+            return;
+        }
+
+        using var stream = file.OpenReadStream(maxAllowedSize: 32 * 1024 * 1024);
+        using var ms = new MemoryStream();
+        await stream.CopyToAsync(ms);
+        await AddFileAsync(file.Name, ms.ToArray());
+    }
+
+    private async Task AddFileAsync(string fileName, byte[] data)
+    {
+        if (Value is not SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm || string.IsNullOrWhiteSpace(fileName))
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            var added = await vm.AddBackgroundAsync(fileName, data);
+            SyncBackgroundList();
+            await OnFileSelectedAsync(added.FullPath);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to add file: {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task OnExportClicked()
+    {
+        if (Value is not SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
+        {
+            return;
+        }
+
+        var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
+        if (entry == null)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            var bytes = await vm.ReadBackgroundBytesAsync(entry);
+            await FileDialogs.SaveFileAsync(entry.Name, bytes);
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to export '{entry.Name}': {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private async Task OnRemoveClicked()
+    {
+        if (Value is not SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
+        {
+            return;
+        }
+
+        var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
+        if (entry == null)
+        {
+            return;
+        }
+
+        var confirmed = await DialogService.Confirm(
+            $"Remove '{entry.Name}'?",
+            "Remove Background",
+            new ConfirmOptions { OkButtonText = "Remove", CancelButtonText = "Cancel" });
+
+        if (confirmed != true)
+        {
+            return;
+        }
+
+        isBusy = true;
+        errorMessage = null;
+        try
+        {
+            await vm.RemoveBackgroundAsync(entry);
+            selectedPath = null;
+            selectedName = null;
+            DisposeSelectedImage();
+            SyncBackgroundList();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Failed to remove '{entry.Name}': {ex.Message}";
+        }
+        finally
+        {
+            isBusy = false;
+        }
+    }
+
+    private void DisposeSelectedImage()
+    {
+        (selectedImage as IDisposable)?.Dispose();
+        selectedImage = null;
+    }
+}

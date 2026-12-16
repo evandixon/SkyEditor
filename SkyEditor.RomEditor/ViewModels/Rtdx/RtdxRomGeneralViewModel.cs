@@ -1,5 +1,5 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Domain.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Rtdx

@@ -1,5 +1,5 @@
 using AwesomeAssertions;
-using SkyEditor.RomEditor.Domain.Rtdx.Structures;
+using SkyEditor.RomEditor.Models.Rtdx.Structures;
 using SkyEditor.RomEditor.Infrastructure;
 using Xunit;
 

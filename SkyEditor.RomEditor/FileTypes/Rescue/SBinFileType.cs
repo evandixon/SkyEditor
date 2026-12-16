@@ -1,6 +1,6 @@
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Rescue.Structures;
+using SkyEditor.RomEditor.Models.Rescue.Structures;
 using SkyEditor.RomEditor.ViewModels.Rescue;
 using SkyEditor.Utilities.AsyncFor;
 

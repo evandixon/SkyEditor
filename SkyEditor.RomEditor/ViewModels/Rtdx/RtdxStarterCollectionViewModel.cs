@@ -1,6 +1,6 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Domain.Rtdx;
-using SkyEditor.RomEditor.Domain.Rtdx.Models;
+using SkyEditor.RomEditor.Models.Rtdx;
+using SkyEditor.RomEditor.Models.Rtdx.Models;
 
 namespace SkyEditor.RomEditor.ViewModels.Rtdx
 {
