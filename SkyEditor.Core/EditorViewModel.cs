@@ -94,14 +94,14 @@ namespace SkyEditor.Core
             return viewModel;
         }
 
-        public async Task<bool> OpenFile(string filename, IFileSystem? fileSystem = null)
+        public async Task<bool> OpenFile(string filename, IFileSystem? fileSystem = null, FileViewModel? parentFile = null)
         {
             fileSystem ??= PhysicalFileSystem.Instance;
             var binaryFile = new BinaryFile(filename, fileSystem)
             {
                 Filename = filename
             };
-            return await OpenFile(binaryFile, fileSystem);
+            return await OpenFile(binaryFile, fileSystem, parentFile);
         }
 
         public async Task<bool> OpenFile(Stream stream, string? filename = null)
@@ -122,7 +122,7 @@ namespace SkyEditor.Core
             return await OpenFile(binaryFile);
         }
 
-        public async Task<bool> OpenFile(BinaryFile binaryFile, IFileSystem? fileSystem = null)
+        public async Task<bool> OpenFile(BinaryFile binaryFile, IFileSystem? fileSystem = null, FileViewModel? parentFile = null)
         {
             var fileExtension = Path.GetExtension(binaryFile.Filename)?.TrimStart('.') ?? string.Empty;
 
@@ -131,7 +131,7 @@ namespace SkyEditor.Core
             {
                 if (await fileType.CanLoad(binaryFile))
                 {
-                    await OpenFile(binaryFile, fileType, fileSystem);
+                    await OpenFile(binaryFile, fileType, fileSystem, parentFile);
                     return true;
                 }
             }
@@ -139,7 +139,7 @@ namespace SkyEditor.Core
             return false;
         }
 
-        public async Task OpenFile(BinaryFile binaryFile, IFileType fileType, IFileSystem? fileSystem = null)
+        public async Task OpenFile(BinaryFile binaryFile, IFileType fileType, IFileSystem? fileSystem = null, FileViewModel? parentFile = null)
         {
             OpenFiles.Add(new FileViewModel
             {
@@ -148,7 +148,8 @@ namespace SkyEditor.Core
                 File = await fileType.Load(binaryFile),
                 FileType = fileType,
                 BinaryFile = binaryFile,
-                FileSystem = fileSystem
+                FileSystem = fileSystem,
+                ParentFile = parentFile
             });
         }
 
@@ -167,7 +168,43 @@ namespace SkyEditor.Core
             return false;
         }
 
+        public IReadOnlyList<FileViewModel> GetDescendantFiles(FileViewModel file)
+        {
+            ArgumentNullException.ThrowIfNull(file);
+
+            var descendants = new List<FileViewModel>();
+            var visited = new HashSet<FileViewModel> { file };
+            var queue = new Queue<FileViewModel>();
+            queue.Enqueue(file);
+
+            while (queue.Count > 0)
+            {
+                var current = queue.Dequeue();
+                foreach (var openFile in OpenFiles)
+                {
+                    if (ReferenceEquals(openFile.ParentFile, current) && visited.Add(openFile))
+                    {
+                        descendants.Add(openFile);
+                        queue.Enqueue(openFile);
+                    }
+                }
+            }
+
+            return descendants;
+        }
+
         public void CloseFile(FileViewModel file)
+        {
+            var descendants = GetDescendantFiles(file);
+            for (var i = descendants.Count - 1; i >= 0; i--)
+            {
+                CloseSingleFile(descendants[i]);
+            }
+
+            CloseSingleFile(file);
+        }
+
+        private void CloseSingleFile(FileViewModel file)
         {
             if (OpenFiles.Remove(file))
             {

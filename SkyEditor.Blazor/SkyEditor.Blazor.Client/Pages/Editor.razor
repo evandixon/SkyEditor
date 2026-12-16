@@ -48,6 +48,9 @@
                                       title="Close" Click="@(() => OnCloseClicked(file))" @onclick:stopPropagation="true" />
                     </Template>
                     <ChildContent>
+                        @{
+                            Func<string, IFileSystem, Task> openFileFromFileSystemCallback = (path, fs) => OpenFileFromFileSystemAsync(path, fs, file);
+                        }
                         <CascadingValue Value="openFileFromFileSystemCallback" IsFixed="true">
                             @if (file.File is ViewModel viewModel)
                             {
@@ -69,7 +72,6 @@
 
     private EditorViewModel editorViewModel = new();
     private int selectedTabIndex;
-    private Func<string, IFileSystem, Task> openFileFromFileSystemCallback => OpenFileFromFileSystemAsync;
     private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
     // Maps non-DynamicUI models and view models to the views that display them
     private static readonly Dictionary<Type, Type> viewTypes = new()
@@ -254,7 +256,29 @@
 
     private async Task OnCloseClicked(FileViewModel fileToClose)
     {
-        if (fileToClose.ShouldConfirmClose())
+        var descendants = editorViewModel.GetDescendantFiles(fileToClose);
+        var hasUnsavedWarning = fileToClose.ShouldConfirmClose() || descendants.Any(f => f.ShouldConfirmClose());
+
+        if (descendants.Count > 0)
+        {
+            var dependentFileNames = string.Join(", ", descendants.Select(f => $"'{f.Name}'"));
+            var message = $"Closing '{fileToClose.Name}' will also close the following open file(s): {dependentFileNames}. Are you sure you want to continue?";
+            if (hasUnsavedWarning)
+            {
+                message += " Unsaved changes will be lost.";
+            }
+
+            var confirmed = await DialogService.Confirm(
+                message,
+                "Close file",
+                new ConfirmOptions { OkButtonText = "Yes", CancelButtonText = "No" });
+
+            if (confirmed != true)
+            {
+                return;
+            }
+        }
+        else if (hasUnsavedWarning)
         {
             var confirmed = await DialogService.Confirm(
                 $"Are you sure you want to close '{fileToClose.Name}'? Unsaved changes will be lost.",
@@ -268,6 +292,10 @@
         }
 
         editorViewModel.CloseFile(fileToClose);
+        if (selectedTabIndex >= editorViewModel.OpenFiles.Count)
+        {
+            selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
+        }
         StateHasChanged();
     }
 
@@ -298,10 +326,10 @@
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
     }
 
-    private async Task OpenFileFromFileSystemAsync(string path, IFileSystem fileSystem)
+    private async Task OpenFileFromFileSystemAsync(string path, IFileSystem fileSystem, FileViewModel parentFile)
     {
         var binaryFile = new BinaryFile(path, fileSystem) { Filename = path };
-        var opened = await editorViewModel.OpenFile(binaryFile, fileSystem);
+        var opened = await editorViewModel.OpenFile(binaryFile, fileSystem, parentFile);
         if (!opened)
         {
             var selectedType = await PromptForFileTypeAsync(Path.GetFileName(path), isDirectory: false);
@@ -310,7 +338,7 @@
                 binaryFile.Dispose();
                 return;
             }
-            await editorViewModel.OpenFile(binaryFile, selectedType, fileSystem);
+            await editorViewModel.OpenFile(binaryFile, selectedType, fileSystem, parentFile);
         }
 
         selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);

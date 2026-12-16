@@ -25,6 +25,11 @@ namespace SkyEditor.Core
         public IFileSystem? FileSystem { get; set; }
 
         /// <summary>
+        /// The parent file from which this file was opened, if any.
+        /// </summary>
+        public FileViewModel? ParentFile { get; set; }
+
+        /// <summary>
         /// True if this item was opened from a directory rather than a single file.
         /// </summary>
         public bool IsDirectory { get; set; }
