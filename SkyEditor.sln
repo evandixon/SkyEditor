@@ -31,6 +31,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor", "SkyE
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AssetStudio", "AssetStudio\AssetStudio.csproj", "{D502B148-C568-4090-893E-41711E4051C0}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SkyEditor.RomEditor.Tests", "SkyEditor.RomEditor.Tests\SkyEditor.RomEditor.Tests.csproj", "{A8C3608C-E0A6-4425-8351-DE9495412ADA}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -239,6 +241,30 @@ Global
 		{D502B148-C568-4090-893E-41711E4051C0}.ReleaseWeb|x64.Build.0 = Debug|Any CPU
 		{D502B148-C568-4090-893E-41711E4051C0}.ReleaseWeb|x86.ActiveCfg = Debug|Any CPU
 		{D502B148-C568-4090-893E-41711E4051C0}.ReleaseWeb|x86.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Debug|x64.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Debug|x86.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.DebugWeb|Any CPU.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.DebugWeb|Any CPU.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.DebugWeb|x64.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.DebugWeb|x64.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.DebugWeb|x86.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.DebugWeb|x86.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Release|x64.ActiveCfg = Release|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Release|x64.Build.0 = Release|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Release|x86.ActiveCfg = Release|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.Release|x86.Build.0 = Release|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.ReleaseWeb|Any CPU.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.ReleaseWeb|Any CPU.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.ReleaseWeb|x64.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.ReleaseWeb|x64.Build.0 = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.ReleaseWeb|x86.ActiveCfg = Debug|Any CPU
+		{A8C3608C-E0A6-4425-8351-DE9495412ADA}.ReleaseWeb|x86.Build.0 = Debug|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
