@@ -127,8 +127,11 @@ namespace SkyEditor.Core.MenuItems
         {
             var fileExtension = Path.GetExtension(binaryFile.Filename)?.TrimStart('.') ?? string.Empty;
 
-            // Prioritize file types with the appropriate extension
-            foreach (var fileType in fileTypes.Where(f => f.SupportsFiles).OrderByDescending(f => f.FileExtensions.Contains(fileExtension, StringComparer.OrdinalIgnoreCase) ? 1 : 0))
+            // Prioritize file types with the appropriate extension, then more derived types before base types
+            foreach (var fileType in fileTypes
+                .Where(f => f.SupportsFiles)
+                .OrderByDescending(f => f.FileExtensions.Contains(fileExtension, StringComparer.OrdinalIgnoreCase) ? 1 : 0)
+                .ThenByDescending(f => GetInheritanceDepth(f.GetType())))
             {
                 if (await fileType.CanLoad(binaryFile))
                 {
@@ -157,7 +160,9 @@ namespace SkyEditor.Core.MenuItems
         public async Task<bool> OpenDirectory(string directoryPath, IFileSystem? fileSystem = null)
         {
             fileSystem ??= PhysicalFileSystem.Instance;
-            foreach (var fileType in fileTypes.Where(f => f.SupportsDirectories))
+            foreach (var fileType in fileTypes
+                .Where(f => f.SupportsDirectories)
+                .OrderByDescending(f => GetInheritanceDepth(f.GetType())))
             {
                 if (await fileType.CanLoadDirectory(directoryPath, fileSystem))
                 {
@@ -244,6 +249,19 @@ namespace SkyEditor.Core.MenuItems
 
             await file.FileType.SaveTo(file.File, file.BinaryFile, progressReportToken);
             await file.BinaryFile.Save();
+        }
+
+        private static int GetInheritanceDepth(Type type)
+        {
+            var depth = 0;
+            var current = type.BaseType;
+            while (current != null)
+            {
+                depth++;
+                current = current.BaseType;
+            }
+
+            return depth;
         }
     }
 }
