@@ -1,6 +1,8 @@
 @using Microsoft.AspNetCore.Components.Forms
+@using Microsoft.JSInterop
 @using SkyEditor.Blazor.Client.Services
 @inject IFileDialogService FileDialogs
+@inject IJSRuntime JS
 
 <div class="bgp-editor">
     <RadzenStack Gap="0.75rem">
@@ -75,7 +77,6 @@
     {
         imageDataUrl = null;
 
-#if !WEB_ONLY
         if (ViewModel is SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
         {
             try
@@ -87,15 +88,26 @@
             }
             catch (Exception ex)
             {
-                errorMessage = $"Failed to render BGP image: {ex.Message}";
+                _ = LogErrorAsync(ex);
+                errorMessage = $"Failed to render BGP image: {ex.InnerException?.Message ?? ex.Message}";
             }
         }
-#endif
+    }
+
+    private async Task LogErrorAsync(Exception ex)
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("console.error", ex.ToString());
+        }
+        catch
+        {
+            Console.Error.WriteLine(ex);
+        }
     }
 
     private async Task OnSaveAsPngClicked()
     {
-#if !WEB_ONLY
         if (ViewModel is not SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
         {
             return;
@@ -120,9 +132,6 @@
         {
             isBusy = false;
         }
-#else
-        await Task.CompletedTask;
-#endif
     }
 
     private async Task OnLoadFromPngNativeClicked()
@@ -153,7 +162,6 @@
 
     private async Task LoadFromPngBytesAsync(byte[] pngBytes)
     {
-#if !WEB_ONLY
         if (ViewModel is not SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
         {
             return;
@@ -175,8 +183,5 @@
         {
             isBusy = false;
         }
-#else
-        await Task.CompletedTask;
-#endif
     }
 }

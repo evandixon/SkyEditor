@@ -113,7 +113,6 @@ else
     {
         backgroundItems.Clear();
 
-#if !WEB_ONLY
         if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm)
         {
             backgroundItems = vm.Backgrounds
@@ -127,7 +126,6 @@ else
                 DisposeSelectedBgp();
             }
         }
-#endif
     }
 
     private async Task OnFileSelectedAsync(string? path)
@@ -142,7 +140,6 @@ else
             return;
         }
 
-#if !WEB_ONLY
         if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm)
         {
             var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase));
@@ -165,14 +162,10 @@ else
                 isBusy = false;
             }
         }
-#else
-        await Task.CompletedTask;
-#endif
     }
 
     private async Task OnSelectedBgpChangedAsync(object updated)
     {
-#if !WEB_ONLY
         if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm
             && !string.IsNullOrEmpty(selectedPath)
             && updated is SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp bgp)
@@ -183,9 +176,6 @@ else
                 await vm.SaveBackgroundAsync(entry, bgp);
             }
         }
-#else
-        await Task.CompletedTask;
-#endif
     }
 
     private async Task OnAddNativeClicked()
@@ -216,7 +206,6 @@ else
 
     private async Task AddFileAsync(string fileName, byte[] data)
     {
-#if !WEB_ONLY
         if (Value is not SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm || string.IsNullOrWhiteSpace(fileName))
         {
             return;
@@ -238,14 +227,10 @@ else
         {
             isBusy = false;
         }
-#else
-        await Task.CompletedTask;
-#endif
     }
 
     private async Task OnRemoveClicked()
     {
-#if !WEB_ONLY
         if (Value is not SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
         {
             return;
@@ -285,9 +270,6 @@ else
         {
             isBusy = false;
         }
-#else
-        await Task.CompletedTask;
-#endif
     }
 
     private void DisposeSelectedBgp()

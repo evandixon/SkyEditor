@@ -137,7 +137,6 @@ else
 
     private void OnOpenRomClicked()
     {
-#if !WEB_ONLY
         if (loadedRom == null)
         {
             return;
@@ -148,6 +147,5 @@ else
             : Path.GetFileName(selectedDirectory?.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)) ?? "rom.nds";
 
         ViewModel.Editor.OpenCustom(displayName, new NdsRomViewModel(loadedRom), RomEditorModule.NdsRomFileType);
-#endif
     }
 }

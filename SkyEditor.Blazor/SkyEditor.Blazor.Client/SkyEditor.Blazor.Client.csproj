@@ -10,32 +10,19 @@
     <Configurations>Debug;Release;DebugWeb;ReleaseWeb</Configurations>
   </PropertyGroup>
 
-  <PropertyGroup Condition="'$(Configuration)' == 'DebugWeb'">
-    <DefineConstants>$(DefineConstants);WEB_ONLY</DefineConstants>
-  </PropertyGroup>
-
-  <PropertyGroup Condition="'$(Configuration)' == 'ReleaseWeb'">
-    <DefineConstants>$(DefineConstants);WEB_ONLY</DefineConstants>
-  </PropertyGroup>
-
-  <ItemGroup Condition="'$(Configuration)' == 'DebugWeb' Or '$(Configuration)' == 'ReleaseWeb'">
-    <Content Remove="Components\NdsRomBuilder.razor" />
-    <Content Remove="Components\NdsRomGeneralField.razor" />
-    <Content Remove="Components\ThreeDsRomGeneralField.razor" />
-  </ItemGroup>
-
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components" Version="11.0.1" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageReference Include="Microsoft.Extensions.Localization" Version="11.0.1" />
     <PackageReference Include="Mimeo.DynamicUI.Blazor" Version="2.1.0" />
+    <PackageReference Include="SkiaSharp.NativeAssets.WebAssembly" Version="4.159.0" />
     <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.3" />
     <PackageReference Include="VCDiff" Version="5.1.0" />
   </ItemGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\..\SkyEditor.DsRomPatcher\SkyEditor.DsRomPatcher.csproj" />
-    <ProjectReference Include="..\..\SkyEditor.RomEditor\SkyEditor.RomEditor.csproj" Condition="'$(Configuration)' != 'DebugWeb' And '$(Configuration)' != 'ReleaseWeb'" />
+    <ProjectReference Include="..\..\SkyEditor.RomEditor\SkyEditor.RomEditor.csproj" />
     <ProjectReference Include="..\..\SkyEditor.SaveEditor\SkyEditor.SaveEditor.csproj" />
   </ItemGroup>
 

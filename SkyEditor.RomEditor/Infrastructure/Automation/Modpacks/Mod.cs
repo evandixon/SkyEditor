@@ -1,9 +1,4 @@
 ﻿using SkyEditor.IO.FileSystem;
-using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
-using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Infrastructure.Automation.Modpacks
 {
@@ -25,10 +20,6 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Modpacks
                 if (string.Equals(extension, ".csx", StringComparison.OrdinalIgnoreCase))
                 {
                     scriptType = ScriptType.CSharp;
-                }
-                else if (string.Equals(extension, ".lua", StringComparison.OrdinalIgnoreCase))
-                {
-                    scriptType = ScriptType.Lua;
                 }
                 else
                 {
@@ -57,9 +48,6 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation.Modpacks
                 {
                     case ScriptType.CSharp:
                         await context.ExecuteCSharp(script.Value).ConfigureAwait(false);
-                        break;
-                    case ScriptType.Lua:
-                        context.ExecuteLua(script.Value);
                         break;
                     default:
                         throw new InvalidOperationException("Unsupported script type: " + script.Type.ToString("f"));

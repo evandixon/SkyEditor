@@ -77,10 +77,8 @@
     {
         [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
         [typeof(XdeltaPatchViewModel)] = typeof(XdeltaPatchEditor),
-#if !WEB_ONLY
         [typeof(NdsRomBuilderViewModel)] = typeof(NdsRomBuilder),
         [typeof(SkyEditor.RomEditor.Domain.Explorers.Structures.Bgp)] = typeof(BgpEditor),
-#endif
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
@@ -99,11 +97,9 @@
         [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
-#if !WEB_ONLY
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
         [nameof(SkyEditor.RomEditor.ViewModels.NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
         [nameof(SkyEditor.RomEditor.ViewModels.ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
-#endif
         [nameof(ModFileGeneralViewModel)] = typeof(ModFileGeneralField),
         ["pathtree"] = typeof(PathTreeField),
         ["renametable"] = typeof(ModRenameTableField),
@@ -115,9 +111,7 @@
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
-#if !WEB_ONLY
         editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule());
-#endif
         editorViewModel.RegisterModule(new DsRomPatcherModule());
     }
 
@@ -357,7 +351,6 @@
 
     private void OpenNdsRomBuilder()
     {
-#if !WEB_ONLY
         var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is NdsRomBuilderViewModel);
         if (existing == null)
         {
@@ -365,7 +358,6 @@
             existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
         }
         selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
-#endif
     }
 
     private async Task<byte[]> GetSaveBytes(FileViewModel file, ProgressReportToken? progressReportToken = null)
