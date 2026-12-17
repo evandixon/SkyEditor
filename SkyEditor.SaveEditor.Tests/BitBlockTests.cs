@@ -1,4 +1,5 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using SkyEditor.SaveEditor.Infrastructure;
 
 namespace SkyEditor.SaveEditor.Tests
 {

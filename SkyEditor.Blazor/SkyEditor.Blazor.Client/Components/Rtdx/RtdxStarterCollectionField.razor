@@ -1,0 +1,34 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.RomEditor.ViewModels.Rtdx
+@inherits FormFieldBase<object?>
+
+@{
+    var target = Value as RtdxStarterCollectionViewModel ?? ViewModel as RtdxStarterCollectionViewModel;
+}
+
+@if (target == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No starters available.</RadzenText>
+}
+else
+{
+    <RadzenRow Gap="1rem">
+        <RadzenColumn Size="12" SizeMD="4">
+            <RadzenListBox TValue="RtdxStarterViewModel"
+                           Data="@target.Starters"
+                           @bind-Value="target.SelectedStarter"
+                           Style="width: 100%; height: 420px;">
+                <Template Context="starter">
+                    <span>@starter?.Pokemon.DisplayName</span>
+                </Template>
+            </RadzenListBox>
+        </RadzenColumn>
+
+        <RadzenColumn Size="12" SizeMD="8">
+            <RtdxStarterView ViewModel="@target.SelectedStarter"
+                             ReadOnly="@ReadOnly"
+                             Disabled="@Disabled"
+                             OnChanged="@(() => InvokeAsync(StateHasChanged))" />
+        </RadzenColumn>
+    </RadzenRow>
+}

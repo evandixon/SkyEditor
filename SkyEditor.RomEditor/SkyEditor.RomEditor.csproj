@@ -4,15 +4,24 @@
     <TargetFramework>net11.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Crc32.NET" Version="2.1.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp.Scripting" Version="5.13.0" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="11.0.1" />
     <PackageReference Include="Mimeo.DynamicUI" Version="2.1.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
+    <PackageReference Include="NoisyCowStudios.Il2CppInspector" Version="2021.1.0" />
+    <PackageReference Include="NsoElfConverterDotNet" Version="1.0.0" />
+    <PackageReference Include="SkiaSharp" Version="4.159.0" />
     <PackageReference Include="SkyEditor.CtrToolkit" Version="3.0.1" />
-    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.3" />
+    <PackageReference Include="SkyEditor.NdsToolkit" Version="3.0.4" />
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\AssetStudio\AssetStudio.csproj" />
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
   </ItemGroup>
 

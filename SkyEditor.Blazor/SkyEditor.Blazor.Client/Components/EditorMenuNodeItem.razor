@@ -1,4 +1,5 @@
 @using SkyEditor.Core
+@using SkyEditor.Core.MenuItems
 
 @if (Node.Children.Count > 0)
 {
@@ -33,7 +34,7 @@ else
 
     private async Task OnClick(MenuItemEventArgs args)
     {
-        if (Node.MenuItem != null && (Node.Children.Count == 0 || Node.MenuItem.ClickDelegate != null))
+        if (Node.MenuItem != null && Node.Children.Count == 0)
         {
             await OnNodeClicked.InvokeAsync(Node);
         }
