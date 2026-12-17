@@ -319,6 +319,57 @@ namespace SkyEditor.RomEditor.Models.Common.Structures
             this.Write(index, bytes);
         }
 
+        public void WriteByte(byte value)
+        {
+            Write(Length, value);
+        }
+
+        public void WriteInt16(short value)
+        {
+            Span<byte> buf = stackalloc byte[2];
+            System.Buffers.Binary.BinaryPrimitives.WriteInt16LittleEndian(buf, value);
+            Write(Length, 2, buf);
+        }
+
+        public void WriteUInt16(ushort value)
+        {
+            Span<byte> buf = stackalloc byte[2];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt16LittleEndian(buf, value);
+            Write(Length, 2, buf);
+        }
+
+        public void WriteInt32(int value)
+        {
+            WriteInt32(Length, value);
+        }
+
+        public void WriteUInt32(uint value)
+        {
+            Span<byte> buf = stackalloc byte[4];
+            System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(buf, value);
+            Write(Length, 4, buf);
+        }
+
+        public void WriteOptionalPointer(int target)
+        {
+            if (target != 0)
+            {
+                WritePointer(Length, target);
+            }
+            else
+            {
+                WriteInt32(Length, 0);
+            }
+        }
+
+        public void AlignTo(int alignment, byte paddingByte = 0)
+        {
+            while (Length % alignment != 0)
+            {
+                WriteByte(paddingByte);
+            }
+        }
+
         public void WriteInt32(long offset, int value)
         {
             EnsureLengthIsLargeEnough((int)offset + 4);
