@@ -56,6 +56,7 @@ jobs:
             -c Release \
             -r ${{ matrix.rid }} \
             -o "${{ github.workspace }}/publish-work/${{ matrix.rid }}" \
+            --self-contained true \
             -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
 
       - name: Upload artifact
