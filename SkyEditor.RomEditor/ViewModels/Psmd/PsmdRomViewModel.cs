@@ -1,4 +1,5 @@
 using Mimeo.DynamicUI;
+using SkyEditor.Core;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Domain.Psmd;
 using SkyEditor.RomEditor.ViewModels.Nds;
@@ -9,14 +10,14 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
 {
     public class PsmdRomViewModel : ViewModel
     {
-        public PsmdRomViewModel(PsmdRom model, IFileSystem? fileSystem = null)
+        public PsmdRomViewModel(PsmdRom model, IFileSystem? fileSystem = null, SkyEditorOptions? options = null)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             RomDirectory = model.RomDirectory;
             FileSystem = new SubdirectoryFileSystem(fileSystem ?? PhysicalFileSystem.Instance, model.RomDirectory);
             GeneralTab = new PsmdRomGeneralViewModel(model);
             FilesTab = new NdsRomFilesViewModel(FileSystem);
-            Tabs = [GeneralTab, FilesTab];
+            Tabs = options?.DeveloperMode == true ? [GeneralTab, FilesTab] : [GeneralTab];
         }
 
         private readonly PsmdRom model;

@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.Core.FileTypes;
 using SkyEditor.CtrToolkit;
 using SkyEditor.IO.Binary;
@@ -10,6 +11,13 @@ namespace SkyEditor.RomEditor.FileTypes.Psmd
 {
     public class PsmdRomFileType : FileTypeBase<PsmdRomViewModel>
     {
+        private readonly SkyEditorOptions? options;
+
+        public PsmdRomFileType(SkyEditorOptions? options = null)
+        {
+            this.options = options;
+        }
+
         public override string Name => "Pokemon Super Mystery Dungeon ROM (Directory / 3DS)";
         public override List<string> FileExtensions { get; } = ["3ds", "cia"];
         public override List<string> FileMimeTypes { get; } = ["application/x-nintendo-3ds-rom"];
@@ -19,7 +27,7 @@ namespace SkyEditor.RomEditor.FileTypes.Psmd
 
         public override async Task<PsmdRomViewModel> Load(BinaryFile file)
         {
-            return new PsmdRomViewModel(new PsmdRom(await ThreeDsRom.Load(file).ConfigureAwait(false)));
+            return new PsmdRomViewModel(new PsmdRom(await ThreeDsRom.Load(file).ConfigureAwait(false)), options: options);
         }
 
         public override Task<bool> CanLoadDirectory(string path, IFileSystem fileSystem)
@@ -31,7 +39,7 @@ namespace SkyEditor.RomEditor.FileTypes.Psmd
 
         public override Task<PsmdRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
         {
-            return Task.FromResult(new PsmdRomViewModel(new PsmdRom(path, fileSystem), fileSystem));
+            return Task.FromResult(new PsmdRomViewModel(new PsmdRom(path, fileSystem), fileSystem, options));
         }
 
         public override Task<BinaryFile> SaveAsNew(PsmdRomViewModel file, ProgressReportToken? progressReportToken = null)

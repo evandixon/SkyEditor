@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.Core.FileTypes;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
@@ -9,6 +10,13 @@ namespace SkyEditor.RomEditor.FileTypes.Nds
 {
     public class NdsRomFileType : BinaryFileTypeBase<NdsRomViewModel>
     {
+        public NdsRomFileType(SkyEditorOptions? options = null)
+        {
+            Options = options;
+        }
+
+        protected SkyEditorOptions? Options { get; }
+
         public override string Name => "Nintendo DS ROM";
         public override List<string> FileExtensions { get; } = ["nds"];
         public override List<string> FileMimeTypes { get; } = ["application/nds"];
@@ -21,7 +29,7 @@ namespace SkyEditor.RomEditor.FileTypes.Nds
 
         public override async Task<NdsRomViewModel> Load(BinaryFile file)
         {
-            return new NdsRomViewModel(await NdsRom.LoadFromFile(file));
+            return new NdsRomViewModel(await NdsRom.LoadFromFile(file), Options);
         }
 
         public override Task<bool> CanLoadDirectory(string path, IFileSystem fileSystem)
@@ -31,7 +39,7 @@ namespace SkyEditor.RomEditor.FileTypes.Nds
 
         public override Task<NdsRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
         {
-            return Task.FromResult(new NdsRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem)));
+            return Task.FromResult(new NdsRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem), Options));
         }
 
         public override async Task<BinaryFile> SaveAsNew(NdsRomViewModel file, ProgressReportToken? progressReportToken = null)

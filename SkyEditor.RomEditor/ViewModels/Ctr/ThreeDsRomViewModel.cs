@@ -1,4 +1,5 @@
 using Mimeo.DynamicUI;
+using SkyEditor.Core;
 using SkyEditor.CtrToolkit;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.Utilities.AsyncFor;
@@ -7,7 +8,7 @@ namespace SkyEditor.RomEditor.ViewModels.Ctr
 {
     public class ThreeDsRomViewModel : ViewModel, IUnpackableRomViewModel, IDisposable
     {
-        public ThreeDsRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd)
+        public ThreeDsRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd, SkyEditorOptions? options = null)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             Format = format;
@@ -15,7 +16,7 @@ namespace SkyEditor.RomEditor.ViewModels.Ctr
             General = new ThreeDsRomGeneralViewModel(model, format);
             Files = new ThreeDsRomFilesViewModel(model.FileSystem);
             Partitions = new ThreeDsRomPartitionsViewModel(model.Partitions);
-            Tabs = [General, Files, Partitions];
+            Tabs = options?.DeveloperMode == true ? [General, Files, Partitions] : [General];
         }
 
         private readonly ThreeDsRom model;
