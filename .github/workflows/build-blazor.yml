@@ -57,7 +57,6 @@ jobs:
             -r ${{ matrix.rid }} \
             --self-contained true \
             -o "${{ github.workspace }}/publish-work/${{ matrix.rid }}" \
-            --self-contained true \
             -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
 
       - name: Run tests
