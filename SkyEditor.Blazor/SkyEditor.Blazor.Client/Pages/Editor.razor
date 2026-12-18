@@ -17,6 +17,8 @@
 @implements IDisposable
 
 @inject IFileDialogService FileDialogs
+@inject IUserSettingsService UserSettings
+@inject SkyEditorOptions Options
 @inject IEditorInteractionService InteractionService
 @inject DialogService DialogService
 
@@ -27,9 +29,6 @@
     <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
     <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
     <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
-    <RadzenMenuItem Icon="settings" Text="Tools">
-        <RadzenMenuItem Icon="difference" Text="DS Patch Creator" Click="OnOpenDsPatchCreatorClicked" />
-    </RadzenMenuItem>
     @foreach (var node in editorViewModel.GetMenuTree())
     {
         <EditorMenuNodeItem Node="node" ActiveViewModel="@(activeFile?.File)" OnNodeClicked="OnCustomMenuItemClicked" />
@@ -112,9 +111,10 @@
     {
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
+        editorViewModel.RegisterModule(new SkyEditorCoreModule(UserSettings));
         editorViewModel.RegisterModule(new PmdSaveEditorModule());
-        editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule());
-        editorViewModel.RegisterModule(new DsRomPatcherModule());
+        editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule(Options));
+        editorViewModel.RegisterModule(new DsRomPatcherModule(Options));
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -233,11 +233,6 @@
         }
 
         yield return new FileDialogFilter("All Files", ["*"]);
-    }
-
-    private void OnOpenDsPatchCreatorClicked(MenuItemEventArgs args)
-    {
-        OpenDsPatchCreator();
     }
 
     private async Task OnCustomMenuItemClicked(EditorMenuNode node)
@@ -359,17 +354,6 @@
             new DialogOptions { Width = "520px", CloseDialogOnOverlayClick = true });
 
         return result as IFileType;
-    }
-
-    private void OpenDsPatchCreator()
-    {
-        var existing = editorViewModel.OpenFiles.FirstOrDefault(f => f.File is DsPatchCreatorViewModel);
-        if (existing == null)
-        {
-            var viewModel = new DsPatchCreatorViewModel();
-            existing = editorViewModel.OpenCustom(viewModel.Name, viewModel);
-        }
-        selectedTabIndex = editorViewModel.OpenFiles.IndexOf(existing);
     }
 
     private async Task<byte[]> GetSaveBytes(FileViewModel file, ProgressReportToken? progressReportToken = null)

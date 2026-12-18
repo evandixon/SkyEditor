@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
@@ -9,13 +10,17 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
 {
     public class ExplorersSkyRomFileType : NdsRomFileType
     {
+        public ExplorersSkyRomFileType(SkyEditorOptions? options = null) : base(options)
+        {
+        }
+
         public override string Name => "Pokemon Mystery Dungeon: Explorers of Sky ROM";
 
         public override Task<bool> CanLoad(BinaryFile file) => ExplorersSkyRomViewModel.IsOfType(file);
 
         public override async Task<NdsRomViewModel> Load(BinaryFile file)
         {
-            return new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file));
+            return new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file), Options);
         }
 
         public override Task<bool> CanLoadDirectory(string path, IFileSystem fileSystem)
@@ -25,7 +30,7 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
 
         public override Task<NdsRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
         {
-            return Task.FromResult<NdsRomViewModel>(new ExplorersSkyRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem)));
+            return Task.FromResult<NdsRomViewModel>(new ExplorersSkyRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem), Options));
         }
     }
 }

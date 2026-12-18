@@ -13,7 +13,7 @@ namespace SkyEditor.Blazor.Client
         {
             var builder = WebAssemblyHostBuilder.CreateDefault(args);
 
-            builder.Services.AddSkyEditorClientServices();
+            builder.Services.AddSkyEditorClientServices(builder.Configuration);
 
             await builder.Build().RunAsync();
         }

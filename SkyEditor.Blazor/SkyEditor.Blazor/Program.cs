@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components.Web;
 using SkyEditor.Blazor.Client;
 using SkyEditor.Blazor.Client.Services;
 using SkyEditor.Blazor.Components;
+using SkyEditor.Core;
 #if !WEB_ONLY
 using SkyEditor.Blazor.Services;
 using ElectronNET.API;
@@ -37,6 +38,20 @@ namespace SkyEditor.Blazor
 
             var builder = WebApplication.CreateBuilder(args);
 
+#if !WEB_ONLY
+            if (electronMode)
+            {
+                try
+                {
+                    builder.Configuration.AddJsonFile(ElectronUserSettingsService.GetSettingsFilePath(), optional: true, reloadOnChange: true);
+                }
+                catch (Exception ex) when (ex is InvalidDataException or FormatException or IOException or UnauthorizedAccessException)
+                {
+                    Console.Error.WriteLine($"Failed to load user settings override: {ex.Message}");
+                }
+            }
+#endif
+
             // Add services to the container.
             var razorComponents = builder.Services.AddRazorComponents()
                 .AddInteractiveWebAssemblyComponents();
@@ -47,13 +62,14 @@ namespace SkyEditor.Blazor
             }
 #endif
 
-            builder.Services.AddSkyEditorClientServices();
+            builder.Services.AddSkyEditorClientServices(builder.Configuration);
 
 #if !WEB_ONLY
             if (electronMode)
             {
-                // Override the browser upload/download implementation with native dialogs.
+                // Override the browser upload/download implementation with native dialogs, and enable user settings overrides.
                 builder.Services.AddScoped<IFileDialogService, ElectronFileDialogService>();
+                builder.Services.AddScoped<IUserSettingsService, ElectronUserSettingsService>();
 
                 builder.Services.AddElectron();
 

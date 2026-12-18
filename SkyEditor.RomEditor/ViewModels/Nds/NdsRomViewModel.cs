@@ -1,4 +1,5 @@
 using Mimeo.DynamicUI;
+using SkyEditor.Core;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
@@ -9,14 +10,14 @@ namespace SkyEditor.RomEditor.ViewModels.Nds
 {
     public class NdsRomViewModel : ViewModel, IUnpackableRomViewModel, IDisposable
     {
-        public NdsRomViewModel(NdsRom model)
+        public NdsRomViewModel(NdsRom model, SkyEditorOptions? options = null)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
 
             General = new NdsRomOverviewViewModel(model);
             Details = new NdsRomGeneralViewModel(model.Header);
             Files = new NdsRomFilesViewModel(model.FileSystem);
-            Tabs = [General, Details, Files];
+            Tabs = options?.DeveloperMode == true ? [General, Details, Files] : [General];
         }
 
         protected readonly NdsRom model;

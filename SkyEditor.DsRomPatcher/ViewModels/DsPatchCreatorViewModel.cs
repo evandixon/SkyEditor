@@ -1,4 +1,4 @@
-namespace SkyEditor.Blazor.Client.Components.DsRomPatcher
+namespace SkyEditor.DsRomPatcher.ViewModels
 {
     public class DsPatchCreatorViewModel
     {
