@@ -64,6 +64,7 @@ jobs:
         shell: bash
         run: |
           dotnet test --project SkyEditor.Core.Tests/SkyEditor.Core.Tests.csproj -c Release
+          dotnet test --project SkyEditor.SaveEditor.Tests/SkyEditor.SaveEditor.Tests.csproj -c Release
           dotnet test --project SkyEditor.RomEditor.Tests/SkyEditor.RomEditor.Tests.csproj -c Release
 
       - name: Upload artifact
