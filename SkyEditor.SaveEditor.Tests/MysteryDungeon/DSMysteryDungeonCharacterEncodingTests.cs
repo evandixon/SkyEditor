@@ -1,18 +1,17 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
 using SkyEditor.SaveEditor.MysteryDungeon.Explorers;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Xunit;
 
 namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
 {
-    [TestClass]
     public class DSMysteryDungeonCharacterEncodingTests
     {
         public const string TestCategory = "Character Encoding";
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void BasicNamesTests()
         {
             var e = new DSMysteryDungeonCharacterEncoding();
@@ -30,12 +29,12 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             {
                 var bytes = e.GetBytes(item);
                 var back = e.GetString(bytes);
-                Assert.AreEqual(item, back);
+                Assert.Equal(item, back);
             }
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void BasicEscapeTests()
         {
             var e = new DSMysteryDungeonCharacterEncoding();
@@ -48,12 +47,12 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             {
                 var bytes = e.GetBytes(item);
                 var back = e.GetString(bytes);
-                Assert.AreEqual(item, back);
+                Assert.Equal(item, back);
             }
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void ByteCountTests()
         {
             var data = new Dictionary<string, int>
@@ -68,12 +67,12 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             foreach (var item in data)
             {
                 var count = e.GetByteCount(item.Key);
-                Assert.AreEqual(item.Value, count);
+                Assert.Equal(item.Value, count);
             }
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void NullCharacterTest()
         {
             var e = new DSMysteryDungeonCharacterEncoding();
@@ -95,11 +94,11 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
                 0x75
             };
             var back = e.GetString(sequence);
-            Assert.AreEqual("Poochyena", back);
+            Assert.Equal("Poochyena", back);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void BinaryToStringToBinary()
         {
             var e = new DSMysteryDungeonCharacterEncoding();
@@ -117,7 +116,7 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             var sequenceString = e.GetString(sequence);
             //Should be "Poochyena"
             byte[] convertedBack = e.GetBytes(sequenceString);
-            Assert.IsTrue(sequence.SequenceEqual(convertedBack), "Resulting byte array is not equal to the original sequence");
+            Assert.True(sequence.SequenceEqual(convertedBack), "Resulting byte array is not equal to the original sequence");
         }
     }
 }

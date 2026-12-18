@@ -1,10 +1,10 @@
-using Microsoft.VisualStudio.TestTools.UnitTesting;
+using AwesomeAssertions;
 using SkyEditor.SaveEditor.MysteryDungeon.Explorers;
 using System.Linq;
+using Xunit;
 
 namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
 {
-    [TestClass]
     public class SkySaveDataTests
     {
         public const string TestCategory = "Explorers of Sky Data Tests";
@@ -19,20 +19,20 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             return new SkySave(GetTestSaveData());
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void TestChecksumsValid()
         {
             var save = GetTestSave();
-            Assert.IsTrue(save.IsPrimaryChecksumValid());
-            Assert.IsTrue(save.IsSecondaryChecksumValid());
-            Assert.IsTrue(save.IsQuickSaveChecksumValid());
+            Assert.True(save.IsPrimaryChecksumValid());
+            Assert.True(save.IsSecondaryChecksumValid());
+            Assert.True(save.IsQuickSaveChecksumValid());
 
-            Assert.AreEqual(save.PrimaryChecksum, save.SecondaryChecksum, "Primary and backup checksums should match.");
+            save.PrimaryChecksum.Should().Be(save.SecondaryChecksum, "Primary and backup checksums should match.");
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void TestFixChecksums()
         {
             var save = GetTestSave();
@@ -40,138 +40,138 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
 
             save2.RecalculateChecksums();
 
-            Assert.AreEqual(save.PrimaryChecksum, save2.PrimaryChecksum);
-            Assert.AreEqual(save.SecondaryChecksum, save2.SecondaryChecksum);
-            Assert.AreEqual(save.QuicksaveChecksum, save2.QuicksaveChecksum);
+            Assert.Equal(save.PrimaryChecksum, save2.PrimaryChecksum);
+            Assert.Equal(save.SecondaryChecksum, save2.SecondaryChecksum);
+            Assert.Equal(save.QuicksaveChecksum, save2.QuicksaveChecksum);
 
-            Assert.AreEqual(save.PrimaryChecksum, save.SecondaryChecksum, "Primary and backup checksums should match.");
+            save.PrimaryChecksum.Should().Be(save.SecondaryChecksum, "Primary and backup checksums should match.");
         }
 
         #region General
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_TeamName_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual("Blue", save.TeamName);
+            Assert.Equal("Blue", save.TeamName);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_TeamName_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual("Blue", newSave.TeamName);
+            Assert.Equal("Blue", newSave.TeamName);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_Adventres_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(128, save.NumberOfAdventures);
+            Assert.Equal(128, save.NumberOfAdventures);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_Adventures_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(128, newSave.NumberOfAdventures);
+            Assert.Equal(128, newSave.NumberOfAdventures);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_ExplorersRank_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(SkyExplorerRank.Diamond, save.ExplorerRank);
+            Assert.Equal(SkyExplorerRank.Diamond, save.ExplorerRank);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_ExplorersRank_Edit()
         {
             var save = GetTestSave();
 
             save.ExplorerRank = SkyExplorerRank.Normal;
-            Assert.AreEqual(SkyExplorerRank.Normal, save.ExplorerRank);
-            Assert.AreEqual(0, save.ExplorerRankPoints);
+            Assert.Equal(SkyExplorerRank.Normal, save.ExplorerRank);
+            Assert.Equal(0, save.ExplorerRankPoints);
 
             save.ExplorerRank = SkyExplorerRank.Guildmaster;
-            Assert.AreEqual(SkyExplorerRank.Guildmaster, save.ExplorerRank);
-            Assert.AreEqual(100000, save.ExplorerRankPoints);
+            Assert.Equal(SkyExplorerRank.Guildmaster, save.ExplorerRank);
+            Assert.Equal(100000, save.ExplorerRankPoints);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_ExplorersRankPoints_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(3820, save.ExplorerRankPoints);
+            Assert.Equal(3820, save.ExplorerRankPoints);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_ExplorersRankPoints_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(3820, newSave.ExplorerRankPoints);
+            Assert.Equal(3820, newSave.ExplorerRankPoints);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_StoredMoney_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(44459, save.StoredMoney);
+            Assert.Equal(44459, save.StoredMoney);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_StoredMoney_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(44459, newSave.StoredMoney);
+            Assert.Equal(44459, newSave.StoredMoney);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_HeldMoney_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(42, save.HeldMoney);
+            Assert.Equal(42, save.HeldMoney);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_HeldMoney_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(42, newSave.HeldMoney);
+            Assert.Equal(42, newSave.HeldMoney);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_SpEpisodeHeldMoney_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(0, save.SpEpisodeHeldMoney);
+            Assert.Equal(0, save.SpEpisodeHeldMoney);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void General_SpEpisodeHeldMoney_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(0, newSave.SpEpisodeHeldMoney);
+            Assert.Equal(0, newSave.SpEpisodeHeldMoney);
         }
 
         #endregion
@@ -180,29 +180,29 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
 
         private void TestItem(ExplorersItem item, int id, int containedItem, int quantity, bool isBox, bool isUsedTM, bool isStackable)
         {
-            Assert.AreEqual(id, item.ID);
-            Assert.AreEqual(containedItem, item.ContainedItemID);
-            Assert.AreEqual(quantity, item.Quantity);
-            Assert.AreEqual(isBox, item.IsBox);
-            Assert.AreEqual(isUsedTM, item.IsUsedTM);
-            Assert.AreEqual(isStackable, item.IsStackableItem);
+            Assert.Equal(id, item.ID);
+            Assert.Equal(containedItem, item.ContainedItemID);
+            Assert.Equal(quantity, item.Quantity);
+            Assert.Equal(isBox, item.IsBox);
+            Assert.Equal(isUsedTM, item.IsUsedTM);
+            Assert.Equal(isStackable, item.IsStackableItem);
         }
 
         private void TestHeldItem(SkyHeldItem item, int id, int containedItem, int quantity, bool isBox, bool isUsedTM, bool isStackable, int heldBy)
         {
-            Assert.IsTrue(item.IsValid, "Invalid items shouldn't be accessible");
-            Assert.AreEqual(id, item.ID);
-            Assert.AreEqual(containedItem, item.ContainedItemID);
-            Assert.AreEqual(quantity, item.Quantity);
-            Assert.AreEqual(isBox, item.IsBox);
-            Assert.AreEqual(isUsedTM, item.IsUsedTM);
-            Assert.AreEqual(isStackable, item.IsStackableItem);
-            Assert.AreEqual(heldBy, (int)item.Holder);
+            Assert.True(item.IsValid, "Invalid items shouldn't be accessible");
+            Assert.Equal(id, item.ID);
+            Assert.Equal(containedItem, item.ContainedItemID);
+            Assert.Equal(quantity, item.Quantity);
+            Assert.Equal(isBox, item.IsBox);
+            Assert.Equal(isUsedTM, item.IsUsedTM);
+            Assert.Equal(isStackable, item.IsStackableItem);
+            Assert.Equal(heldBy, (int)item.Holder);
         }
 
         private void TestStoredItems(SkySave save)
         {
-            Assert.AreEqual(321, save.StoredItems.Count);
+            Assert.Equal(321, save.StoredItems.Count);
 
             // Page 1
             TestItem(save.StoredItems[0], 37, 0, 1, false, false, false); // Def scarf
@@ -240,16 +240,16 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             TestItem(save.StoredItems[320], 714, 0, 1, false, false, false); // Grotle Twig
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void StoredItems_Read()
         {
             var save = GetTestSave();
             TestStoredItems(save);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void StoredItems_Write()
         {
             var save = GetTestSave();
@@ -259,13 +259,13 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             // Test raw data
             for (int i = 0; i < save.StoredItems.Count; i++)
             {
-                Assert.AreEqual(save.StoredItems[i], newSave.StoredItems[i]);
+                Assert.Equal(save.StoredItems[i], newSave.StoredItems[i]);
             }
         }
 
         private void TestHeldItems(SkySave save)
         {
-            Assert.AreEqual(12, save.HeldItems.Count);
+            Assert.Equal(12, save.HeldItems.Count);
             TestHeldItem(save.HeldItems[0], 131, 0, 1, false, false, false, 0); // Gray Gummi
             TestHeldItem(save.HeldItems[1], 128, 0, 1, false, false, false, 0); // Sky Gummi
             TestHeldItem(save.HeldItems[2], 123, 0, 1, false, false, false, 0); // Yellow Gummi
@@ -281,16 +281,16 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             TestHeldItem(save.HeldItems[11], 373, 132, 1, true, false, false, 0); // Nifty Box (Purple Gummi)
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void HeldItems_Read()
         {
             var save = GetTestSave();
             TestHeldItems(save);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void HeldItems_Write()
         {
             var save = GetTestSave();
@@ -300,18 +300,18 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             // Test raw data
             for (int i = 0; i < save.HeldItems.Count; i++)
             {
-                Assert.AreEqual(save.HeldItems[i], newSave.HeldItems[i]);
+                Assert.Equal(save.HeldItems[i], newSave.HeldItems[i]);
             }
         }
 
-        public void EnsureNoSpEpisodeHeldItems()
+        private void EnsureNoSpEpisodeHeldItems()
         {
-            Assert.AreEqual(0, GetTestSave().SpEpisodeHeldItems.Count);
+            Assert.Empty(GetTestSave().SpEpisodeHeldItems);
         }
 
-        public void EnsureNoFriendRescueHeldItems()
+        private void EnsureNoFriendRescueHeldItems()
         {
-            Assert.AreEqual(0, GetTestSave().FriendRescueHeldItems.Count);
+            Assert.Empty(GetTestSave().FriendRescueHeldItems);
         }
 
         #endregion
@@ -320,31 +320,31 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
 
         private void TestStoredPokemon(SkySave save)
         {
-            Assert.AreEqual(97, save.StoredPokemon.Count);
+            Assert.Equal(97, save.StoredPokemon.Count);
 
             // Player
-            Assert.AreEqual(490, save.StoredPokemon[0].ID.ID);
-            Assert.AreEqual(false, save.StoredPokemon[0].ID.IsFemale);
-            Assert.AreEqual(60, save.StoredPokemon[0].Level);
-            Assert.AreEqual("Evan", save.StoredPokemon[0].Name);
+            Assert.Equal(490, save.StoredPokemon[0].ID.ID);
+            Assert.False(save.StoredPokemon[0].ID.IsFemale);
+            Assert.Equal(60, save.StoredPokemon[0].Level);
+            Assert.Equal("Evan", save.StoredPokemon[0].Name);
 
             // Partner
-            Assert.AreEqual(430, save.StoredPokemon[1].ID.ID);
-            Assert.AreEqual(false, save.StoredPokemon[1].ID.IsFemale);
-            Assert.AreEqual(59, save.StoredPokemon[1].Level);
-            Assert.AreEqual("Empoleon", save.StoredPokemon[1].Name);
+            Assert.Equal(430, save.StoredPokemon[1].ID.ID);
+            Assert.False(save.StoredPokemon[1].ID.IsFemale);
+            Assert.Equal(59, save.StoredPokemon[1].Level);
+            Assert.Equal("Empoleon", save.StoredPokemon[1].Name);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void StoredPokemon_Read()
         {
             var save = GetTestSave();
             TestStoredPokemon(save);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void StoredPokemon_Write()
         {
             var save = GetTestSave();
@@ -354,7 +354,7 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             // Ensure raw data is equal
             for (int i = 0; i < save.StoredPokemon.Count; i++)
             {
-                Assert.IsTrue(save.StoredPokemon[i].GetStoredPokemonBits().Bits.SequenceEqual(newSave.StoredPokemon[i].GetStoredPokemonBits().Bits));
+                Assert.True(save.StoredPokemon[i].GetStoredPokemonBits().Bits.SequenceEqual(newSave.StoredPokemon[i].GetStoredPokemonBits().Bits));
             }
         }
 
@@ -364,31 +364,31 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
 
         private void TestActivePokemon(SkySave save)
         {
-            Assert.AreEqual(2, save.ActivePokemon.Count);
+            Assert.Equal(2, save.ActivePokemon.Count);
 
             // Player
-            Assert.AreEqual(490, save.ActivePokemon[0].ID.ID);
-            Assert.AreEqual(false, save.ActivePokemon[0].ID.IsFemale);
-            Assert.AreEqual(60, save.ActivePokemon[0].Level);
-            Assert.AreEqual("Evan", save.ActivePokemon[0].Name);
+            Assert.Equal(490, save.ActivePokemon[0].ID.ID);
+            Assert.False(save.ActivePokemon[0].ID.IsFemale);
+            Assert.Equal(60, save.ActivePokemon[0].Level);
+            Assert.Equal("Evan", save.ActivePokemon[0].Name);
 
             // Partner
-            Assert.AreEqual(430, save.ActivePokemon[1].ID.ID);
-            Assert.AreEqual(false, save.ActivePokemon[1].ID.IsFemale);
-            Assert.AreEqual(59, save.ActivePokemon[1].Level);
-            Assert.AreEqual("Empoleon", save.ActivePokemon[1].Name);
+            Assert.Equal(430, save.ActivePokemon[1].ID.ID);
+            Assert.False(save.ActivePokemon[1].ID.IsFemale);
+            Assert.Equal(59, save.ActivePokemon[1].Level);
+            Assert.Equal("Empoleon", save.ActivePokemon[1].Name);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void ActivePokemon_Read()
         {
             var save = GetTestSave();
             TestActivePokemon(save);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void ActivePokemon_Write()
         {
             var save = GetTestSave();
@@ -399,12 +399,12 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
             // Ensure raw data is equal
             for (int i = 0; i < save.ActivePokemon.Count; i++)
             {
-                Assert.IsTrue(save.ActivePokemon[i].GetActivePokemonBits().Bits.SequenceEqual(newSave.ActivePokemon[i].GetActivePokemonBits().Bits));
+                Assert.True(save.ActivePokemon[i].GetActivePokemonBits().Bits.SequenceEqual(newSave.ActivePokemon[i].GetActivePokemonBits().Bits));
             }
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void ActivePokemon_Gender_Write()
         {
             var pokemon = new SkyActivePokemon
@@ -414,114 +414,114 @@ namespace SkyEditor.SaveEditor.Tests.MysteryDungeon
                 Name = "Evan"
             };
             var roundTrippedPokemon = new SkyActivePokemon(pokemon.GetActivePokemonBits());
-            Assert.AreEqual(490, roundTrippedPokemon.ID.ID);
-            Assert.IsTrue(roundTrippedPokemon.ID.IsFemale);
-            Assert.AreEqual(1090, roundTrippedPokemon.ID.RawID);
+            Assert.Equal(490, roundTrippedPokemon.ID.ID);
+            Assert.True(roundTrippedPokemon.ID.IsFemale);
+            Assert.Equal(1090, roundTrippedPokemon.ID.RawID);
 
             var save = GetTestSave();
             save.ActivePokemon[0].ID.IsFemale = true;
             var newSave = new SkySave(save.ToByteArray());
 
-            Assert.AreEqual(490, newSave.ActivePokemon[0].ID.ID);
-            Assert.IsTrue(newSave.ActivePokemon[0].ID.IsFemale);
-            Assert.AreEqual(430, newSave.ActivePokemon[1].ID.ID);
-            Assert.IsFalse(newSave.ActivePokemon[1].ID.IsFemale);
+            Assert.Equal(490, newSave.ActivePokemon[0].ID.ID);
+            Assert.True(newSave.ActivePokemon[0].ID.IsFemale);
+            Assert.Equal(430, newSave.ActivePokemon[1].ID.ID);
+            Assert.False(newSave.ActivePokemon[1].ID.IsFemale);
         }
 
         #endregion
 
         #region History
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPlayerPokemon_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(489, save.OriginalPlayerPokemon.ID);
-            Assert.IsFalse(save.OriginalPlayerPokemon.IsFemale);
+            Assert.Equal(489, save.OriginalPlayerPokemon.ID);
+            Assert.False(save.OriginalPlayerPokemon.IsFemale);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPlayerPokemon_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(489, newSave.OriginalPlayerPokemon.ID);
-            Assert.IsFalse(newSave.OriginalPlayerPokemon.IsFemale);
+            Assert.Equal(489, newSave.OriginalPlayerPokemon.ID);
+            Assert.False(newSave.OriginalPlayerPokemon.IsFemale);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPartnerPokemon_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(428, save.OriginalPartnerPokemon.ID);
-            Assert.IsFalse(save.OriginalPartnerPokemon.IsFemale);
+            Assert.Equal(428, save.OriginalPartnerPokemon.ID);
+            Assert.False(save.OriginalPartnerPokemon.IsFemale);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPartnerPokemon_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(428, newSave.OriginalPartnerPokemon.ID);
-            Assert.IsFalse(newSave.OriginalPartnerPokemon.IsFemale);
+            Assert.Equal(428, newSave.OriginalPartnerPokemon.ID);
+            Assert.False(newSave.OriginalPartnerPokemon.IsFemale);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPlayerName_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual("Evan", save.OriginalPlayerName);
+            Assert.Equal("Evan", save.OriginalPlayerName);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPlayerName_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual("Evan", newSave.OriginalPlayerName);
+            Assert.Equal("Evan", newSave.OriginalPlayerName);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPartnerName_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual("Piplup", save.OriginalPartnerName);
+            Assert.Equal("Piplup", save.OriginalPartnerName);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void OriginalPartnerName_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual("Piplup", newSave.OriginalPartnerName);
+            Assert.Equal("Piplup", newSave.OriginalPartnerName);
         }
         #endregion
 
         #region Settings
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void WindowFrameType_Read()
         {
             var save = GetTestSave();
-            Assert.AreEqual(5, save.WindowFrameType);
+            Assert.Equal(5, save.WindowFrameType);
         }
 
-        [TestMethod]
-        [TestCategory(TestCategory)]
+        [Fact]
+        [Trait("Category", TestCategory)]
         public void WindowFrameType_Write()
         {
             var save = GetTestSave();
             var newSave = new SkySave(save.ToByteArray());
-            Assert.AreEqual(5, newSave.WindowFrameType);
+            Assert.Equal(5, newSave.WindowFrameType);
         }
         #endregion
     }
