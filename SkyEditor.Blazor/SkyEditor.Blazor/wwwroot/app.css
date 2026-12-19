@@ -18,6 +18,8 @@ html, body {
 }
 
 html[data-bs-theme="dark"], html[data-bs-theme="dark"] body {
+    --rz-base-background-color: #1e1e1e;
+    --rz-text-color: #e0e0e0;
     --rz-menu-top-item-color: var(--rz-text-color);
     --rz-menu-top-item-hover-color: var(--rz-text-color);
     --rz-menu-top-item-selected-color: var(--rz-text-color);

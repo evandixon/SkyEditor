@@ -7,6 +7,7 @@ namespace SkyEditor.Core
     {
         event Action<SkyEditorOptions>? SettingsSaved;
         bool CanEditUserSettings { get; }
+        Task InitializeAsync();
         SkyEditorOptions LoadUserSettings();
         Task SaveUserSettingsAsync(SkyEditorOptions options);
     }

@@ -21,6 +21,8 @@ namespace SkyEditor.Blazor.Services
 
         public bool CanEditUserSettings => true;
 
+        public Task InitializeAsync() => Task.CompletedTask;
+
         public static string GetSettingsFilePath()
         {
             var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);

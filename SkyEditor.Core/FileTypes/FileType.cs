@@ -38,7 +38,17 @@ namespace SkyEditor.Core.FileTypes
 
         public virtual bool CanSave(FileViewModel file)
         {
-            return file.Filename != null && (!file.IsDirectory || !SupportsFiles);
+            if (file.Filename == null)
+            {
+                return false;
+            }
+
+            if (SupportsFiles)
+            {
+                return file.FileSystem != null && !file.IsDirectory;
+            }
+
+            return true;
         }
 
         public virtual bool CanSaveAs(FileViewModel file) => true;

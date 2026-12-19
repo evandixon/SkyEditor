@@ -9,6 +9,23 @@
     <ResourcePreloader />
     <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
+    <script>
+        (function () {
+            try {
+                let raw = localStorage.getItem('skyEditor.userSettings');
+                let theme = 'SystemDefault';
+                if (raw) {
+                    let parsed = JSON.parse(raw);
+                    if (parsed && parsed.Theme) {
+                        theme = parsed.Theme;
+                    }
+                }
+                let isDark = theme === 'Dark' ||
+                    (theme !== 'Light' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+            } catch (e) { }
+        })();
+    </script>
     <link rel="stylesheet" href="@Assets["SkyEditor.Blazor.styles.css"]" />
     <link rel="stylesheet" href="_content/Mimeo.DynamicUI.Blazor/app.css" />
     <ImportMap />

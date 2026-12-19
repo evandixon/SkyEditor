@@ -13,6 +13,23 @@
     document.body.removeChild(a);
 };
 
+window.userSettingsInterop = {
+    load: () => {
+        try {
+            return localStorage.getItem('skyEditor.userSettings');
+        } catch {
+            return null;
+        }
+    },
+    save: (json) => {
+        try {
+            localStorage.setItem('skyEditor.userSettings', json);
+        } catch {
+            // Ignore storage errors (e.g. private browsing quota)
+        }
+    }
+};
+
 window.themeInterop = {
     isDarkMode: () => {
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
