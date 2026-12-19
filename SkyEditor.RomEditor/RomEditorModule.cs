@@ -8,7 +8,6 @@ using SkyEditor.RomEditor.FileTypes.Nds;
 using SkyEditor.RomEditor.FileTypes.Psmd;
 using SkyEditor.RomEditor.FileTypes.Rescue;
 using SkyEditor.RomEditor.FileTypes.Rtdx;
-using SkyEditor.RomEditor.MenuItems;
 
 namespace SkyEditor.RomEditor
 {
@@ -85,9 +84,7 @@ namespace SkyEditor.RomEditor
             }
 
             FileTypes = fileTypes;
-            MenuItems = options?.DeveloperMode == true
-                ? [new ExtractRomMenuItem()]
-                : [];
+            MenuItems = [];
         }
 
         public override IEnumerable<IFileType> FileTypes { get; }

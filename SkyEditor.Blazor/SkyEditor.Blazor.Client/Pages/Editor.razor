@@ -52,14 +52,16 @@
                             Func<string, IFileSystem, Task> openFileFromFileSystemCallback = (path, fs) => OpenFileFromFileSystemAsync(path, fs, file);
                         }
                         <CascadingValue Value="openFileFromFileSystemCallback" IsFixed="true">
-                            @if (file.File is ViewModel viewModel)
-                            {
-                                <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
-                            }
-                            else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
-                            {
-                                <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
-                            }
+                            <CascadingValue Value="file" IsFixed="true">
+                                @if (file.File is ViewModel viewModel)
+                                {
+                                    <DynamicEditForm ViewModel="viewModel" ShowSubmitButton="false" CustomFormFieldTypes="customFormFieldTypes" />
+                                }
+                                else if (file.File != null && viewTypes.TryGetValue(file.File.GetType(), out var viewType))
+                                {
+                                    <DynamicComponent Type="viewType" Parameters="@(new Dictionary<string, object?> { ["ViewModel"] = file.File })" />
+                                }
+                            </CascadingValue>
                         </CascadingValue>
                     </ChildContent>
                 </RadzenTabsItem>
