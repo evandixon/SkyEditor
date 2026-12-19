@@ -1,9 +1,13 @@
 ﻿@using Radzen.Blazor
 @using SkyEditor.Blazor.Client.Services
+@using SkyEditor.Core
 @inherits LayoutComponentBase
+@implements IDisposable
 @inject IFileDialogService FileDialogs
 @inject IJSRuntime JS
 @inject ThemeService ThemeService
+@inject SkyEditorOptions Options
+@inject IUserSettingsService UserSettings
 
 <RadzenComponents />
 
@@ -39,6 +43,14 @@ else
 
 @code {
     private DotNetObjectReference<MainLayout>? _objRef;
+    private ThemeMode currentThemeMode;
+
+    protected override void OnInitialized()
+    {
+        base.OnInitialized();
+        currentThemeMode = Options.Theme;
+        UserSettings.SettingsSaved += OnSettingsSaved;
+    }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
@@ -48,15 +60,9 @@ else
 
             try
             {
-                // 1. Detect initial OS theme
-                bool isDark = await JS.InvokeAsync<bool>("themeInterop.isDarkMode");
+                await ApplyConfiguredThemeAsync();
 
-                // The dark theme doesn't actually work yet
-                isDark = false;
-
-                ApplyRadzenTheme(isDark);
-
-                // 2. Listen for OS theme changes while app is running
+                // Listen for OS theme changes while app is running
                 await JS.InvokeVoidAsync("themeInterop.listenForThemeChanges", _objRef);
             }
             catch (JSDisconnectedException)
@@ -69,24 +75,89 @@ else
     }
 
     [JSInvokable]
-    public void OnSystemThemeChanged(bool isDark)
+    public async Task OnSystemThemeChanged(bool isDark)
     {
-        ApplyRadzenTheme(isDark);
-        InvokeAsync(StateHasChanged);
+        if (currentThemeMode != ThemeMode.SystemDefault)
+        {
+            return;
+        }
+
+        try
+        {
+            await ApplyThemeAsync(isDark);
+            await InvokeAsync(StateHasChanged);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
     }
 
-    private void ApplyRadzenTheme(bool isDark)
+    private void OnSettingsSaved(SkyEditorOptions savedOptions)
     {
-        // Replace with your preferred Radzen theme pair (e.g., "standard" / "standard-dark")
+        currentThemeMode = savedOptions.Theme;
+        _ = InvokeAsync(async () =>
+        {
+            try
+            {
+                await ApplyConfiguredThemeAsync();
+                StateHasChanged();
+            }
+            catch (JSDisconnectedException)
+            {
+            }
+            catch (TaskCanceledException)
+            {
+            }
+        });
+    }
+
+    private async Task ApplyConfiguredThemeAsync()
+    {
+        try
+        {
+            bool isDark = currentThemeMode switch
+            {
+                ThemeMode.Dark => true,
+                ThemeMode.Light => false,
+                _ => await JS.InvokeAsync<bool>("themeInterop.isDarkMode"),
+            };
+
+            await ApplyThemeAsync(isDark);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+    }
+
+    private async Task ApplyThemeAsync(bool isDark)
+    {
         var targetTheme = isDark ? "material-dark" : "material";
         if (ThemeService.Theme != targetTheme)
         {
             ThemeService.SetTheme(targetTheme);
         }
+
+        try
+        {
+            await JS.InvokeVoidAsync("themeInterop.setTheme", isDark);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
     }
 
     public void Dispose()
     {
+        UserSettings.SettingsSaved -= OnSettingsSaved;
         _objRef?.Dispose();
     }
 }

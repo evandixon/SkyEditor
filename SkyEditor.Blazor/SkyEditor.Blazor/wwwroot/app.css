@@ -1,5 +1,7 @@
 html, body {
     font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    background-color: var(--rz-base-background-color, var(--bs-body-bg));
+    color: var(--rz-text-color, var(--bs-body-color));
     --rz-menu-top-item-color: #000;
     --rz-menu-top-item-hover-color: #000;
     --rz-menu-top-item-selected-color: #000;
@@ -15,8 +17,24 @@ html, body {
     --rz-tabs-padding: 0.5rem;
 }
 
+html[data-bs-theme="dark"], html[data-bs-theme="dark"] body {
+    --rz-menu-top-item-color: var(--rz-text-color);
+    --rz-menu-top-item-hover-color: var(--rz-text-color);
+    --rz-menu-top-item-selected-color: var(--rz-text-color);
+    --rz-menu-top-item-icon-color: var(--rz-text-color);
+    --rz-menu-top-item-icon-hover-color: var(--rz-text-color);
+    --rz-menu-top-item-icon-selected-color: var(--rz-text-color);
+    --rz-menu-top-item-background-color: var(--rz-base-700);
+    --rz-menu-top-item-hover-background-color: var(--rz-base-600);
+    --rz-menu-top-item-selected-background-color: var(--rz-base-600);
+}
+
 a, .btn-link {
     color: #006bb7;
+}
+
+html[data-bs-theme="dark"] a, html[data-bs-theme="dark"] .btn-link {
+    color: var(--rz-link-color, #6ea8fe);
 }
 
 .btn-primary {

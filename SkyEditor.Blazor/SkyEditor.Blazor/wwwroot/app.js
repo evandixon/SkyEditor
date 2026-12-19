@@ -17,6 +17,9 @@ window.themeInterop = {
     isDarkMode: () => {
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
     },
+    setTheme: (isDark) => {
+        document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+    },
     listenForThemeChanges: (dotNetHelper) => {
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
         mediaQuery.addEventListener('change', (e) => {

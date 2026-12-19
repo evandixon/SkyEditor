@@ -11,13 +11,20 @@ namespace SkyEditor.Blazor.Client.Services
             this.options = options ?? throw new ArgumentNullException(nameof(options));
         }
 
+        public event Action<SkyEditorOptions>? SettingsSaved
+        {
+            add { }
+            remove { }
+        }
+
         public bool CanEditUserSettings => false;
 
         public SkyEditorOptions LoadUserSettings()
         {
             return new SkyEditorOptions
             {
-                DeveloperMode = options.DeveloperMode
+                DeveloperMode = options.DeveloperMode,
+                Theme = options.Theme
             };
         }
 
