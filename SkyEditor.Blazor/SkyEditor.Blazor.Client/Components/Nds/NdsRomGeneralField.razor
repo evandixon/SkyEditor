@@ -1,7 +1,13 @@
 @using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.Core
+@using SkyEditor.Core.FileTypes
+@using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor.ViewModels
 @inherits FormFieldBase<object?>
 @inject DialogService DialogService
+@inject IEditorInteractionService InteractionService
+@inject IFileDialogService FileDialogs
 
 @{
     var target = Value as NdsRomOverviewViewModel ?? ViewModel as NdsRomOverviewViewModel;
@@ -15,13 +21,73 @@
             <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0"><strong>Game Code:</strong> @target.GameCode</RadzenText>
         </RadzenStack>
 
-        <div>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            @if (FileDialogs.IsNative)
+            {
+                if (CurrentFile?.IsDirectory == true)
+                {
+                    <RadzenButton Text="Pack" Icon="save" Click="@(() => OnPackClicked(target))" />
+                }
+                else
+                {
+                    <RadzenButton Text="Unpack" Icon="folder_zip" Click="@(() => OnUnpackClicked(target))" />
+                }
+            }
             <RadzenButton Text="Apply Patch" Icon="handyman" Click="@(() => OnApplyPatchClicked(target))" />
-        </div>
+        </RadzenStack>
     </RadzenStack>
 }
 
 @code {
+    [CascadingParameter]
+    private FileViewModel? CurrentFile { get; set; }
+
+    private async Task OnPackClicked(NdsRomOverviewViewModel target)
+    {
+        if (!FileDialogs.IsNative)
+        {
+            return;
+        }
+
+        var suggestedName = !string.IsNullOrWhiteSpace(target.GameTitle) ? $"{target.GameTitle}.nds" : "rom.nds";
+        var path = await FileDialogs.ShowSaveFileDialogAsync(
+            suggestedName,
+            [new FileDialogFilter("Nintendo DS ROM", ["nds"])]);
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        await InteractionService.RunWithProgressAsync(
+            "Packing ROM",
+            $"Packing ROM to '{path}'...",
+            token => CurrentFile?.FileType != null
+                ? CurrentFile.FileType.SaveToFile(CurrentFile.File, path, token)
+                : target.Rom.Save(path, token));
+    }
+
+    private async Task OnUnpackClicked(NdsRomOverviewViewModel target)
+    {
+        if (!InteractionService.SupportsFolderPicker)
+        {
+            await InteractionService.ShowMessageAsync(
+                "Unpack ROM",
+                "Unpacking a ROM to a folder is only supported in Electron mode.");
+            return;
+        }
+
+        var directory = await InteractionService.PickFolderAsync("Select destination folder for unpacked ROM");
+        if (string.IsNullOrEmpty(directory))
+        {
+            return;
+        }
+
+        await InteractionService.RunWithProgressAsync(
+            "Unpacking ROM",
+            $"Unpacking ROM to '{directory}'...",
+            token => target.Rom.Unpack(directory, PhysicalFileSystem.Instance, token));
+    }
+
     private async Task OnApplyPatchClicked(NdsRomOverviewViewModel target)
     {
         var romName = !string.IsNullOrWhiteSpace(target.GameTitle) ? $"{target.GameTitle}.nds" : "rom.nds";
