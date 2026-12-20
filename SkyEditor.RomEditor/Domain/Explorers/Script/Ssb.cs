@@ -404,7 +404,7 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Script
 
         private static async Task LoadStringListAsync(int numStrings, int stringStart, IBinaryDataAccessor f, List<string> target, bool isConstantTable)
         {
-            var encoding = new Windows1252Encoding();
+            var encoding = new Pmd2StringEncoding();
             int stringPosition = stringStart;
             if (!isConstantTable)
             {
@@ -413,14 +413,14 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Script
             for (int count = 0; count < numStrings; count++)
             {
                 string s = await f.ReadNullTerminatedStringAsync(stringPosition, encoding).ConfigureAwait(false);
-                stringPosition += s.Length + 1;
+                stringPosition += encoding.GetByteCount(s) + 1;
                 target.Add(s);
             }
         }
 
         private static List<byte> GenerateStringTable(List<string> sourceDictionary, ushort sizeConstantsWords)
         {
-            var encoding = new Windows1252Encoding();
+            var encoding = new Pmd2StringEncoding();
             var stringSection = new List<byte>();
             var pointerSection = new List<byte>();
             ushort offset = (ushort)(sourceDictionary.Count * 2 + sizeConstantsWords * 2);
