@@ -75,7 +75,13 @@ namespace SkyEditor.Blazor
 
                 builder.UseElectron(args, async () =>
                 {
-                    bool isDark = await Electron.NativeTheme.ShouldUseDarkColorsAsync();
+                    var skyEditorOptions = builder.Configuration.Get<SkyEditorOptions>() ?? new SkyEditorOptions();
+                    bool isDark = skyEditorOptions.Theme switch
+                    {
+                        ThemeMode.Dark => true,
+                        ThemeMode.Light => false,
+                        _ => await Electron.NativeTheme.ShouldUseDarkColorsAsync(),
+                    };
                     var options = new BrowserWindowOptions
                     {
                         Show = false,

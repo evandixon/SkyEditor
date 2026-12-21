@@ -92,19 +92,17 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Structures
         {
             var result = new LanguageString();
             uint offset1 = BitConverter.ToUInt32(bytes, 0);
-            var encoding = new Windows1252Encoding();
+            var encoding = new Pmd2StringEncoding();
 
             for (int count = 0; count <= (int)offset1 - 5; count += 4)
             {
                 uint startOffset = BitConverter.ToUInt32(bytes, count);
                 uint endOffset = startOffset;
-                var sb = new StringBuilder();
                 while (endOffset < bytes.Length && bytes[endOffset] != 0)
                 {
-                    sb.Append(encoding.GetString(bytes, (int)endOffset, 1));
                     endOffset++;
                 }
-                result.Items.Add(sb.ToString());
+                result.Items.Add(encoding.GetString(bytes, (int)startOffset, (int)(endOffset - startOffset)));
             }
 
             return result;
@@ -112,7 +110,7 @@ namespace SkyEditor.RomEditor.Domain.Explorers.Structures
 
         public byte[] ToByteArray()
         {
-            var encoding = new Windows1252Encoding();
+            var encoding = new Pmd2StringEncoding();
             var offsets = new uint[Items.Count + 1];
             var stringDataBytes = new List<byte>();
 

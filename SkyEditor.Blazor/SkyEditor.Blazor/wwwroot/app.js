@@ -13,9 +13,29 @@
     document.body.removeChild(a);
 };
 
+window.localStorageInterop = {
+    getItem: (key) => {
+        try {
+            return localStorage.getItem(key);
+        } catch {
+            return null;
+        }
+    },
+    setItem: (key, value) => {
+        try {
+            localStorage.setItem(key, value);
+        } catch {
+            // Ignore storage errors (e.g. private browsing quota)
+        }
+    }
+};
+
 window.themeInterop = {
     isDarkMode: () => {
         return window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    },
+    setTheme: (isDark) => {
+        document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
     },
     listenForThemeChanges: (dotNetHelper) => {
         const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');

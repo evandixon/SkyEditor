@@ -17,7 +17,11 @@ namespace SkyEditor.Blazor.Services
             this.currentOptions = currentOptions ?? throw new ArgumentNullException(nameof(currentOptions));
         }
 
+        public event Action<SkyEditorOptions>? SettingsSaved;
+
         public bool CanEditUserSettings => true;
+
+        public Task InitializeAsync() => Task.CompletedTask;
 
         public static string GetSettingsFilePath()
         {
@@ -47,7 +51,8 @@ namespace SkyEditor.Blazor.Services
 
             return new SkyEditorOptions
             {
-                DeveloperMode = currentOptions.DeveloperMode
+                DeveloperMode = currentOptions.DeveloperMode,
+                Theme = currentOptions.Theme
             };
         }
 
@@ -64,6 +69,9 @@ namespace SkyEditor.Blazor.Services
 
             var json = JsonSerializer.Serialize(options, JsonOptions);
             await File.WriteAllTextAsync(path, json);
+
+            currentOptions.Theme = options.Theme;
+            SettingsSaved?.Invoke(options);
         }
     }
 }
