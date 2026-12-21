@@ -6,6 +6,8 @@ namespace SkyEditor.Blazor.Client.Services
 {
     public class WebUserSettingsService : IUserSettingsService
     {
+        private const string StorageKey = "skyEditor.userSettings";
+
         private static readonly JsonSerializerOptions JsonOptions = new()
         {
             PropertyNameCaseInsensitive = true
@@ -26,10 +28,10 @@ namespace SkyEditor.Blazor.Client.Services
 
         public async Task InitializeAsync()
         {
-            try
+            var json = await js.TryInvokeAsync<string?>("localStorageInterop.getItem", StorageKey);
+            if (!string.IsNullOrWhiteSpace(json))
             {
-                var json = await js.InvokeAsync<string?>("userSettingsInterop.load");
-                if (!string.IsNullOrWhiteSpace(json))
+                try
                 {
                     var loaded = JsonSerializer.Deserialize<SkyEditorOptions>(json, JsonOptions);
                     if (loaded != null)
@@ -38,10 +40,10 @@ namespace SkyEditor.Blazor.Client.Services
                         options.Theme = loaded.Theme;
                     }
                 }
-            }
-            catch (Exception ex) when (ex is JsonException or JSException or JSDisconnectedException or TaskCanceledException or InvalidOperationException)
-            {
-                // Ignore invalid stored settings or JS interop unavailability during prerender.
+                catch (JsonException)
+                {
+                    // Ignore invalid stored settings.
+                }
             }
         }
 
@@ -62,14 +64,7 @@ namespace SkyEditor.Blazor.Client.Services
             options.Theme = newOptions.Theme;
 
             var json = JsonSerializer.Serialize(options, JsonOptions);
-            try
-            {
-                await js.InvokeVoidAsync("userSettingsInterop.save", json);
-            }
-            catch (Exception ex) when (ex is JSException or JSDisconnectedException or TaskCanceledException)
-            {
-                // Ignore JS interop errors if the circuit is disconnected or cancelled.
-            }
+            await js.TryInvokeVoidAsync("localStorageInterop.setItem", StorageKey, json);
 
             SettingsSaved?.Invoke(LoadUserSettings());
         }

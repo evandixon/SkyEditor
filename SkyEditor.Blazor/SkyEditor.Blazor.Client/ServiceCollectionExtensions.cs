@@ -28,6 +28,7 @@ namespace SkyEditor.Blazor.Client
             services.AddSingleton<TaskRunningService>();
             services.AddScoped<IFileDialogService, BrowserFileDialogService>();
             services.AddScoped<IUserSettingsService, WebUserSettingsService>();
+            services.AddScoped<AppThemeService>();
             services.AddScoped<IEditorInteractionService, BlazorEditorInteractionService>();
             return services;
         }

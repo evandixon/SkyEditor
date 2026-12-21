@@ -1,13 +1,8 @@
 ﻿@using Radzen.Blazor
 @using SkyEditor.Blazor.Client.Services
-@using SkyEditor.Core
 @inherits LayoutComponentBase
-@implements IDisposable
 @inject IFileDialogService FileDialogs
-@inject IJSRuntime JS
-@inject ThemeService ThemeService
-@inject SkyEditorOptions Options
-@inject IUserSettingsService UserSettings
+@inject AppThemeService AppTheme
 
 <RadzenComponents />
 
@@ -42,173 +37,11 @@ else
 </div>
 
 @code {
-    private DotNetObjectReference<MainLayout>? _objRef;
-    private ThemeMode currentThemeMode;
-    private bool _isApplyingTheme;
-
-    protected override void OnInitialized()
-    {
-        base.OnInitialized();
-        currentThemeMode = Options.Theme;
-        UserSettings.SettingsSaved += OnSettingsSaved;
-        ThemeService.ThemeChanged += OnThemeServiceChanged;
-    }
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            _objRef = DotNetObjectReference.Create(this);
-
-            try
-            {
-                await UserSettings.InitializeAsync();
-                currentThemeMode = UserSettings.LoadUserSettings().Theme;
-
-                await ApplyConfiguredThemeAsync();
-
-                // Listen for OS theme changes while app is running
-                await JS.InvokeVoidAsync("themeInterop.listenForThemeChanges", _objRef);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
+            await AppTheme.InitializeAsync();
         }
-    }
-
-    [JSInvokable]
-    public async Task OnSystemThemeChanged(bool isDark)
-    {
-        if (currentThemeMode != ThemeMode.SystemDefault)
-        {
-            return;
-        }
-
-        try
-        {
-            await ApplyThemeAsync(isDark);
-            await InvokeAsync(StateHasChanged);
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-    }
-
-    private void OnSettingsSaved(SkyEditorOptions savedOptions)
-    {
-        if (_isApplyingTheme)
-        {
-            return;
-        }
-
-        currentThemeMode = savedOptions.Theme;
-        _ = InvokeAsync(async () =>
-        {
-            await ApplyConfiguredThemeAsync();
-            StateHasChanged();
-        });
-    }
-
-    private void OnThemeServiceChanged()
-    {
-        if (_isApplyingTheme)
-        {
-            return;
-        }
-
-        var isDark = ThemeService.Theme?.Contains("dark", StringComparison.OrdinalIgnoreCase) == true;
-        var newMode = isDark ? ThemeMode.Dark : ThemeMode.Light;
-        currentThemeMode = newMode;
-
-        _ = InvokeAsync(async () =>
-        {
-            try
-            {
-                await JS.InvokeVoidAsync("themeInterop.setTheme", isDark);
-
-                if (UserSettings.CanEditUserSettings)
-                {
-                    _isApplyingTheme = true;
-                    try
-                    {
-                        var updated = UserSettings.LoadUserSettings();
-                        updated.Theme = newMode;
-                        await UserSettings.SaveUserSettingsAsync(updated);
-                    }
-                    finally
-                    {
-                        _isApplyingTheme = false;
-                    }
-                }
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
-        });
-    }
-
-    private async Task ApplyConfiguredThemeAsync()
-    {
-        try
-        {
-            bool isDark = currentThemeMode switch
-            {
-                ThemeMode.Dark => true,
-                ThemeMode.Light => false,
-                _ => await JS.InvokeAsync<bool>("themeInterop.isDarkMode"),
-            };
-
-            await ApplyThemeAsync(isDark);
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-    }
-
-    private async Task ApplyThemeAsync(bool isDark)
-    {
-        var targetTheme = isDark ? "material-dark" : "material";
-        if (ThemeService.Theme != targetTheme)
-        {
-            _isApplyingTheme = true;
-            try
-            {
-                ThemeService.SetTheme(targetTheme);
-            }
-            finally
-            {
-                _isApplyingTheme = false;
-            }
-        }
-
-        try
-        {
-            await JS.InvokeVoidAsync("themeInterop.setTheme", isDark);
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-    }
-
-    public void Dispose()
-    {
-        UserSettings.SettingsSaved -= OnSettingsSaved;
-        ThemeService.ThemeChanged -= OnThemeServiceChanged;
-        _objRef?.Dispose();
     }
 }

@@ -13,17 +13,17 @@
     document.body.removeChild(a);
 };
 
-window.userSettingsInterop = {
-    load: () => {
+window.localStorageInterop = {
+    getItem: (key) => {
         try {
-            return localStorage.getItem('skyEditor.userSettings');
+            return localStorage.getItem(key);
         } catch {
             return null;
         }
     },
-    save: (json) => {
+    setItem: (key, value) => {
         try {
-            localStorage.setItem('skyEditor.userSettings', json);
+            localStorage.setItem(key, value);
         } catch {
             // Ignore storage errors (e.g. private browsing quota)
         }
