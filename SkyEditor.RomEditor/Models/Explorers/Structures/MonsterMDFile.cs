@@ -29,7 +29,19 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             Recruited = 4,
             NoMainRequirement = 5
         }
-
+        
+        public enum EvolutionaryItem : byte
+        {
+            None = 0,
+            LinkCable = 1,
+            Unknown2 = 2,
+            Unknown3 = 3,
+            Unknown4 = 4,
+            SunRibbon = 5,
+            LunarRibbon = 6,
+            BeautyScarf = 7
+        }
+        
         public enum PokemonMovementType : byte
         {
             Standard = 0,
@@ -54,7 +66,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
         public ushort EvolveFrom { get; set; }
         public PokemonEvolutionMethod EvolveMethod { get; set; }
         public ushort EvolveParam { get; set; }
-        public ushort EvoParam2 { get; set; }
+        public EvolutionaryItem EvolveItem { get; set; }
         public short SpriteIndex { get; set; }
         public PokemonGender Gender { get; set; }
         public byte BodySize { get; set; }
@@ -129,7 +141,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
                 EvolveFrom = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x08, 2)),
                 EvolveMethod = (PokemonEvolutionMethod)BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x0A, 2)),
                 EvolveParam = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x0C, 2)),
-                EvoParam2 = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x0E, 2)),
+                EvolveItem = (EvolutionaryItem)BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x0E, 2)),
                 SpriteIndex = BinaryPrimitives.ReadInt16LittleEndian(rawData.Slice(0x10, 2)),
                 Gender = (PokemonGender)rawData[0x12],
                 BodySize = rawData[0x13],
@@ -184,7 +196,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x08, 2), EvolveFrom);
             BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x0A, 2), (ushort)EvolveMethod);
             BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x0C, 2), EvolveParam);
-            BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x0E, 2), EvoParam2);
+            BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x0E, 2), (ushort)EvolveItem);
             BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x10, 2), SpriteIndex);
             destination[0x12] = (byte)Gender;
             destination[0x13] = BodySize;
