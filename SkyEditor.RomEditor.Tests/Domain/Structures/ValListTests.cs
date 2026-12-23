@@ -1,0 +1,18 @@
+using System.Collections.Generic;
+using AwesomeAssertions;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
+using Xunit;
+
+namespace SkyEditor.RomEditor.Tests.Domain.Structures
+{
+    public class ValListTests
+    {
+        [Fact]
+        public void ValList_Should_Roundtrip()
+        {
+            var list = new ValList { Values = new List<ushort> { 0, 1, 25, 600, 1155 } };
+            var parsed = ValList.FromBytes(list.ToByteArray());
+            parsed.Values.Should().Equal(0, 1, 25, 600, 1155);
+        }
+    }
+}

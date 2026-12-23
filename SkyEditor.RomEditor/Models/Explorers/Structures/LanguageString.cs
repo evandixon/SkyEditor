@@ -1,8 +1,11 @@
 using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.CustomEncoding;
+using System;
+using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
+using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Models.Explorers.Structures
 {
@@ -13,6 +16,22 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             Unknown,
             US,
             Europe
+        }
+
+        public enum StringBlock
+        {
+            ItemNames,
+            MoveNames,
+            PokemonNames,
+            PokemonCategories,
+            MoveDescriptions,
+            ItemLongDescriptions,
+            ItemShortDescriptions,
+            TypeNames,
+            AbilityNames,
+            AbilityDescriptions,
+            PortraitNames,
+            LocationNames
         }
 
         public LanguageString()
@@ -139,14 +158,50 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             await provider.WriteAllBytesAsync(destination, ToByteArray()).ConfigureAwait(false);
         }
 
+        public (int Begin, int End) GetStringBlockRange(StringBlock block)
+        {
+            bool isUs = FileRegion == Region.US;
+            return block switch
+            {
+                StringBlock.ItemNames => isUs ? (6773, 8173) : (6775, 8175),
+                StringBlock.MoveNames => isUs ? (8173, 8734) : (8175, 8736),
+                StringBlock.PokemonNames => isUs ? (8734, 9334) : (8736, 9336),
+                StringBlock.PokemonCategories => isUs ? (9334, 9934) : (9336, 9936),
+                StringBlock.MoveDescriptions => isUs ? (10145, 10704) : (10147, 10706),
+                StringBlock.ItemLongDescriptions => isUs ? (10704, 12104) : (10706, 12106),
+                StringBlock.ItemShortDescriptions => isUs ? (12104, 13504) : (12106, 13506),
+                StringBlock.TypeNames => isUs ? (13770, 13789) : (13772, 13791),
+                StringBlock.AbilityNames => isUs ? (13789, 13913) : (13791, 13915),
+                StringBlock.AbilityDescriptions => isUs ? (13913, 14037) : (13915, 14039),
+                StringBlock.PortraitNames => isUs ? (16076, 16108) : (16078, 16110),
+                StringBlock.LocationNames => isUs ? (16564, Items.Count) : (16566, Items.Count),
+                _ => throw new ArgumentOutOfRangeException(nameof(block), block, null)
+            };
+        }
+
         public string GetPokemonName(int pokemonId)
         {
             return FileRegion == Region.US ? Items[8734 + pokemonId] : Items[8736 + pokemonId];
         }
 
+        public string GetPokemonCategory(int pokemonId)
+        {
+            return FileRegion == Region.US ? Items[9334 + pokemonId] : Items[9336 + pokemonId];
+        }
+
         public string GetItemName(int itemId)
         {
             return FileRegion == Region.US ? Items[6773 + itemId] : Items[6775 + itemId];
+        }
+
+        public string GetItemLongDescription(int itemId)
+        {
+            return FileRegion == Region.US ? Items[10704 + itemId] : Items[10706 + itemId];
+        }
+
+        public string GetItemShortDescription(int itemId)
+        {
+            return FileRegion == Region.US ? Items[12104 + itemId] : Items[12106 + itemId];
         }
 
         public string GetLocationName(int locationId)
@@ -159,9 +214,29 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             return FileRegion == Region.US ? Items[8173 + moveId] : Items[8175 + moveId];
         }
 
+        public string GetMoveDescription(int moveId)
+        {
+            return FileRegion == Region.US ? Items[10145 + moveId] : Items[10147 + moveId];
+        }
+
         public string GetTypeName(int typeId)
         {
             return FileRegion == Region.US ? Items[13770 + typeId] : Items[13772 + typeId];
+        }
+
+        public string GetAbilityName(int abilityId)
+        {
+            return FileRegion == Region.US ? Items[13789 + abilityId] : Items[13791 + abilityId];
+        }
+
+        public string GetAbilityDescription(int abilityId)
+        {
+            return FileRegion == Region.US ? Items[13913 + abilityId] : Items[13915 + abilityId];
+        }
+
+        public string GetPortraitName(int portraitId)
+        {
+            return FileRegion == Region.US ? Items[16076 + portraitId] : Items[16078 + portraitId];
         }
 
         public void UpdatePersonalityTestResult(int resultIndex, int pokemonId)
