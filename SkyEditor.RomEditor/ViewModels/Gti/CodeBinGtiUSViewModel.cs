@@ -1,5 +1,5 @@
 ﻿using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Domain.Gti.Structures;
+using SkyEditor.RomEditor.Models.Gti.Structures;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Gti

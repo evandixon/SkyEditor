@@ -1,0 +1,99 @@
+.psmd-scripts-container {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 11.5rem);
+    min-height: 400px;
+}
+
+::deep .psmd-scripts-row {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}
+
+::deep .psmd-scripts-col {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+}
+
+.psmd-scripts-tree-scroll {
+    flex: 1;
+    min-height: 0;
+    width: 100%;
+    height: 100%;
+    overflow: auto;
+}
+
+.psmd-scripts-editor-host {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+}
+
+.psmd-scripts-strings-host {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
+::deep .psmd-scripts-card {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+::deep .psmd-scripts-right-stack {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+::deep .psmd-scripts-tabs {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+::deep .psmd-scripts-tabs > .rz-tabview-panels {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    overflow: hidden;
+}
+
+::deep .psmd-scripts-tabs > .rz-tabview-panels > .rz-tabview-panel {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100%;
+}
+
+::deep .psmd-scripts-editor-host .monaco-container,
+::deep .psmd-scripts-editor-host .monaco-editor-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    height: 100% !important;
+}
+
+::deep .psmd-scripts-strings-host .rz-data-grid {
+    flex: 1;
+    min-height: 0;
+    height: 100%;
+}

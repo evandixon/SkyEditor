@@ -1,5 +1,5 @@
 using SkyEditor.IO.Binary;
-using SkyEditor.RomEditor.Domain.Gti.Structures;
+using SkyEditor.RomEditor.Models.Gti.Structures;
 using SkyEditor.RomEditor.ViewModels.Gti;
 using SkyEditor.Utilities.AsyncFor;
 

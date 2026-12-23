@@ -1,44 +1,51 @@
-using Mimeo.DynamicUI;
 using SkyEditor.Core;
-using SkyEditor.IO.FileSystem;
-using SkyEditor.RomEditor.Domain.Psmd;
-using SkyEditor.RomEditor.ViewModels.Nds;
-using SkyEditor.RomEditor.Infrastructure;
-using System.ComponentModel.DataAnnotations;
+using SkyEditor.CtrToolkit;
+using SkyEditor.IO.Binary;
+using SkyEditor.RomEditor.ViewModels.Ctr;
 
 namespace SkyEditor.RomEditor.ViewModels.Psmd
 {
-    public class PsmdRomViewModel : ViewModel
+    public class PsmdRomViewModel : ThreeDsRomViewModel
     {
-        public PsmdRomViewModel(PsmdRom model, IFileSystem? fileSystem = null, SkyEditorOptions? options = null)
+        public const string ExpectedGameCode = "0004000000174600";
+
+        public PsmdRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd, SkyEditorOptions? options = null) : base(model, format, options)
         {
-            this.model = model ?? throw new ArgumentNullException(nameof(model));
-            RomDirectory = model.RomDirectory;
-            FileSystem = new SubdirectoryFileSystem(fileSystem ?? PhysicalFileSystem.Instance, model.RomDirectory);
-            GeneralTab = new PsmdRomGeneralViewModel(model);
-            FilesTab = new NdsRomFilesViewModel(FileSystem);
-            Tabs = options?.DeveloperMode == true ? [GeneralTab, FilesTab] : [GeneralTab];
+            Backgrounds = new PsmdBackgroundsViewModel(model.FileSystem);
+            Messages = new PsmdMessagesViewModel(model.FileSystem);
+            Scripts = new PsmdScriptsViewModel(model.FileSystem, Messages);
+            if (options?.DeveloperMode == true)
+            {
+                Tabs.Add(Backgrounds);
+                Tabs.Add(Scripts);
+            }
         }
 
-        private readonly PsmdRom model;
+        public PsmdBackgroundsViewModel Backgrounds { get; }
+        public PsmdMessagesViewModel Messages { get; }
+        public PsmdScriptsViewModel Scripts { get; }
 
-        public PsmdRom ToModel() => model;
-
-        public string RomDirectory { get; }
-        public IFileSystem FileSystem { get; }
-
-        private PsmdRomGeneralViewModel GeneralTab { get; }
-        private NdsRomFilesViewModel FilesTab { get; }
-        public List<ViewModel> Tabs { get; }
-
-        public override bool HideFieldNames => true;
-
-        protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+        public override async Task PrepareForSaveAsync(CancellationToken cancellationToken = default)
         {
-            yield return new TabsFieldDefinition(() => Tabs)
+            await Scripts.CommitModifiedScriptsAsync().ConfigureAwait(false);
+            await base.PrepareForSaveAsync(cancellationToken).ConfigureAwait(false);
+        }
+
+        public static bool IsOfType(ThreeDsRom rom)
+        {
+            var gameCode = rom?.GetPartitionOrDefault(0)?.Header?.ProgramId.ToString("X16");
+            return string.Equals(gameCode, ExpectedGameCode, StringComparison.OrdinalIgnoreCase);
+        }
+
+        public static async Task<bool> IsOfType(BinaryFile file)
+        {
+            if (!await ThreeDsRom.IsThreeDsRom(file).ConfigureAwait(false))
             {
-                TabPosition = TabsFieldDefinition.TabPositionValue.Left
-            };
+                return false;
+            }
+
+            var rom = await ThreeDsRom.LoadFromFile(file).ConfigureAwait(false);
+            return IsOfType(rom);
         }
     }
 }

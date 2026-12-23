@@ -23,6 +23,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AssetStudio\AssetStudio.csproj" />
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
+    <ProjectReference Include="..\SkyEditor.Lua51\SkyEditor.Lua51.csproj" />
   </ItemGroup>
 
 </Project>

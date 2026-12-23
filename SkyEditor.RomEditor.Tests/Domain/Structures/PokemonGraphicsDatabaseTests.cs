@@ -1,6 +1,6 @@
 using AwesomeAssertions;
-using SkyEditor.RomEditor.Domain.Rtdx.Constants;
-using SkyEditor.RomEditor.Domain.Rtdx.Structures;
+using SkyEditor.RomEditor.Models.Rtdx.Constants;
+using SkyEditor.RomEditor.Models.Rtdx.Structures;
 using Xunit;
 
 namespace SkyEditor.RomEditor.Tests.Domain.Structures

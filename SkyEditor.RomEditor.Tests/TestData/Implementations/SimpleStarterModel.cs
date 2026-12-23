@@ -1,5 +1,5 @@
-using SkyEditor.RomEditor.Domain.Rtdx.Constants;
-using SkyEditor.RomEditor.Domain.Rtdx.Models;
+using SkyEditor.RomEditor.Models.Rtdx.Constants;
+using SkyEditor.RomEditor.Models.Rtdx.Models;
 
 namespace SkyEditor.RomEditor.Tests.TestData.Implementations
 {

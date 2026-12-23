@@ -49,7 +49,7 @@ namespace SkyEditor.RomEditor.Infrastructure.Automation
                         "System",
                         "System.Linq",
                         "SkyEditor.RomEditor",
-                        "SkyEditor.RomEditor.Domain.Rtdx.Constants"
+                        "SkyEditor.RomEditor.Models.Rtdx.Constants"
                     );
 
             await CSharpScript

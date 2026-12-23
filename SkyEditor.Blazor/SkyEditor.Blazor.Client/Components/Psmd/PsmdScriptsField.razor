@@ -1,0 +1,270 @@
+@using Mimeo.DynamicUI
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.RomEditor.ViewModels.Psmd
+@inherits FormFieldBase<object?>
+
+@if (Value is not PsmdScriptsViewModel viewModel)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No scripts available.</RadzenText>
+}
+else
+{
+    <div class="psmd-scripts-container">
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" ShowIcon="true" AllowClose="true" Close="@(() => errorMessage = null)">
+                @errorMessage
+            </RadzenAlert>
+        }
+
+        <RadzenRow Gap="0.75rem" class="psmd-scripts-row">
+            <RadzenColumn Size="12" SizeMD="4" class="psmd-scripts-col">
+                <RadzenCard Style="padding: 0.25rem;" class="psmd-scripts-card">
+                    @if (isLoadingTree)
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
+                            Loading scripts...
+                        </RadzenText>
+                    }
+                    else if (viewModel.RootNodes.Count == 0)
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
+                            No scripts found under /RomFS/script.
+                        </RadzenText>
+                    }
+                    else
+                    {
+                        <div class="psmd-scripts-tree-scroll">
+                            <RadzenTree Data="@viewModel.RootNodes"
+                                        Value="@selectedTreeNode"
+                                        ValueChanged="@OnTreeSelectionChangedAsync"
+                                        Style="min-width: max-content;">
+                                <RadzenTreeLevel TextProperty="@nameof(PsmdScriptsViewModel.ScriptTreeNode.Name)"
+                                                 ChildrenProperty="@nameof(PsmdScriptsViewModel.ScriptTreeNode.Children)"
+                                                 HasChildren="@(item => item is PsmdScriptsViewModel.ScriptTreeNode n && n.IsDirectory)"
+                                                 Expanded="@(item => item is PsmdScriptsViewModel.ScriptTreeNode n && n.IsExpanded)">
+                                    <Template Context="context">
+                                        @if (context.Value is PsmdScriptsViewModel.ScriptTreeNode node)
+                                        {
+                                            <span style="display: inline-flex; align-items: center; white-space: nowrap;">
+                                                <RadzenIcon Icon="@(node.IsDirectory ? "folder" : "description")" Style="margin-right: 0.35rem;" />
+                                                <span>@node.Name</span>
+                                            </span>
+                                        }
+                                    </Template>
+                                </RadzenTreeLevel>
+                            </RadzenTree>
+                        </div>
+                    }
+                </RadzenCard>
+            </RadzenColumn>
+
+            <RadzenColumn Size="12" SizeMD="8" class="psmd-scripts-col">
+                <RadzenCard class="psmd-scripts-card">
+                    @if (selectedDocument == null)
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                            Select a Lua script from the tree to decompile and edit.
+                        </RadzenText>
+                    }
+                    else
+                    {
+                        <RadzenStack Gap="0.5rem" class="psmd-scripts-right-stack">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem">
+                                <RadzenText TextStyle="TextStyle.Subtitle1" class="rz-m-0">
+                                    @selectedDocument.RelativePath
+                                </RadzenText>
+                                @if (selectedDocument.IsModified)
+                                {
+                                    <RadzenBadge Text="Modified" BadgeStyle="BadgeStyle.Warning" />
+                                }
+                            </RadzenStack>
+
+                            <RadzenTabs class="psmd-scripts-tabs">
+                                <Tabs>
+                                    <RadzenTabsItem Text="Script">
+                                        @if (!string.IsNullOrEmpty(selectedDocument.DecompileError))
+                                        {
+                                            <RadzenAlert AlertStyle="AlertStyle.Warning" ShowIcon="true">
+                                                Failed to decompile script: @selectedDocument.DecompileError
+                                            </RadzenAlert>
+                                        }
+                                        else
+                                        {
+                                            <div class="psmd-scripts-editor-host">
+                                                <TextField @key="selectedDocument"
+                                                           ViewModel="@selectedDocument"
+                                                           For="@(() => selectedDocument.CurrentSource)"
+                                                           TextType="TextType.Code"
+                                                           CodeLanguage="lua" />
+                                            </div>
+                                        }
+                                    </RadzenTabsItem>
+
+                                    <RadzenTabsItem Text="Text Strings">
+                                        <div class="psmd-scripts-strings-host">
+                                            @if (viewModel.AvailableLanguages.Count > 0)
+                                            {
+                                                <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                                    <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Language:</RadzenText>
+                                                    <RadzenDropDown TValue="string"
+                                                                    Data="@viewModel.AvailableLanguages"
+                                                                    TextProperty="@nameof(PsmdMessagesViewModel.LanguageOption.Name)"
+                                                                    ValueProperty="@nameof(PsmdMessagesViewModel.LanguageOption.FarcPath)"
+                                                                    Value="@selectedLanguagePath"
+                                                                    ValueChanged="@OnLanguageChangedAsync"
+                                                                    Style="min-width: 180px;" />
+                                                </RadzenStack>
+                                            }
+
+                                            @if (isLoadingMessages)
+                                            {
+                                                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                                                    Loading strings...
+                                                </RadzenText>
+                                            }
+                                            else if (messageRows.Count == 0)
+                                            {
+                                                <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
+                                                    No matching string entries found for this script.
+                                                </RadzenText>
+                                            }
+                                            else
+                                            {
+                                                <RadzenDataGrid TItem="PsmdMessagesViewModel.MessageRow"
+                                                                Data="@messageRows"
+                                                                AllowSorting="true"
+                                                                AllowFiltering="true"
+                                                                FilterMode="FilterMode.Simple"
+                                                                Density="Density.Compact">
+                                                    <Columns>
+                                                        <RadzenDataGridColumn TItem="PsmdMessagesViewModel.MessageRow"
+                                                                              Property="@nameof(PsmdMessagesViewModel.MessageRow.HashSigned)"
+                                                                              Title="Hash"
+                                                                              Width="130px" />
+                                                        <RadzenDataGridColumn TItem="PsmdMessagesViewModel.MessageRow"
+                                                                              Property="@nameof(PsmdMessagesViewModel.MessageRow.Entry)"
+                                                                              Title="Text">
+                                                            <Template Context="row">
+                                                                <RadzenTextBox Value="@row.Entry"
+                                                                               ValueChanged="@(val => OnMessageEntryChanged(row, val))"
+                                                                               Style="width: 100%; font-size: 0.85rem;" />
+                                                            </Template>
+                                                        </RadzenDataGridColumn>
+                                                    </Columns>
+                                                </RadzenDataGrid>
+                                            }
+                                        </div>
+                                    </RadzenTabsItem>
+                                </Tabs>
+                            </RadzenTabs>
+                        </RadzenStack>
+                    }
+                </RadzenCard>
+            </RadzenColumn>
+        </RadzenRow>
+    </div>
+}
+
+@code {
+    private PsmdScriptsViewModel? loadedViewModel;
+    private object? selectedTreeNode;
+    private PsmdScriptsViewModel.ScriptDocument? selectedDocument;
+    private string? selectedLanguagePath;
+    private string? currentMessageEntryPath;
+    private IReadOnlyList<PsmdMessagesViewModel.MessageRow> messageRows = [];
+    private bool isLoadingTree;
+    private bool isLoadingMessages;
+    private string? errorMessage;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        if (Value is PsmdScriptsViewModel vm && !ReferenceEquals(vm, loadedViewModel))
+        {
+            loadedViewModel = vm;
+            selectedTreeNode = null;
+            selectedDocument = null;
+            currentMessageEntryPath = null;
+            messageRows = [];
+            errorMessage = null;
+
+            isLoadingTree = true;
+            try
+            {
+                await vm.EnsureLoadedAsync();
+                selectedLanguagePath = vm.AvailableLanguages.FirstOrDefault()?.FarcPath;
+            }
+            catch (Exception ex)
+            {
+                errorMessage = ex.Message;
+            }
+            finally
+            {
+                isLoadingTree = false;
+            }
+        }
+    }
+
+    private async Task OnTreeSelectionChangedAsync(object? value)
+    {
+        selectedTreeNode = value;
+        if (loadedViewModel == null || value is not PsmdScriptsViewModel.ScriptTreeNode node || node.IsDirectory)
+        {
+            return;
+        }
+
+        errorMessage = null;
+        try
+        {
+            selectedDocument = await loadedViewModel.LoadScriptAsync(node.FullPath);
+            await LoadMessagesForCurrentScriptAsync();
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+        }
+    }
+
+    private async Task OnLanguageChangedAsync(string? newLanguagePath)
+    {
+        selectedLanguagePath = newLanguagePath;
+        await LoadMessagesForCurrentScriptAsync();
+    }
+
+    private async Task LoadMessagesForCurrentScriptAsync()
+    {
+        if (loadedViewModel == null || selectedDocument == null)
+        {
+            messageRows = [];
+            currentMessageEntryPath = null;
+            return;
+        }
+
+        isLoadingMessages = true;
+        try
+        {
+            var (rows, entryPath) = await loadedViewModel.LoadScriptMessagesAsync(selectedDocument.FullPath, selectedLanguagePath);
+            messageRows = rows;
+            currentMessageEntryPath = entryPath;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = ex.Message;
+            messageRows = [];
+            currentMessageEntryPath = null;
+        }
+        finally
+        {
+            isLoadingMessages = false;
+        }
+    }
+
+    private void OnMessageEntryChanged(PsmdMessagesViewModel.MessageRow row, string? newValue)
+    {
+        row.Entry = newValue ?? string.Empty;
+        if (loadedViewModel != null && selectedLanguagePath != null && currentMessageEntryPath != null)
+        {
+            loadedViewModel.MarkMessageModified(selectedLanguagePath, currentMessageEntryPath, row);
+        }
+    }
+}
