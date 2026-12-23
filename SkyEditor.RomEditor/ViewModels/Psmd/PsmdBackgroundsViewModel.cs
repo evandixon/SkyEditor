@@ -30,6 +30,10 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
 
         public PsmdBackgroundsViewModel Self => this;
 
+        /// <summary>
+        /// Loading backgrounds is deferred to keep the initial ROM load light.
+        /// This method triggers the actual load of the backgrounds.
+        /// </summary>
         public async Task EnsureLoadedAsync()
         {
             if (!_isLoaded)

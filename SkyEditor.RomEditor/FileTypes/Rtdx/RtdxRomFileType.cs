@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.Core.FileTypes;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
@@ -9,6 +10,13 @@ namespace SkyEditor.RomEditor.FileTypes.Rtdx
 {
     public class RtdxRomFileType : FileTypeBase<RtdxRomViewModel>
     {
+        private readonly SkyEditorOptions? options;
+
+        public RtdxRomFileType(SkyEditorOptions? options = null)
+        {
+            this.options = options;
+        }
+
         public override string Name => "Pokemon Mystery Dungeon: Rescue Team DX ROM (Directory)";
         public override List<string> FileExtensions { get; } = [];
         public override List<string> FileMimeTypes { get; } = ["inode/directory"];
@@ -22,7 +30,7 @@ namespace SkyEditor.RomEditor.FileTypes.Rtdx
 
         public override Task<RtdxRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
         {
-            return Task.FromResult(new RtdxRomViewModel(new RtdxRom(path, fileSystem), fileSystem));
+            return Task.FromResult(new RtdxRomViewModel(new RtdxRom(path, fileSystem), fileSystem, options));
         }
 
         public override Task<BinaryFile> SaveAsNew(RtdxRomViewModel file, ProgressReportToken? progressReportToken = null)

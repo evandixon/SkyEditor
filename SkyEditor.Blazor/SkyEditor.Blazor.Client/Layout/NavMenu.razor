@@ -1,4 +1,7 @@
-﻿<div class="top-row ps-3 navbar navbar-dark">
+﻿@using Radzen
+@using Radzen.Blazor
+
+<div class="top-row ps-3 navbar navbar-dark">
     <div class="container-fluid">
         <a class="navbar-brand" href="">Sky Editor</a>
     </div>
@@ -7,7 +10,7 @@
 <input type="checkbox" title="Navigation menu" class="navbar-toggler" />
 
 <div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
-    <nav class="nav flex-column">
+    <nav class="nav flex-column flex-grow-1">
         <div class="nav-item px-3">
             <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
                 <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
@@ -27,5 +30,9 @@
         </div>
 
     </nav>
+
+    <div class="nav-footer px-3 py-3" @onclick:stopPropagation="true">
+        <RadzenAppearanceToggle Variant="Variant.Text" ButtonStyle="ButtonStyle.Light" ToggleButtonStyle="ButtonStyle.Light" />
+    </div>
 </div>
 

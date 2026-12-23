@@ -89,6 +89,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
+    <ProjectReference Include="..\SkyEditor.RomEditor\SkyEditor.RomEditor.csproj" />
   </ItemGroup>
 
   <ItemGroup>

@@ -1,5 +1,5 @@
+@using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.FormFields
-@using Mimeo.DynamicUI.Blazor.Forms
 @using SkyEditor.RomEditor.ViewModels.Psmd
 @inherits FormFieldBase<object?>
 
@@ -92,9 +92,11 @@ else
                                         else
                                         {
                                             <div class="psmd-scripts-editor-host">
-                                                <DynamicEditForm @key="selectedDocument"
-                                                                 ViewModel="@selectedDocument"
-                                                                 ShowSubmitButton="false" />
+                                                <TextField @key="selectedDocument"
+                                                           ViewModel="@selectedDocument"
+                                                           For="@(() => selectedDocument.CurrentSource)"
+                                                           TextType="TextType.Code"
+                                                           CodeLanguage="lua" />
                                             </div>
                                         }
                                     </RadzenTabsItem>
@@ -107,8 +109,8 @@ else
                                                     <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">Language:</RadzenText>
                                                     <RadzenDropDown TValue="string"
                                                                     Data="@viewModel.AvailableLanguages"
-                                                                    TextProperty="@nameof(PsmdScriptsViewModel.LanguageOption.Name)"
-                                                                    ValueProperty="@nameof(PsmdScriptsViewModel.LanguageOption.FarcPath)"
+                                                                    TextProperty="@nameof(PsmdMessagesViewModel.LanguageOption.Name)"
+                                                                    ValueProperty="@nameof(PsmdMessagesViewModel.LanguageOption.FarcPath)"
                                                                     Value="@selectedLanguagePath"
                                                                     ValueChanged="@OnLanguageChangedAsync"
                                                                     Style="min-width: 180px;" />
@@ -129,19 +131,19 @@ else
                                             }
                                             else
                                             {
-                                                <RadzenDataGrid TItem="PsmdScriptsViewModel.ScriptMessageRow"
+                                                <RadzenDataGrid TItem="PsmdMessagesViewModel.MessageRow"
                                                                 Data="@messageRows"
                                                                 AllowSorting="true"
                                                                 AllowFiltering="true"
                                                                 FilterMode="FilterMode.Simple"
                                                                 Density="Density.Compact">
                                                     <Columns>
-                                                        <RadzenDataGridColumn TItem="PsmdScriptsViewModel.ScriptMessageRow"
-                                                                              Property="@nameof(PsmdScriptsViewModel.ScriptMessageRow.HashSigned)"
+                                                        <RadzenDataGridColumn TItem="PsmdMessagesViewModel.MessageRow"
+                                                                              Property="@nameof(PsmdMessagesViewModel.MessageRow.HashSigned)"
                                                                               Title="Hash"
                                                                               Width="130px" />
-                                                        <RadzenDataGridColumn TItem="PsmdScriptsViewModel.ScriptMessageRow"
-                                                                              Property="@nameof(PsmdScriptsViewModel.ScriptMessageRow.Entry)"
+                                                        <RadzenDataGridColumn TItem="PsmdMessagesViewModel.MessageRow"
+                                                                              Property="@nameof(PsmdMessagesViewModel.MessageRow.Entry)"
                                                                               Title="Text">
                                                             <Template Context="row">
                                                                 <RadzenTextBox Value="@row.Entry"
@@ -170,7 +172,7 @@ else
     private PsmdScriptsViewModel.ScriptDocument? selectedDocument;
     private string? selectedLanguagePath;
     private string? currentMessageEntryPath;
-    private IReadOnlyList<PsmdScriptsViewModel.ScriptMessageRow> messageRows = [];
+    private IReadOnlyList<PsmdMessagesViewModel.MessageRow> messageRows = [];
     private bool isLoadingTree;
     private bool isLoadingMessages;
     private string? errorMessage;
@@ -257,7 +259,7 @@ else
         }
     }
 
-    private void OnMessageEntryChanged(PsmdScriptsViewModel.ScriptMessageRow row, string? newValue)
+    private void OnMessageEntryChanged(PsmdMessagesViewModel.MessageRow row, string? newValue)
     {
         row.Entry = newValue ?? string.Empty;
         if (loadedViewModel != null && selectedLanguagePath != null && currentMessageEntryPath != null)

@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
@@ -10,10 +11,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public const string ExpectedGameCode = "C2SE";
         public const string ExpectedGameTitle = "POKEDUN SORA";
 
-        public ExplorersSkyRomViewModel(NdsRom model) : base(model)
+        public ExplorersSkyRomViewModel(NdsRom model, SkyEditorOptions? options = null) : base(model, options)
         {
             Backgrounds = new ExplorersSkyBackgroundsViewModel(model.FileSystem);
-            Tabs.Add(Backgrounds);
+            if (options?.DeveloperMode == true)
+            {
+                Tabs.Add(Backgrounds);
+            }
         }
 
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }

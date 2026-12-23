@@ -1,15 +1,15 @@
 using Mimeo.DynamicUI;
+using SkyEditor.Core;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Models.Rtdx;
 using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.RomEditor.ViewModels.Nds;
-using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Rtdx
 {
     public class RtdxRomViewModel : ViewModel
     {
-        public RtdxRomViewModel(RtdxRom model, IFileSystem? fileSystem = null)
+        public RtdxRomViewModel(RtdxRom model, IFileSystem? fileSystem = null, SkyEditorOptions? options = null)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             RomDirectory = model.RomDirectory;
@@ -17,7 +17,9 @@ namespace SkyEditor.RomEditor.ViewModels.Rtdx
             FilesTab = new NdsRomFilesViewModel(FileSystem);
             GeneralTab = new RtdxRomGeneralViewModel(model);
             StartersTab = new RtdxStarterCollectionViewModel(model.GetStarters(), model.GetCommonStrings());
-            Tabs = [GeneralTab, StartersTab, FilesTab];
+            Tabs = options?.DeveloperMode == true 
+                ? [GeneralTab, StartersTab, FilesTab] 
+                : [GeneralTab, StartersTab];
         }
 
         private readonly RtdxRom model;

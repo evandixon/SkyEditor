@@ -8,73 +8,87 @@ using SkyEditor.RomEditor.FileTypes.Nds;
 using SkyEditor.RomEditor.FileTypes.Psmd;
 using SkyEditor.RomEditor.FileTypes.Rescue;
 using SkyEditor.RomEditor.FileTypes.Rtdx;
-using SkyEditor.RomEditor.MenuItems;
 
 namespace SkyEditor.RomEditor
 {
     public class RomEditorModule : SkyEditorModule
     {
-        public override IEnumerable<IFileType> FileTypes { get; } =
-        [
-            // Nds
-            new NdsRomFileType(),
+        public RomEditorModule(SkyEditorOptions? options = null)
+        {
+            var fileTypes = new List<IFileType>
+            {
+                // Nds
+                new NdsRomFileType(options),
 
-            // Explorers
-            new ExplorersSkyRomFileType(),
-            new ItemPFileType(),
-            new ItemSPFileType(),
-            new LanguageStringFileType(),
-            new MappaFileType(),
-            new MonsterMDFileType(),
-            new Overlay13FileType(),
-            new TableDatItemListFileType(),
-            new WazaPFileType(),
-            new SsbFileType(),
-            new BgpFileType(),
+                // Explorers
+                new ExplorersSkyRomFileType(options),
 
-            // Rescue
-            new BlueNorthAmericanArm9BinFileType(),
-            new SBinFileType(),
+                // Ctr
+                new ThreeDsRomFileType(options),
 
-            // Ctr
-            new ThreeDsRomFileType(),
+                // Psmd
+                new PsmdRomFileType(options),
 
-            // Gti
-            new ActorDataInfoGtiFileType(),
-            new CodeBinGtiUSFileType(),
+                // Rtdx
+                new RtdxRomFileType(options)
+            };
 
-            // Psmd
-            new PsmdRomFileType(),
-            new FarcFileType(),
-            new FarcFat5FileType(),
-            new BGRSFileType(),
-            new PokemonGraphicsDatabaseFileType(),
-            new SAJDFileType(),
-            new CteImageFileType(),
-            new MessageBinFileType(),
-            new MessageBinDebugFileType(),
-            new FixedPokemonFileType(),
-            new ActorDataInfoFileType(),
-            new ActDataInfoFileType(),
-            new ActHitCountTableDataInfoFileType(),
-            new ActXlWazaFileType(),
-            new DatabaseBinFileType(),
-            new DungeonDataInfoFileType(),
-            new ExperienceFileType(),
-            new FlowDataFileType(),
-            new ItemDataInfoFileType(),
-            new JukeboxBinFileType(),
-            new WazaDataInfoFileType(),
-            new PokemonDataInfoFileType(),
-            new PokemonFormDatabaseFileType(),
+            if (options?.DeveloperMode == true)
+            {
+                fileTypes.AddRange(
+                [
+                    // Explorers
+                    new ItemPFileType(),
+                    new ItemSPFileType(),
+                    new LanguageStringFileType(),
+                    new MappaFileType(),
+                    new MonsterMDFileType(),
+                    new Overlay13FileType(),
+                    new TableDatItemListFileType(),
+                    new WazaPFileType(),
+                    new SsbFileType(),
+                    new BgpFileType(),
 
-            // Rtdx
-            new RtdxRomFileType()
-        ];
+                    // Rescue
+                    new BlueNorthAmericanArm9BinFileType(),
+                    new SBinFileType(),
 
-        public override IEnumerable<IEditorMenuItem> MenuItems { get; } =
-        [
-            new ExtractRomMenuItem()
-        ];
+                    // Gti
+                    new ActorDataInfoGtiFileType(),
+                    new CodeBinGtiUSFileType(),
+
+                    // Psmd
+                    new FarcFileType(),
+                    new FarcFat5FileType(),
+                    new BGRSFileType(),
+                    new PokemonGraphicsDatabaseFileType(),
+                    new SAJDFileType(),
+                    new CteImageFileType(),
+                    new MessageBinFileType(),
+                    new MessageBinDebugFileType(),
+                    new FixedPokemonFileType(),
+                    new ActorDataInfoFileType(),
+                    new ActDataInfoFileType(),
+                    new ActHitCountTableDataInfoFileType(),
+                    new ActXlWazaFileType(),
+                    new DatabaseBinFileType(),
+                    new DungeonDataInfoFileType(),
+                    new ExperienceFileType(),
+                    new FlowDataFileType(),
+                    new ItemDataInfoFileType(),
+                    new JukeboxBinFileType(),
+                    new WazaDataInfoFileType(),
+                    new PokemonDataInfoFileType(),
+                    new PokemonFormDatabaseFileType()
+                ]);
+            }
+
+            FileTypes = fileTypes;
+            MenuItems = [];
+        }
+
+        public override IEnumerable<IFileType> FileTypes { get; }
+
+        public override IEnumerable<IEditorMenuItem> MenuItems { get; }
     }
 }

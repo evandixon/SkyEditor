@@ -1,22 +1,11 @@
 using Mimeo.DynamicUI;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.Lua51;
-using SkyEditor.RomEditor.Models.Psmd.Structures;
 
 namespace SkyEditor.RomEditor.ViewModels.Psmd
 {
-    public class PsmdScriptsViewModel : SectionViewModel, IDisposable
+    public class PsmdScriptsViewModel : SectionViewModel
     {
-        public static readonly string[] KnownLanguageFiles =
-        [
-            "/RomFS/message_us.bin",
-            "/RomFS/message_en.bin",
-            "/RomFS/message_fr.bin",
-            "/RomFS/message_ge.bin",
-            "/RomFS/message_it.bin",
-            "/RomFS/message_sp.bin",
-            "/RomFS/message.bin"
-        ];
 
         public sealed class ScriptTreeNode
         {
@@ -49,43 +38,25 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
             }
         }
 
-        public sealed record LanguageOption(string Name, string FarcPath);
-
-        public sealed class ScriptMessageRow
+        public PsmdScriptsViewModel(IFileSystem fileSystem, PsmdMessagesViewModel messages)
         {
-            public uint Hash { get; init; }
-            public int HashSigned => unchecked((int)Hash);
-            public string Entry { get; set; } = string.Empty;
-            public uint Unknown { get; init; }
-            internal MessageBinStringEntry? Model { get; init; }
-        }
-
-        private sealed class LoadedMessageArchive : IDisposable
-        {
-            public required FarcViewModel Farc { get; init; }
-            public Dictionary<string, (MessageBin Bin, bool IsDirty)> LoadedBins { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-            public void Dispose() => Farc.Dispose();
+            _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
+            _messages = messages ?? throw new ArgumentNullException(nameof(messages));
         }
 
         private readonly IFileSystem _fileSystem;
+        private readonly PsmdMessagesViewModel _messages;
         private readonly Dictionary<string, ScriptDocument> _documents = new(StringComparer.OrdinalIgnoreCase);
-        private readonly Dictionary<string, LoadedMessageArchive> _messageArchives = new(StringComparer.OrdinalIgnoreCase);
         private List<ScriptTreeNode> _rootNodes = [];
-        private List<LanguageOption> _availableLanguages = [];
         private bool _isLoaded;
-
-        public PsmdScriptsViewModel(IFileSystem fileSystem)
-        {
-            _fileSystem = fileSystem ?? throw new ArgumentNullException(nameof(fileSystem));
-        }
 
         public override string? HeaderName => "Scripts";
         public override bool HideFieldNames => true;
         public PsmdScriptsViewModel Self => this;
+        public PsmdMessagesViewModel Messages => _messages;
 
         public IReadOnlyList<ScriptTreeNode> RootNodes => _rootNodes;
-        public IReadOnlyList<LanguageOption> AvailableLanguages => _availableLanguages;
+        public IReadOnlyList<PsmdMessagesViewModel.LanguageOption> AvailableLanguages => _messages.AvailableLanguages;
 
         public async Task EnsureLoadedAsync()
         {
@@ -95,9 +66,8 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
             }
         }
 
-        public Task RefreshAsync()
+        public async Task RefreshAsync()
         {
-            DisposeMessageArchives();
             _documents.Clear();
 
             string? scriptRoot = ResolveScriptRoot();
@@ -113,9 +83,8 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
                 _rootNodes = BuildTree(scriptRoot, files);
             }
 
-            _availableLanguages = DiscoverLanguages();
+            await _messages.RefreshAsync().ConfigureAwait(false);
             _isLoaded = true;
-            return Task.CompletedTask;
         }
 
         private string? ResolveScriptRoot()
@@ -123,20 +92,6 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
             if (_fileSystem.DirectoryExists("/RomFS/script")) return "/RomFS/script";
             if (_fileSystem.DirectoryExists("/romfs/script")) return "/romfs/script";
             return null;
-        }
-
-        private List<LanguageOption> DiscoverLanguages()
-        {
-            var languages = new List<LanguageOption>();
-            foreach (var path in KnownLanguageFiles)
-            {
-                if (_fileSystem.FileExists(path))
-                {
-                    var name = Path.GetFileName(path);
-                    languages.Add(new LanguageOption(name, path));
-                }
-            }
-            return languages;
         }
 
         private static List<ScriptTreeNode> BuildTree(string scriptRoot, IEnumerable<string> filePaths)
@@ -272,67 +227,19 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
             return $"{scriptName}.bin";
         }
 
-        public async Task<(IReadOnlyList<ScriptMessageRow> Rows, string? EntryPath)> LoadScriptMessagesAsync(
+        public async Task<(IReadOnlyList<PsmdMessagesViewModel.MessageRow> Rows, string? EntryPath)> LoadScriptMessagesAsync(
             string scriptPath,
             string? languageFarcPath = null)
         {
             await EnsureLoadedAsync().ConfigureAwait(false);
 
-            string? targetFarcPath = languageFarcPath ?? _availableLanguages.FirstOrDefault()?.FarcPath;
-            if (string.IsNullOrEmpty(targetFarcPath) || !_fileSystem.FileExists(targetFarcPath))
-            {
-                return ([], null);
-            }
-
-            if (!_messageArchives.TryGetValue(targetFarcPath, out var archive))
-            {
-                var farcVm = await FarcViewModel.OpenFileAsync(targetFarcPath, _fileSystem).ConfigureAwait(false);
-                archive = new LoadedMessageArchive { Farc = farcVm };
-                _messageArchives[targetFarcPath] = archive;
-            }
-
             string targetEntryFileName = GetMessageEntryNameForScript(scriptPath);
-            string? matchedEntryPath = archive.Farc.FileSystem
-                .GetFiles("/", "*", topDirectoryOnly: false)
-                .FirstOrDefault(p => string.Equals(Path.GetFileName(p), targetEntryFileName, StringComparison.OrdinalIgnoreCase));
-
-            if (matchedEntryPath == null)
-            {
-                return ([], null);
-            }
-
-            if (!archive.LoadedBins.TryGetValue(matchedEntryPath, out var binEntry))
-            {
-                var msgBin = await MessageBin.OpenFile(matchedEntryPath, archive.Farc.FileSystem).ConfigureAwait(false);
-                binEntry = (msgBin, false);
-                archive.LoadedBins[matchedEntryPath] = binEntry;
-            }
-
-            var rows = binEntry.Bin.Strings
-                .Select(s => new ScriptMessageRow
-                {
-                    Hash = s.Hash,
-                    Entry = s.Entry,
-                    Unknown = s.Unknown,
-                    Model = s
-                })
-                .ToList();
-
-            return (rows, matchedEntryPath);
+            return await _messages.LoadMessagesByFileNameAsync(targetEntryFileName, languageFarcPath).ConfigureAwait(false);
         }
 
-        public void MarkMessageModified(string languageFarcPath, string entryPath, ScriptMessageRow row)
+        public void MarkMessageModified(string languageFarcPath, string entryPath, PsmdMessagesViewModel.MessageRow row)
         {
-            if (row.Model != null)
-            {
-                row.Model.Entry = row.Entry;
-            }
-
-            if (_messageArchives.TryGetValue(languageFarcPath, out var archive) &&
-                archive.LoadedBins.TryGetValue(entryPath, out var binEntry))
-            {
-                archive.LoadedBins[entryPath] = (binEntry.Bin, true);
-            }
+            _messages.MarkMessageModified(languageFarcPath, entryPath, row);
         }
 
         public async Task CommitModifiedScriptsAsync()
@@ -349,43 +256,12 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
                 doc.OriginalSource = doc.CurrentSource;
             }
 
-            foreach (var (farcPath, archive) in _messageArchives)
-            {
-                bool anyBinDirty = false;
-                foreach (var (entryPath, (bin, isDirty)) in archive.LoadedBins.ToList())
-                {
-                    if (!isDirty) continue;
-
-                    await bin.Save(entryPath, archive.Farc.FileSystem).ConfigureAwait(false);
-                    archive.LoadedBins[entryPath] = (bin, false);
-                    anyBinDirty = true;
-                }
-
-                if (anyBinDirty)
-                {
-                    await archive.Farc.ToModel().Save(farcPath, _fileSystem).ConfigureAwait(false);
-                }
-            }
+            await _messages.CommitModifiedMessagesAsync().ConfigureAwait(false);
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
             yield return new CustomFormFieldDefinition(() => Self, nameof(PsmdScriptsViewModel));
-        }
-
-        private void DisposeMessageArchives()
-        {
-            foreach (var archive in _messageArchives.Values)
-            {
-                archive.Dispose();
-            }
-            _messageArchives.Clear();
-        }
-
-        public void Dispose()
-        {
-            DisposeMessageArchives();
-            GC.SuppressFinalize(this);
         }
     }
 }

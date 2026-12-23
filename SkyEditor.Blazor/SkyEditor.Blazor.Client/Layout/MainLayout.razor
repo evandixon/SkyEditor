@@ -2,8 +2,7 @@
 @using SkyEditor.Blazor.Client.Services
 @inherits LayoutComponentBase
 @inject IFileDialogService FileDialogs
-@inject IJSRuntime JS
-@inject ThemeService ThemeService
+@inject AppThemeService AppTheme
 
 <RadzenComponents />
 
@@ -38,55 +37,11 @@ else
 </div>
 
 @code {
-    private DotNetObjectReference<MainLayout>? _objRef;
-
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
         if (firstRender)
         {
-            _objRef = DotNetObjectReference.Create(this);
-
-            try
-            {
-                // 1. Detect initial OS theme
-                bool isDark = await JS.InvokeAsync<bool>("themeInterop.isDarkMode");
-
-                // The dark theme doesn't actually work yet
-                isDark = false;
-
-                ApplyRadzenTheme(isDark);
-
-                // 2. Listen for OS theme changes while app is running
-                await JS.InvokeVoidAsync("themeInterop.listenForThemeChanges", _objRef);
-            }
-            catch (JSDisconnectedException)
-            {
-            }
-            catch (TaskCanceledException)
-            {
-            }
+            await AppTheme.InitializeAsync();
         }
-    }
-
-    [JSInvokable]
-    public void OnSystemThemeChanged(bool isDark)
-    {
-        ApplyRadzenTheme(isDark);
-        InvokeAsync(StateHasChanged);
-    }
-
-    private void ApplyRadzenTheme(bool isDark)
-    {
-        // Replace with your preferred Radzen theme pair (e.g., "standard" / "standard-dark")
-        var targetTheme = isDark ? "material-dark" : "material";
-        if (ThemeService.Theme != targetTheme)
-        {
-            ThemeService.SetTheme(targetTheme);
-        }
-    }
-
-    public void Dispose()
-    {
-        _objRef?.Dispose();
     }
 }
