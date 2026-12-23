@@ -1,14 +1,26 @@
+using System;
+using System.Collections.Generic;
 using System.Text;
 
 namespace SkyEditor.RomEditor.CustomEncoding
 {
     /// <summary>
-    /// A custom encoding class that provides encoding capabilities for the
-    /// 'Western European (Windows)' encoding.
+    /// PMD2 string encoding (self-contained Windows-1252 table with 0xBD = ♂, 0xBE = ♀, and 0x81 lead-byte 2-byte Shift-JIS support).
     /// </summary>
-    public class Windows1252Encoding : Encoding
+    public class Pmd2StringEncoding : Encoding
     {
-        public override string WebName => "Windows-1252";
+        private static readonly Lazy<Encoding?> _shiftJis = new Lazy<Encoding?>(() =>
+        {
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+            try
+            {
+                return Encoding.GetEncoding(932);
+            }
+            catch
+            {
+                return null;
+            }
+        });
 
         private char? _fallbackCharacter;
 
@@ -31,89 +43,135 @@ namespace SkyEditor.RomEditor.CustomEncoding
 
         public byte? FallbackByte { get; set; }
 
-        public Windows1252Encoding()
+        public Pmd2StringEncoding()
         {
             FallbackCharacter = '?';
         }
 
+        public override string WebName => "pmd2str";
+
+        public override int GetByteCount(char[] chars, int index, int count)
+        {
+            return EncodeSpan(chars.AsSpan(index, count)).Length;
+        }
+
+        public override int GetByteCount(string s)
+        {
+            if (s == null)
+            {
+                throw new ArgumentNullException(nameof(s));
+            }
+            return EncodeSpan(s.AsSpan()).Length;
+        }
+
         public override int GetBytes(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex)
         {
-            return FallbackByte.HasValue
-                ? GetBytesWithFallback(chars, charIndex, charCount, bytes, byteIndex)
-                : GetBytesWithoutFallback(chars, charIndex, charCount, bytes, byteIndex);
+            var encoded = EncodeSpan(chars.AsSpan(charIndex, charCount));
+            encoded.CopyTo(bytes.AsSpan(byteIndex));
+            return encoded.Length;
         }
 
-        private int GetBytesWithFallback(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex)
+        public override byte[] GetBytes(string s)
         {
-            for (int i = 0; i < charCount; i++)
+            if (s == null)
             {
-                char character = chars[i + charIndex];
-                bytes[byteIndex + i] = charToByte.TryGetValue(character, out byte byteValue)
-                    ? byteValue
-                    : FallbackByte!.Value;
+                throw new ArgumentNullException(nameof(s));
             }
-
-            return charCount;
+            return EncodeSpan(s.AsSpan());
         }
 
-        private int GetBytesWithoutFallback(char[] chars, int charIndex, int charCount, byte[] bytes, int byteIndex)
+        private byte[] EncodeSpan(ReadOnlySpan<char> chars)
         {
-            for (int i = 0; i < charCount; i++)
+            var result = new List<byte>(chars.Length);
+            var sjis = _shiftJis.Value;
+            Span<char> singleChar = stackalloc char[1];
+
+            for (int i = 0; i < chars.Length; i++)
             {
-                char character = chars[i + charIndex];
-                if (!charToByte.TryGetValue(character, out byte byteValue))
+                char character = chars[i];
+                if (charToByte.TryGetValue(character, out byte byteValue))
+                {
+                    result.Add(byteValue);
+                    continue;
+                }
+
+                // Try 2-byte Shift-JIS (0x81 lead byte)
+                if (sjis != null)
+                {
+                    singleChar[0] = character;
+                    byte[] sjisBytes = sjis.GetBytes(singleChar.ToArray());
+                    if (sjisBytes.Length == 2 && sjisBytes[0] == 0x81)
+                    {
+                        result.Add(sjisBytes[0]);
+                        result.Add(sjisBytes[1]);
+                        continue;
+                    }
+                }
+
+                if (!FallbackByte.HasValue)
                 {
                     string msg = $"The encoding [{WebName}] cannot encode the character [{character}] (int value {(int)character}). Set the FallbackCharacter property in order to suppress this exception and encode a default character instead.";
                     throw new EncoderFallbackException(msg);
                 }
 
-                bytes[byteIndex + i] = byteValue;
+                result.Add(FallbackByte.Value);
             }
 
-            return charCount;
+            return result.ToArray();
+        }
+
+        public override int GetCharCount(byte[] bytes, int index, int count)
+        {
+            return DecodeSpan(bytes.AsSpan(index, count)).Length;
         }
 
         public override int GetChars(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex)
         {
-            return _fallbackCharacter.HasValue
-                ? GetCharsWithFallback(bytes, byteIndex, byteCount, chars, charIndex)
-                : GetCharsWithoutFallback(bytes, byteIndex, byteCount, chars, charIndex);
+            string decoded = DecodeSpan(bytes.AsSpan(byteIndex, byteCount));
+            decoded.AsSpan().CopyTo(chars.AsSpan(charIndex));
+            return decoded.Length;
         }
 
-        private int GetCharsWithFallback(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex)
+        public override string GetString(byte[] bytes, int index, int count)
         {
-            for (int i = 0; i < byteCount; i++)
-            {
-                byte lookupIndex = bytes[i + byteIndex];
-                chars[charIndex + i] = lookupIndex >= byteToChar.Length ? _fallbackCharacter!.Value : byteToChar[lookupIndex];
-            }
-
-            return byteCount;
+            return DecodeSpan(bytes.AsSpan(index, count));
         }
 
-        private int GetCharsWithoutFallback(byte[] bytes, int byteIndex, int byteCount, char[] chars, int charIndex)
+        private string DecodeSpan(ReadOnlySpan<byte> bytes)
         {
-            for (int i = 0; i < byteCount; i++)
+            var sb = new StringBuilder(bytes.Length);
+            var sjis = _shiftJis.Value;
+            byte[] twoBytes = new byte[2];
+
+            for (int i = 0; i < bytes.Length; i++)
             {
-                byte lookupIndex = bytes[i + byteIndex];
-                if (lookupIndex >= byteToChar.Length)
+                byte b = bytes[i];
+                if (b == 0x81 && i + 1 < bytes.Length && sjis != null)
                 {
-                    string msg = $"The encoding [{WebName}] cannot decode byte value [{lookupIndex}]. Set the FallbackCharacter property in order to suppress this exception and decode the value as a default character instead.";
+                    twoBytes[0] = b;
+                    twoBytes[1] = bytes[i + 1];
+                    sb.Append(sjis.GetString(twoBytes));
+                    i++;
+                }
+                else if (b < byteToChar.Length)
+                {
+                    sb.Append(byteToChar[b]);
+                }
+                else if (_fallbackCharacter.HasValue)
+                {
+                    sb.Append(_fallbackCharacter.Value);
+                }
+                else
+                {
+                    string msg = $"The encoding [{WebName}] cannot decode byte value [{b}]. Set the FallbackCharacter property in order to suppress this exception and decode the value as a default character instead.";
                     throw new EncoderFallbackException(msg);
                 }
-
-                chars[charIndex + i] = byteToChar[lookupIndex];
             }
 
-            return byteCount;
+            return sb.ToString();
         }
 
-        public override int GetByteCount(char[] chars, int index, int count) => count;
-
-        public override int GetCharCount(byte[] bytes, int index, int count) => count;
-
-        public override int GetMaxByteCount(int charCount) => charCount;
-
+        public override int GetMaxByteCount(int charCount) => charCount * 2;
         public override int GetMaxCharCount(int byteCount) => byteCount;
 
         public static int CharacterCount => byteToChar.Length;
@@ -131,7 +189,7 @@ namespace SkyEditor.RomEditor.CustomEncoding
             (char)8364, (char)129, (char)8218, (char)402, (char)8222, (char)8230, (char)8224, (char)8225, (char)710, (char)8240, (char)352, (char)8249, (char)338, (char)141, (char)381, (char)143,
             (char)144, (char)8216, (char)8217, (char)8220, (char)8221, (char)8226, (char)8211, (char)8212, (char)732, (char)8482, (char)353, (char)8250, (char)339, (char)157, (char)382, (char)376,
             (char)160, (char)161, (char)162, (char)163, (char)164, (char)165, (char)166, (char)167, (char)168, (char)169, (char)170, (char)171, (char)172, (char)173, (char)174, (char)175,
-            (char)176, (char)177, (char)178, (char)179, (char)180, (char)181, (char)182, (char)183, (char)184, (char)185, (char)186, (char)187, (char)188, (char)189, (char)190, (char)191,
+            (char)176, (char)177, (char)178, (char)179, (char)180, (char)181, (char)182, (char)183, (char)184, (char)185, (char)186, (char)187, (char)188, '♂', '♀', (char)191,
             (char)192, (char)193, (char)194, (char)195, (char)196, (char)197, (char)198, (char)199, (char)200, (char)201, (char)202, (char)203, (char)204, (char)205, (char)206, (char)207,
             (char)208, (char)209, (char)210, (char)211, (char)212, (char)213, (char)214, (char)215, (char)216, (char)217, (char)218, (char)219, (char)220, (char)221, (char)222, (char)223,
             (char)224, (char)225, (char)226, (char)227, (char)228, (char)229, (char)230, (char)231, (char)232, (char)233, (char)234, (char)235, (char)236, (char)237, (char)238, (char)239,

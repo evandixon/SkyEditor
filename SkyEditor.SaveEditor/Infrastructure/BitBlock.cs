@@ -303,7 +303,7 @@ namespace SkyEditor.SaveEditor.Infrastructure
             var buffer = charEncoding.GetBytes(value);
             for (int i = 0; i < byteLength; i++)
             {
-                if (value.Length > i)
+                if (buffer.Length > i)
                 {
                     SetInt(0, i * 8 + bitIndex, 8, buffer[i]);
                 }

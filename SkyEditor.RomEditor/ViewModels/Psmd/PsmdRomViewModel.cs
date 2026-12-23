@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.CtrToolkit;
 using SkyEditor.IO.Binary;
 using SkyEditor.RomEditor.ViewModels.Ctr;
@@ -8,7 +9,7 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
     {
         public const string ExpectedGameCode = "0004000000174600";
 
-        public PsmdRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd) : base(model, format)
+        public PsmdRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd, SkyEditorOptions? options = null) : base(model, format, options)
         {
             Backgrounds = new PsmdBackgroundsViewModel(model.FileSystem);
             Scripts = new PsmdScriptsViewModel(model.FileSystem);

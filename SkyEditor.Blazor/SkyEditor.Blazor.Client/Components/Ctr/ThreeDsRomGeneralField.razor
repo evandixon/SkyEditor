@@ -1,8 +1,14 @@
 @using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.Core
+@using SkyEditor.Core.FileTypes
 @using SkyEditor.CtrToolkit
+@using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor.ViewModels
 @inherits FormFieldBase<object?>
 @inject DialogService DialogService
+@inject IEditorInteractionService InteractionService
+@inject IFileDialogService FileDialogs
 
 @{
     var target = Value as ThreeDsRomGeneralViewModel ?? ViewModel as ThreeDsRomGeneralViewModel;
@@ -19,13 +25,74 @@
             }
         </RadzenStack>
 
-        <div>
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            @if (FileDialogs.IsNative)
+            {
+                if (CurrentFile?.IsDirectory == true)
+                {
+                    <RadzenButton Text="Pack" Icon="save" Click="@(() => OnPackClicked(target))" />
+                }
+                else
+                {
+                    <RadzenButton Text="Unpack" Icon="folder_zip" Click="@(() => OnUnpackClicked(target))" />
+                }
+            }
             <RadzenButton Text="Apply Patch" Icon="handyman" Click="@(() => OnApplyPatchClicked(target))" />
-        </div>
+        </RadzenStack>
     </RadzenStack>
 }
 
 @code {
+    [CascadingParameter]
+    private FileViewModel? CurrentFile { get; set; }
+
+    private async Task OnPackClicked(ThreeDsRomGeneralViewModel target)
+    {
+        if (!FileDialogs.IsNative)
+        {
+            return;
+        }
+
+        var ext = target.Format == CtrRomFormat.Cia ? "cia" : "3ds";
+        var suggestedName = !string.IsNullOrWhiteSpace(target.GameCode) ? $"{target.GameCode}.{ext}" : $"rom.{ext}";
+        var path = await FileDialogs.ShowSaveFileDialogAsync(
+            suggestedName,
+            [new FileDialogFilter("Nintendo 3DS ROM", ["3ds", "cci", "cia"])]);
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        await InteractionService.RunWithProgressAsync(
+            "Packing ROM",
+            $"Packing ROM to '{path}'...",
+            token => CurrentFile?.FileType != null
+                ? CurrentFile.FileType.SaveToFile(CurrentFile.File, path, token)
+                : target.Rom.Save(path, target.Format, token));
+    }
+
+    private async Task OnUnpackClicked(ThreeDsRomGeneralViewModel target)
+    {
+        if (!InteractionService.SupportsFolderPicker)
+        {
+            await InteractionService.ShowMessageAsync(
+                "Unpack ROM",
+                "Unpacking a ROM to a folder is only supported in Electron mode.");
+            return;
+        }
+
+        var directory = await InteractionService.PickFolderAsync("Select destination folder for unpacked ROM");
+        if (string.IsNullOrEmpty(directory))
+        {
+            return;
+        }
+
+        await InteractionService.RunWithProgressAsync(
+            "Unpacking ROM",
+            $"Unpacking ROM to '{directory}'...",
+            token => target.Rom.Unpack(directory, PhysicalFileSystem.Instance, token));
+    }
+
     private async Task OnApplyPatchClicked(ThreeDsRomGeneralViewModel target)
     {
         var ext = target.Format == CtrRomFormat.Cia ? ".cia" : ".3ds";

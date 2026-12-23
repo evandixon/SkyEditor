@@ -1,3 +1,4 @@
+using SkyEditor.Core;
 using SkyEditor.CtrToolkit;
 using SkyEditor.CtrToolkit.Ctr;
 using SkyEditor.IO.Binary;
@@ -9,6 +10,13 @@ namespace SkyEditor.RomEditor.FileTypes.Ctr
 {
     public class ThreeDsRomFileType : BinaryFileTypeBase<ThreeDsRomViewModel>
     {
+        private readonly SkyEditorOptions? options;
+
+        public ThreeDsRomFileType(SkyEditorOptions? options = null)
+        {
+            this.options = options;
+        }
+
         public override string Name => "Nintendo 3DS ROM";
         public override List<string> FileExtensions { get; } = ["3ds", "cci", "cia"];
         public override List<string> FileMimeTypes { get; } = ["application/x-nintendo-3ds-rom"];
@@ -18,7 +26,7 @@ namespace SkyEditor.RomEditor.FileTypes.Ctr
         public override async Task<ThreeDsRomViewModel> Load(BinaryFile file)
         {
             var format = await CiaFile.IsCia(file) ? CtrRomFormat.Cia : CtrRomFormat.Ncsd;
-            return new ThreeDsRomViewModel(await ThreeDsRom.LoadFromFile(file), format);
+            return new ThreeDsRomViewModel(await ThreeDsRom.LoadFromFile(file), format, options);
         }
 
         public override async Task<BinaryFile> SaveAsNew(ThreeDsRomViewModel file, ProgressReportToken? progressReportToken = null)

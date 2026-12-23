@@ -1,8 +1,5 @@
+using SkyEditor.RomEditor.CustomEncoding;
 using SkyEditor.SaveEditor.Infrastructure;
-using SkyEditor.SaveEditor.MysteryDungeon.Explorers;
-using System;
-using System.Collections.Generic;
-using System.Text;
 
 namespace SkyEditor.SaveEditor.Extensions
 {
@@ -10,12 +7,14 @@ namespace SkyEditor.SaveEditor.Extensions
     {
         public static string GetStringPMD(this BitBlock binary, int byteIndex, int bitIndex, int byteLength)
         {
-            return binary.GetString(byteIndex * 8 + bitIndex, byteLength, new DSMysteryDungeonCharacterEncoding());
+            var raw = binary.GetString(byteIndex * 8 + bitIndex, byteLength, new Pmd2StringEncoding());
+            int nullIndex = raw.IndexOf('\0');
+            return nullIndex >= 0 ? raw.Substring(0, nullIndex) : raw;
         }
 
         public static void SetStringPMD(this BitBlock binary, int byteIndex, int bitIndex, int byteLength, string value)
         {
-            binary.SetString(byteIndex * 8 + bitIndex, byteLength, new DSMysteryDungeonCharacterEncoding(), value);
+            binary.SetString(byteIndex * 8 + bitIndex, byteLength, new Pmd2StringEncoding(), value);
         }
     }
 }

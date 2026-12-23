@@ -11,20 +11,26 @@ on:
 
 jobs:
   build:
-    name: Build (${{ matrix.rid }})
+    name: Build (${{ matrix.label }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - rid: win-x64
+          - label: win-x64
+            rids: win-x64
             os: windows-latest
+            primary_rid: win-x64
             artifact_path: artifacts/win-x64/*.exe
-          - rid: linux-x64
+          - label: linux-x64
+            rids: linux-x64
             os: ubuntu-latest
+            primary_rid: linux-x64
             artifact_path: artifacts/linux-x64/*.tar.xz
-          - rid: osx-x64
+          - label: osx-x64, osx-arm64
+            rids: osx-x64 osx-arm64
             os: macos-latest
+            primary_rid: osx-x64
             artifact_path: artifacts/osx-x64/*.dmg
 
     steps:
@@ -44,36 +50,51 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
+      - name: Install .NET wasm-tools workload
+        run: dotnet workload install wasm-tools
+
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
           node-version: 'lts/*'
 
-      - name: Publish SkyEditor.Blazor (${{ matrix.rid }})
+      - name: Publish SkyEditor.Blazor (${{ matrix.label }})
         shell: bash
         run: |
-          dotnet publish SkyEditor/SkyEditor.Blazor/SkyEditor.Blazor/SkyEditor.Blazor.csproj \
-            -c Release \
-            -r ${{ matrix.rid }} \
-            -o "${{ github.workspace }}/publish-work/${{ matrix.rid }}" \
-            -p:PublishUrl="${{ github.workspace }}/artifacts/${{ matrix.rid }}"
+          for rid in ${{ matrix.rids }}; do
+            dotnet publish SkyEditor/SkyEditor.Blazor/SkyEditor.Blazor/SkyEditor.Blazor.csproj \
+              -c Release \
+              -r "$rid" \
+              --self-contained true \
+              -o "${{ github.workspace }}/publish-work/$rid" \
+              -p:PublishUrl="${{ github.workspace }}/artifacts/$rid"
+          done
 
       - name: Run tests
         working-directory: SkyEditor
         shell: bash
         run: |
           dotnet test --project SkyEditor.Core.Tests/SkyEditor.Core.Tests.csproj -c Release
+          dotnet test --project SkyEditor.SaveEditor.Tests/SkyEditor.SaveEditor.Tests.csproj -c Release
           dotnet test --project SkyEditor.RomEditor.Tests/SkyEditor.RomEditor.Tests.csproj -c Release
 
       - name: Upload artifact
         uses: actions/upload-artifact@v7
         with:
-          name: SkyEditor.Blazor-${{ matrix.rid }}
+          name: SkyEditor.Blazor-${{ matrix.primary_rid }}
           path: ${{ github.workspace }}/${{ matrix.artifact_path }}
           if-no-files-found: error
 
+      - name: Upload artifact (osx-arm64)
+        if: matrix.os == 'macos-latest'
+        uses: actions/upload-artifact@v7
+        with:
+          name: SkyEditor.Blazor-osx-arm64
+          path: ${{ github.workspace }}/artifacts/osx-arm64/*.dmg
+          if-no-files-found: error
+
       - name: Upload unpacked artifact (win-x64)
-        if: matrix.rid == 'win-x64'
+        if: matrix.primary_rid == 'win-x64'
         uses: actions/upload-artifact@v7
         with:
           name: SkyEditor.Blazor-win-x64-unpacked
@@ -81,7 +102,7 @@ jobs:
           if-no-files-found: error
 
       - name: Publish SkyEditor.Blazor Web (linux-x64)
-        if: matrix.rid == 'linux-x64'
+        if: matrix.primary_rid == 'linux-x64'
         shell: bash
         run: |
           dotnet publish SkyEditor/SkyEditor.Blazor/SkyEditor.Blazor/SkyEditor.Blazor.csproj \
@@ -91,7 +112,7 @@ jobs:
             -o "${{ github.workspace }}/artifacts/web-linux-x64"
 
       - name: Upload web artifact (linux-x64)
-        if: matrix.rid == 'linux-x64'
+        if: matrix.primary_rid == 'linux-x64'
         uses: actions/upload-artifact@v7
         with:
           name: SkyEditor.Blazor-Web-linux-x64
