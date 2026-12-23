@@ -12,12 +12,14 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
         public PsmdRomViewModel(ThreeDsRom model, CtrRomFormat format = CtrRomFormat.Ncsd, SkyEditorOptions? options = null) : base(model, format, options)
         {
             Backgrounds = new PsmdBackgroundsViewModel(model.FileSystem);
-            Scripts = new PsmdScriptsViewModel(model.FileSystem);
+            Messages = new PsmdMessagesViewModel(model.FileSystem);
+            Scripts = new PsmdScriptsViewModel(model.FileSystem, Messages);
             Tabs.Add(Backgrounds);
             Tabs.Add(Scripts);
         }
 
         public PsmdBackgroundsViewModel Backgrounds { get; }
+        public PsmdMessagesViewModel Messages { get; }
         public PsmdScriptsViewModel Scripts { get; }
 
         public override async Task PrepareForSaveAsync(CancellationToken cancellationToken = default)

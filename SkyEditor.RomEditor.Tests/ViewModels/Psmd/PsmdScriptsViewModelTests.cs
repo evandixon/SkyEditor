@@ -33,7 +33,8 @@ public class PsmdScriptsViewModelTests
         await farc.Save("/RomFS/message_us.bin", fs);
         fs.WriteAllText("/RomFS/message_us.lst", "main.bin\ncommon.bin");
 
-        using var vm = new PsmdScriptsViewModel(fs);
+        using var messagesVm = new PsmdMessagesViewModel(fs);
+        var vm = new PsmdScriptsViewModel(fs, messagesVm);
         await vm.EnsureLoadedAsync();
 
         // Assert tree structure (directories first, then files)
@@ -74,5 +75,38 @@ public class PsmdScriptsViewModelTests
         byte[] updatedMainBytes = fs.ReadAllBytes("/RomFS/script/main.lua");
         LuaDecompiler.Decompile(updatedMainBytes).Should().Contain("local x = 99");
         fs.ReadAllBytes("/RomFS/script/sub/menu_common.lua").Should().Equal(commonCompiled);
+    }
+
+    [Fact]
+    public async Task ScriptsViewModel_SharesMessagesViewModelAndCommitsMessageEdits()
+    {
+        var fs = new InMemoryFileSystem();
+
+        var mainMsg = new MessageBin();
+        mainMsg.Strings.Add(new MessageBinStringEntry { Hash = 0x12345678, Entry = "Original", Unknown = 0 });
+
+        var farc = new Farc();
+        farc.WriteAllBytes("/main.bin", mainMsg.ToByteArray());
+        await farc.Save("/RomFS/message_us.bin", fs);
+        fs.WriteAllText("/RomFS/message_us.lst", "main.bin");
+
+        using var messagesVm = new PsmdMessagesViewModel(fs);
+        var scriptsVm = new PsmdScriptsViewModel(fs, messagesVm);
+
+        scriptsVm.Messages.Should().BeSameAs(messagesVm);
+
+        var entries = await messagesVm.GetMessageEntriesAsync();
+        entries.Should().ContainSingle().Which.Should().Be("/main.bin");
+
+        var (rows, entryPath) = await scriptsVm.LoadScriptMessagesAsync("/RomFS/script/main.lua");
+        entryPath.Should().Be("/main.bin");
+        rows.Should().ContainSingle();
+
+        rows[0].Entry = "Updated";
+        scriptsVm.MarkMessageModified("/RomFS/message_us.bin", entryPath!, rows[0]);
+        await scriptsVm.CommitModifiedScriptsAsync();
+
+        var reloaded = await messagesVm.LoadMessagesAsync("/main.bin", "/RomFS/message_us.bin");
+        reloaded.Should().ContainSingle().Which.Entry.Should().Be("Updated");
     }
 }

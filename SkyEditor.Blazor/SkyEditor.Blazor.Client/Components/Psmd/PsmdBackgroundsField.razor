@@ -1,11 +1,13 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Mimeo.DynamicUI.Blazor.FormFields
 @using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.Models.Psmd.Structures
+@using SkyEditor.RomEditor.ViewModels.Psmd
 @inherits FormFieldBase<object?>
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
 
-@if (Value == null)
+@if (Value is not PsmdBackgroundsViewModel viewModel)
 {
     <RadzenText TextStyle="TextStyle.Body2">No backgrounds available.</RadzenText>
 }
@@ -50,13 +52,13 @@ else
                     </RadzenStack>
 
                     <RadzenCard Style="padding: 0.25rem;">
-                        @if (isBusy && backgroundItems.Count == 0)
+                        @if (isBusy && viewModel.Backgrounds.Count == 0)
                         {
                             <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
                                 Loading backgrounds...
                             </RadzenText>
                         }
-                        else if (backgroundItems.Count == 0)
+                        else if (viewModel.Backgrounds.Count == 0)
                         {
                             <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
                                 No background files found.
@@ -65,11 +67,11 @@ else
                         else
                         {
                             <RadzenListBox TValue="string"
-                                           Data="@backgroundItems"
+                                           Data="@viewModel.Backgrounds"
                                            Value="@selectedPath"
                                            ValueChanged="@OnFileSelectedAsync"
-                                           TextProperty="@nameof(BackgroundListItem.Name)"
-                                           ValueProperty="@nameof(BackgroundListItem.FullPath)"
+                                           TextProperty="@nameof(PsmdBackgroundsViewModel.BackgroundEntry.Name)"
+                                           ValueProperty="@nameof(PsmdBackgroundsViewModel.BackgroundEntry.FullPath)"
                                            Style="width: 100%; height: 500px;" />
                         }
                     </RadzenCard>
@@ -117,9 +119,6 @@ else
 }
 
 @code {
-    private sealed record BackgroundListItem(string Name, string FullPath);
-
-    private List<BackgroundListItem> backgroundItems = [];
     private string? selectedPath;
     private string? selectedName;
     private object? selectedImage;
@@ -129,7 +128,7 @@ else
     protected override async Task OnParametersSetAsync()
     {
         await base.OnParametersSetAsync();
-        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm)
+        if (Value is PsmdBackgroundsViewModel vm)
         {
             isBusy = true;
             try
@@ -145,32 +144,26 @@ else
                 isBusy = false;
             }
         }
-        SyncBackgroundList();
+        ClearStaleSelection();
     }
 
-    private void SyncBackgroundList()
+    private void ClearStaleSelection()
     {
-        backgroundItems.Clear();
-
-        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm)
+        if (Value is PsmdBackgroundsViewModel vm
+            && selectedPath != null
+            && vm.Backgrounds.All(b => !string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase)))
         {
-            backgroundItems = vm.Backgrounds
-                .Select(b => new BackgroundListItem(b.Name, b.FullPath))
-                .ToList();
-
-            if (selectedPath != null && backgroundItems.All(b => !string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase)))
-            {
-                selectedPath = null;
-                selectedName = null;
-                DisposeSelectedImage();
-            }
+            selectedPath = null;
+            selectedName = null;
+            DisposeSelectedImage();
         }
     }
 
     private async Task OnFileSelectedAsync(string? path)
     {
         selectedPath = path;
-        selectedName = backgroundItems.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase))?.Name;
+        selectedName = (Value as PsmdBackgroundsViewModel)?.Backgrounds
+            .FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase))?.Name;
         errorMessage = null;
         DisposeSelectedImage();
 
@@ -179,7 +172,7 @@ else
             return;
         }
 
-        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm)
+        if (Value is PsmdBackgroundsViewModel vm)
         {
             var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase));
             if (entry == null)
@@ -205,9 +198,9 @@ else
 
     private async Task OnSelectedImageChangedAsync(object updated)
     {
-        if (Value is SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm
+        if (Value is PsmdBackgroundsViewModel vm
             && !string.IsNullOrEmpty(selectedPath)
-            && updated is SkyEditor.RomEditor.Models.Psmd.Structures.CteImage image)
+            && updated is CteImage image)
         {
             var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
             if (entry != null)
@@ -245,7 +238,7 @@ else
 
     private async Task AddFileAsync(string fileName, byte[] data)
     {
-        if (Value is not SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm || string.IsNullOrWhiteSpace(fileName))
+        if (Value is not PsmdBackgroundsViewModel vm || string.IsNullOrWhiteSpace(fileName))
         {
             return;
         }
@@ -255,7 +248,7 @@ else
         try
         {
             var added = await vm.AddBackgroundAsync(fileName, data);
-            SyncBackgroundList();
+            ClearStaleSelection();
             await OnFileSelectedAsync(added.FullPath);
         }
         catch (Exception ex)
@@ -270,7 +263,7 @@ else
 
     private async Task OnExportClicked()
     {
-        if (Value is not SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
+        if (Value is not PsmdBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
         {
             return;
         }
@@ -300,7 +293,7 @@ else
 
     private async Task OnRemoveClicked()
     {
-        if (Value is not SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
+        if (Value is not PsmdBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
         {
             return;
         }
@@ -329,7 +322,7 @@ else
             selectedPath = null;
             selectedName = null;
             DisposeSelectedImage();
-            SyncBackgroundList();
+            ClearStaleSelection();
         }
         catch (Exception ex)
         {
