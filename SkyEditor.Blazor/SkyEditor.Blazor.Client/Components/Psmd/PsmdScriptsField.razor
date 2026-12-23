@@ -1,5 +1,5 @@
+@using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.FormFields
-@using Mimeo.DynamicUI.Blazor.Forms
 @using SkyEditor.RomEditor.ViewModels.Psmd
 @inherits FormFieldBase<object?>
 
@@ -92,9 +92,11 @@ else
                                         else
                                         {
                                             <div class="psmd-scripts-editor-host">
-                                                <DynamicEditForm @key="selectedDocument"
-                                                                 ViewModel="@selectedDocument"
-                                                                 ShowSubmitButton="false" />
+                                                <TextField @key="selectedDocument"
+                                                           ViewModel="@selectedDocument"
+                                                           For="@(() => selectedDocument.CurrentSource)"
+                                                           TextType="TextType.Code"
+                                                           CodeLanguage="lua" />
                                             </div>
                                         }
                                     </RadzenTabsItem>
