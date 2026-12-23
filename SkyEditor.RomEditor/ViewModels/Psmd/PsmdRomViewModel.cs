@@ -14,8 +14,11 @@ namespace SkyEditor.RomEditor.ViewModels.Psmd
             Backgrounds = new PsmdBackgroundsViewModel(model.FileSystem);
             Messages = new PsmdMessagesViewModel(model.FileSystem);
             Scripts = new PsmdScriptsViewModel(model.FileSystem, Messages);
-            Tabs.Add(Backgrounds);
-            Tabs.Add(Scripts);
+            if (options?.DeveloperMode == true)
+            {
+                Tabs.Add(Backgrounds);
+                Tabs.Add(Scripts);
+            }
         }
 
         public PsmdBackgroundsViewModel Backgrounds { get; }
