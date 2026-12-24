@@ -44,3 +44,17 @@ window.themeInterop = {
         });
     }
 };
+
+window.unsavedChangesInterop = {
+    hasUnsavedChanges: false,
+    setHasUnsavedChanges: (value) => {
+        window.unsavedChangesInterop.hasUnsavedChanges = !!value;
+    }
+};
+
+window.addEventListener('beforeunload', (e) => {
+    if (window.unsavedChangesInterop.hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});

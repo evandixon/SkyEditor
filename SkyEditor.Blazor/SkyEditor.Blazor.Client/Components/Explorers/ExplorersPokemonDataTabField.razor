@@ -1,0 +1,38 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+@inherits FormFieldBase<object?>
+@inject IFileDialogService FileDialogs
+
+@{
+    var vm = Value as PokemonDataTabViewModel
+          ?? ViewModel as PokemonDataTabViewModel;
+}
+
+@if (vm != null)
+{
+    <RadzenStack Gap="0.75rem">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            <RadzenButton Text="Export XML" Icon="download" Size="ButtonSize.Small" Click="@(() => OnExportAsync(vm))" />
+        </RadzenStack>
+
+        @if (!string.IsNullOrEmpty(vm.LastExportedXml))
+        {
+            <RadzenTextArea Value="@vm.LastExportedXml" ReadOnly="true" Rows="14" Style="width: 100%; font-family: monospace;" />
+        }
+    </RadzenStack>
+}
+
+@code {
+    private async Task OnExportAsync(PokemonDataTabViewModel vm)
+    {
+        string xml = vm.GenerateXmlExport();
+        if (string.IsNullOrEmpty(xml))
+        {
+            return;
+        }
+
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(xml);
+        await FileDialogs.SaveFileAsync("pokemon_export.xml", bytes);
+    }
+}

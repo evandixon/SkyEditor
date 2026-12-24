@@ -3,6 +3,8 @@ using SkyEditor.Blazor.Client;
 using SkyEditor.Blazor.Client.Services;
 using SkyEditor.Blazor.Components;
 using SkyEditor.Core;
+using SkyEditor.Core.MenuItems;
+
 #if !WEB_ONLY
 using SkyEditor.Blazor.Services;
 using ElectronNET.API;
@@ -38,6 +40,8 @@ namespace SkyEditor.Blazor
 
             var builder = WebApplication.CreateBuilder(args);
 
+            WebApplication? app = null;
+
 #if !WEB_ONLY
             if (electronMode)
             {
@@ -55,6 +59,7 @@ namespace SkyEditor.Blazor
             // Add services to the container.
             var razorComponents = builder.Services.AddRazorComponents()
                 .AddInteractiveWebAssemblyComponents();
+
 #if !WEB_ONLY
             if (electronMode)
             {
@@ -62,14 +67,12 @@ namespace SkyEditor.Blazor
             }
 #endif
 
-            builder.Services.AddSkyEditorClientServices(builder.Configuration);
-
 #if !WEB_ONLY
             if (electronMode)
             {
-                // Override the browser upload/download implementation with native dialogs, and enable user settings overrides.
+                // Register Electron platform-specific services before AddSkyEditorClientServices so TryAdd* preserves them.
                 builder.Services.AddScoped<IFileDialogService, ElectronFileDialogService>();
-                builder.Services.AddScoped<IUserSettingsService, ElectronUserSettingsService>();
+                builder.Services.AddSingleton<IUserSettingsService, ElectronUserSettingsService>();
 
                 builder.Services.AddElectron();
 
@@ -98,11 +101,46 @@ namespace SkyEditor.Blazor
 
                     var browserWindow = await ElectronNET.API.Electron.WindowManager.CreateWindowAsync(options);
                     browserWindow.OnReadyToShow += () => browserWindow.Show();
+
+                    ElectronNET.API.Electron.App.BeforeQuit += async _ =>
+                    {
+                        var editorVm = app?.Services.GetService<EditorViewModel>();
+                        if (editorVm?.HasUnsavedChanges == true)
+                        {
+                            var result = await ElectronNET.API.Electron.Dialog.ShowMessageBoxAsync(
+                                browserWindow,
+                                new MessageBoxOptions("You have unsaved changes. Are you sure you want to close?")
+                                {
+                                    Type = MessageBoxType.warning,
+                                    Title = "Unsaved Changes",
+                                    Buttons = ["Close without saving", "Cancel"],
+                                    DefaultId = 1,
+                                    CancelId = 1
+                                });
+
+                            if (result.Response == 0)
+                            {
+                                ElectronNET.API.Electron.App.Exit(0);
+                            }
+                        }
+                        else
+                        {
+                            ElectronNET.API.Electron.App.Exit(0);
+                        }
+                    };
                 });
             }
 #endif
 
-            var app = builder.Build();
+#if !WEB_ONLY
+            builder.Services.AddSkyEditorClientServices(
+                builder.Configuration,
+                electronMode ? ServiceLifetime.Singleton : ServiceLifetime.Scoped);
+#else
+            builder.Services.AddSkyEditorClientServices(builder.Configuration);
+#endif
+
+            app = builder.Build();
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
@@ -124,6 +162,7 @@ namespace SkyEditor.Blazor
             var razorApp = app.MapRazorComponents<Components.App>()
                 .AddInteractiveWebAssemblyRenderMode()
                 .AddAdditionalAssemblies(typeof(Client._Imports).Assembly);
+
 #if !WEB_ONLY
             if (electronMode)
             {

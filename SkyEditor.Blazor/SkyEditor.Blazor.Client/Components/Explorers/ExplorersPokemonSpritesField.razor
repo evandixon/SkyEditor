@@ -1,0 +1,226 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.Models.Explorers.Structures
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
+@inherits FormFieldBase<object?>
+@inject IFileDialogService FileDialogs
+
+@{
+    var vm = Value as PokemonFormSpritesViewModel ?? ViewModel as PokemonFormSpritesViewModel;
+}
+
+@if (vm == null || vm.SpriteIndex < 0)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No sprite assigned (Sprite ID: @vm?.SpriteIndex).</RadzenText>
+}
+else
+{
+    <RadzenStack Gap="0.75rem">
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="true" Close="@(() => _error = null)">@_error</RadzenAlert>
+        }
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+            <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0">Sprite Index: @vm.SpriteIndex</RadzenText>
+            <RadzenButton Text="Export All (PNG .zip)" Size="ButtonSize.Small" Icon="download" Click="@(() => OnExportZipAsync(vm))" />
+            <label class="rz-button rz-button-sm rz-variant-filled rz-secondary rz-shade-default sprites-upload-label">
+                <span>Import All (PNG .zip)</span>
+                <InputFile OnChange="@(e => OnImportZipAsync(vm, e))" accept=".zip" class="sprites-hidden-input" />
+            </label>
+        </RadzenStack>
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
+            @foreach (var archive in vm.GetSpriteArchives())
+            {
+                <RadzenButton Text="@($"Export {archive.DisplayName} .wan")"
+                              Size="ButtonSize.ExtraSmall"
+                              ButtonStyle="ButtonStyle.Light"
+                              Disabled="@(archive.Wan == null)"
+                              Click="@(() => OnExportWanAsync(vm, archive.Kind))" />
+                <label class="rz-button rz-button-xs rz-variant-outlined rz-primary rz-shade-default sprites-upload-label">
+                    <span>@($"Import {archive.DisplayName} .wan")</span>
+                    <InputFile OnChange="@(e => OnImportWanAsync(vm, archive.Kind, e))" accept=".wan" class="sprites-hidden-input" />
+                </label>
+            }
+        </RadzenStack>
+
+        <RadzenRow Gap="0.75rem">
+            @foreach (var anim in _animations)
+            {
+                <RadzenColumn Size="6" SizeSM="4" SizeMD="3" SizeLG="2">
+                    <RadzenCard Class="sprite-anim-card">
+                        <RadzenStack Gap="0.35rem" AlignItems="AlignItems.Center">
+                            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 sprite-anim-title">@($"{anim.AnimIndex}: {anim.Name}")</RadzenText>
+                            <RadzenBadge BadgeStyle="@GetBadgeStyle(anim.ArchiveKind)" Text="@anim.ArchiveLabel" />
+                            @if (!string.IsNullOrEmpty(anim.CurrentFrameBase64))
+                            {
+                                <img src="data:image/png;base64,@anim.CurrentFrameBase64"
+                                     alt="@($"{anim.ArchiveLabel} {anim.Name}")"
+                                     class="sprite-anim-img" />
+                            }
+                        </RadzenStack>
+                    </RadzenCard>
+                </RadzenColumn>
+            }
+        </RadzenRow>
+    </RadzenStack>
+}
+
+@code {
+    private sealed class AnimPreviewState
+    {
+        public required int AnimIndex { get; init; }
+        public required string Name { get; init; }
+        public required string ArchiveKind { get; init; }
+        public required string ArchiveLabel { get; init; }
+        public List<(string Base64, int DurationFrames)> Frames { get; } = [];
+        public int Cursor { get; set; }
+        public int Tick { get; set; }
+        public string? CurrentFrameBase64 { get; set; }
+    }
+
+    private string? _error;
+    private readonly List<AnimPreviewState> _animations = [];
+    private System.Threading.Timer? _timer;
+    private PokemonFormSpritesViewModel? _boundVm;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        var vm = Value as PokemonFormSpritesViewModel ?? ViewModel as PokemonFormSpritesViewModel;
+        if (vm != null && !ReferenceEquals(_boundVm, vm))
+        {
+            _boundVm = vm;
+            LoadAnimations(vm);
+        }
+    }
+
+    private void LoadAnimations(PokemonFormSpritesViewModel vm)
+    {
+        _timer?.Dispose();
+        _animations.Clear();
+
+        bool anyAnimated = false;
+        foreach (var entry in vm.GetAllAnimatedSprites())
+        {
+            var state = new AnimPreviewState
+            {
+                AnimIndex = entry.AnimIndex,
+                Name = entry.Name,
+                ArchiveKind = entry.ArchiveKind,
+                ArchiveLabel = entry.ArchiveLabel
+            };
+
+            var seq = entry.Wan.AnimationGroups[entry.GroupIndex].Sequences.FirstOrDefault(s => s.Count > 0);
+            if (seq != null)
+            {
+                foreach (var sf in seq)
+                {
+                    var png = WanRenderer.RenderMetaFramePng(entry.Wan, sf.FrameIndex, 3);
+                    if (png != null)
+                    {
+                        state.Frames.Add((Convert.ToBase64String(png), Math.Max(1, (int)sf.FrameDuration)));
+                    }
+                }
+            }
+
+            if (state.Frames.Count > 0)
+            {
+                state.CurrentFrameBase64 = state.Frames[0].Base64;
+                if (state.Frames.Count > 1)
+                {
+                    anyAnimated = true;
+                }
+                _animations.Add(state);
+            }
+        }
+
+        if (anyAnimated)
+        {
+            _timer = new System.Threading.Timer(_ =>
+            {
+                bool changed = false;
+                foreach (var state in _animations)
+                {
+                    if (state.Frames.Count <= 1) continue;
+                    state.Tick++;
+                    if (state.Tick >= state.Frames[state.Cursor].DurationFrames)
+                    {
+                        state.Tick = 0;
+                        state.Cursor = (state.Cursor + 1) % state.Frames.Count;
+                        state.CurrentFrameBase64 = state.Frames[state.Cursor].Base64;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                {
+                    _ = InvokeAsync(StateHasChanged);
+                }
+            }, null, 33, 33);
+        }
+    }
+
+    private static BadgeStyle GetBadgeStyle(string kind) => kind switch
+    {
+        "dungeon" => BadgeStyle.Primary,
+        "ground" => BadgeStyle.Success,
+        "attack" => BadgeStyle.Warning,
+        _ => BadgeStyle.Info
+    };
+
+    private async Task OnExportWanAsync(PokemonFormSpritesViewModel vm, string kind)
+    {
+        var bytes = vm.ExportRawWan(kind);
+        if (bytes == null) return;
+        await FileDialogs.SaveFileAsync($"{kind}_{vm.SpriteIndex}.wan", bytes);
+    }
+
+    private async Task OnImportWanAsync(PokemonFormSpritesViewModel vm, string kind, InputFileChangeEventArgs e)
+    {
+        _error = null;
+        try
+        {
+            using var s = e.File.OpenReadStream(maxAllowedSize: 10 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await s.CopyToAsync(ms);
+            vm.ImportRawWan(kind, ms.ToArray());
+            LoadAnimations(vm);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task OnExportZipAsync(PokemonFormSpritesViewModel vm)
+    {
+        var bytes = vm.ExportSpriteBotZip();
+        if (bytes == null) return;
+        await FileDialogs.SaveFileAsync($"sprite_{vm.SpriteIndex}.zip", bytes);
+    }
+
+    private async Task OnImportZipAsync(PokemonFormSpritesViewModel vm, InputFileChangeEventArgs e)
+    {
+        _error = null;
+        try
+        {
+            using var s = e.File.OpenReadStream(maxAllowedSize: 20 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await s.CopyToAsync(ms);
+            vm.ImportSpriteBotZip(ms.ToArray());
+            LoadAnimations(vm);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    public new void Dispose()
+    {
+        _timer?.Dispose();
+        base.Dispose();
+    }
+}

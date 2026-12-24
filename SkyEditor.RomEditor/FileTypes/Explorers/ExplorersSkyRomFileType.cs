@@ -16,6 +16,9 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
 
         public override string Name => "Pokemon Mystery Dungeon: Explorers of Sky ROM";
 
+        public override bool ShouldConfirmClose(NdsRomViewModel file) =>
+            file is ExplorersSkyRomViewModel sky && sky.HasUnsavedPokemonChanges;
+
         public override Task<bool> CanLoad(BinaryFile file) => ExplorersSkyRomViewModel.IsOfType(file);
 
         public override async Task<NdsRomViewModel> Load(BinaryFile file)

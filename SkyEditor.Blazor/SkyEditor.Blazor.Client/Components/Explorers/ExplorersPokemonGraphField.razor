@@ -1,0 +1,52 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
+@inherits FormFieldBase<object?>
+
+@if (_points.Count == 0)
+{
+    <RadzenText TextStyle="TextStyle.Body2">Stat growth graph is only available for base forms with m_level.bin entries.</RadzenText>
+}
+else
+{
+    <RadzenChart Style="width: 100%; height: 340px;">
+        <RadzenLineSeries Data="@_points" CategoryProperty="Level" ValueProperty="HP" Title="HP" Stroke="#e53935" />
+        <RadzenLineSeries Data="@_points" CategoryProperty="Level" ValueProperty="Atk" Title="Atk" Stroke="#fb8c00" />
+        <RadzenLineSeries Data="@_points" CategoryProperty="Level" ValueProperty="SpAtk" Title="Sp.Atk" Stroke="#8e24aa" />
+        <RadzenLineSeries Data="@_points" CategoryProperty="Level" ValueProperty="Def" Title="Def" Stroke="#43a047" />
+        <RadzenLineSeries Data="@_points" CategoryProperty="Level" ValueProperty="SpDef" Title="Sp.Def" Stroke="#1e88e5" />
+        @if (_movePoints.Count > 0)
+        {
+            <RadzenScatterSeries Data="@_movePoints" CategoryProperty="Level" ValueProperty="Y" Title="Level-Up Moves" Fill="#fdd835">
+                <TooltipTemplate Context="data">
+                    <span>Lv. @data.Level: @data.MoveName</span>
+                </TooltipTemplate>
+            </RadzenScatterSeries>
+        }
+        <RadzenCategoryAxis Min="0" Max="100" Step="10" Formatter="@FormatLevelTick" />
+        <RadzenValueAxis />
+        <RadzenLegend Position="LegendPosition.Bottom" />
+    </RadzenChart>
+}
+
+@code {
+    private IReadOnlyList<GraphTabViewModel.StatPoint> _points = [];
+    private IReadOnlyList<GraphTabViewModel.MovePoint> _movePoints = [];
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        var vm = Value as GraphTabViewModel ?? ViewModel as GraphTabViewModel;
+        _points = vm?.GetStatPoints() ?? [];
+        _movePoints = vm?.GetMovePoints() ?? [];
+    }
+
+    private static string FormatLevelTick(object value)
+    {
+        if (value is IConvertible conv)
+        {
+            int level = conv.ToInt32(null);
+            return level == 0 ? "1" : level.ToString();
+        }
+        return value?.ToString() ?? string.Empty;
+    }
+}

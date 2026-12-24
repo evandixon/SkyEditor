@@ -1,0 +1,113 @@
+@using Mimeo.DynamicUI.Blazor
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using Mimeo.DynamicUI.Blazor.Forms
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
+@inherits FormFieldBase<object?>
+
+@{
+    var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No Pokémon data available.</RadzenText>
+}
+else if (_isLoading)
+{
+    <RadzenStack AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Class="pokemon-loading">
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        <RadzenText TextStyle="TextStyle.Body2">Loading Pokémon data...</RadzenText>
+    </RadzenStack>
+}
+else
+{
+    <div class="pokemon-split-container">
+        <div class="pokemon-tree-panel">
+            <RadzenButton Text="Pokémon (Main)"
+                          Size="ButtonSize.Small"
+                          ButtonStyle="@(vm.IsRootSelected ? ButtonStyle.Primary : ButtonStyle.Light)"
+                          Click="@(() => vm.SelectRoot())" />
+
+            <RadzenTextBox Placeholder="Filter Pokémon..."
+                           @bind-Value="_filterText"
+                           Class="pokemon-filter-box" />
+
+            <div class="pokemon-tree-scroll">
+                @foreach (var species in FilteredSpecies(vm))
+                {
+                    <details open="@(!string.IsNullOrWhiteSpace(_filterText) || species.Forms.Any(f => f.MdIndex == vm.SelectedMdIndex))">
+                        <summary class="pokemon-species-summary">@species.DisplayName</summary>
+                        <div class="pokemon-forms-list">
+                            @foreach (var form in species.Forms)
+                            {
+                                bool isSelected = vm.SelectedMdIndex == form.MdIndex;
+                                <div class="pokemon-form-item @(isSelected ? "selected" : string.Empty)"
+                                     @onclick="@(() => vm.SelectForm(form.MdIndex))">
+                                    <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@form.DisplayName</RadzenText>
+                                </div>
+                            }
+                        </div>
+                    </details>
+                }
+            </div>
+        </div>
+
+        <div class="pokemon-detail-panel">
+            @if (vm.IsRootSelected)
+            {
+                <DynamicEditForm ViewModel="@vm.MainPage" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+            else if (vm.SelectedForm != null)
+            {
+                var form = vm.SelectedForm;
+                <RadzenStack Gap="0.75rem">
+                    <RadzenCard Class="pokemon-header-card">
+                        <RadzenStack Gap="0.15rem">
+                            <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@form.Title</RadzenText>
+                            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Base ID: @form.BaseIdDisplay</RadzenText>
+                        </RadzenStack>
+                    </RadzenCard>
+
+                    <DynamicEditForm @key="form.MdIndex" ViewModel="@form" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
+                </RadzenStack>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private bool _isLoading;
+    private string _filterText = string.Empty;
+    private ExplorersSkyPokemonViewModel? _loadedVm;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
+        if (vm != null && !ReferenceEquals(_loadedVm, vm))
+        {
+            _loadedVm = vm;
+            _isLoading = true;
+            try
+            {
+                await vm.EnsureLoadedAsync();
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+        }
+    }
+
+    private IEnumerable<ExplorersSkyPokemonViewModel.SpeciesGroupItem> FilteredSpecies(ExplorersSkyPokemonViewModel vm)
+    {
+        if (string.IsNullOrWhiteSpace(_filterText))
+        {
+            return vm.SpeciesGroups;
+        }
+
+        return vm.SpeciesGroups.Where(s =>
+            s.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase) ||
+            s.Forms.Any(f => f.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase)));
+    }
+}

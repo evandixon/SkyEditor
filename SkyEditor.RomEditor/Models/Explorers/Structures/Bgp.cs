@@ -218,7 +218,8 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
                         canvas.Save();
                         canvas.Translate(x * 8 + (flipX ? 8 : 0), y * 8 + (flipY ? 8 : 0));
                         canvas.Scale(flipX ? -1 : 1, flipY ? -1 : 1);
-                        canvas.DrawBitmap(tile, 0, 0);
+                        using var tileImage = SKImage.FromBitmap(tile);
+                        canvas.DrawImage(tileImage, 0, 0, SKSamplingOptions.Default);
                         canvas.Restore();
                     }
                     dataIndex++;

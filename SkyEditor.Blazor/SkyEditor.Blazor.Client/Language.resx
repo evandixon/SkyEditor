@@ -264,4 +264,49 @@
   <data name="modmetadataviewmodel_gamecodes_header" xml:space="preserve">
     <value>Game Code</value>
   </data>
+  <data name="personalitygroupstabviewmodel_entries" xml:space="preserve">
+    <value>Entries</value>
+  </data>
+  <data name="dialogrowviewmodel_text" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="specialpersonalitiesrowviewmodel_actor" xml:space="preserve">
+    <value>Actor</value>
+  </data>
+  <data name="specialpersonalitiesrowviewmodel_personality" xml:space="preserve">
+    <value>Personality</value>
+  </data>
+  <data name="languagenamerow_language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="languagenamerow_name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="languagenamerow_category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="basestatstabviewmodel_weight" xml:space="preserve">
+    <value>Weight</value>
+  </data>
+  <data name="basestatstabviewmodel_size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_0" xml:space="preserve">
+    <value>Unk 1.0</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_1" xml:space="preserve">
+    <value>Unk 1.1</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_2" xml:space="preserve">
+    <value>Unk 1.2</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_3" xml:space="preserve">
+    <value>Unk 1.3</value>
+  </data>
+  <data name="pokemonformgeneraltabviewmodel_gender" xml:space="preserve">
+    <value>Gender</value>
+  </data>
+  <data name="levelupmoverow_level" xml:space="preserve">
+    <value>Level</value>
+  </data>
 </root>

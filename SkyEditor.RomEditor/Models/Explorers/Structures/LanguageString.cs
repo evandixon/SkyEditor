@@ -31,7 +31,13 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             AbilityNames,
             AbilityDescriptions,
             PortraitNames,
-            LocationNames
+            LocationNames,
+            DialogueHealthy,
+            DialogueHalfLife,
+            DialoguePinch,
+            DialogueLevelUp,
+            DialogueWait,
+            DialogueGroundWait
         }
 
         public LanguageString()
@@ -160,7 +166,12 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
 
         public (int Begin, int End) GetStringBlockRange(StringBlock block)
         {
-            bool isUs = FileRegion == Region.US;
+            return GetStringBlockRange(block, FileRegion);
+        }
+
+        public (int Begin, int End) GetStringBlockRange(StringBlock block, Region region)
+        {
+            bool isUs = region != Region.Europe;
             return block switch
             {
                 StringBlock.ItemNames => isUs ? (6773, 8173) : (6775, 8175),
@@ -175,6 +186,12 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
                 StringBlock.AbilityDescriptions => isUs ? (13913, 14037) : (13915, 14039),
                 StringBlock.PortraitNames => isUs ? (16076, 16108) : (16078, 16110),
                 StringBlock.LocationNames => isUs ? (16564, Items.Count) : (16566, Items.Count),
+                StringBlock.DialogueHealthy => isUs ? (4628, 5738) : (4630, 5740),
+                StringBlock.DialogueHalfLife => isUs ? (5738, 6083) : (5740, 6085),
+                StringBlock.DialoguePinch => isUs ? (6083, 6428) : (6085, 6430),
+                StringBlock.DialogueLevelUp => isUs ? (3938, 4283) : (3940, 4285),
+                StringBlock.DialogueWait => isUs ? (4283, 4628) : (4285, 4630),
+                StringBlock.DialogueGroundWait => isUs ? (6428, 6773) : (6430, 6775),
                 _ => throw new ArgumentOutOfRangeException(nameof(block), block, null)
             };
         }

@@ -7,11 +7,9 @@
 @using SkyEditor.Core
 @using SkyEditor.Core.FileTypes
 @using SkyEditor.Core.MenuItems
-@using SkyEditor.DsRomPatcher
 @using SkyEditor.DsRomPatcher.ViewModels
 @using SkyEditor.IO.Binary
 @using SkyEditor.IO.FileSystem
-@using SkyEditor.SaveEditor
 @using SkyEditor.Utilities.AsyncFor
 @rendermode AppRenderMode.Interactive
 @implements IDisposable
@@ -21,6 +19,8 @@
 @inject SkyEditorOptions Options
 @inject IEditorInteractionService InteractionService
 @inject DialogService DialogService
+@inject EditorViewModel editorViewModel
+@inject IJSRuntime JS
 
 <PageTitle>Sky Editor</PageTitle>
 
@@ -43,7 +43,7 @@
             {
                 <RadzenTabsItem @key="file">
                     <Template>
-                        <span>@file.Name</span>
+                        <span>@(file.ShouldConfirmClose() ? $"{file.Name}*" : file.Name)</span>
                         <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.ExtraSmall"
                                       title="Close" Click="@(() => OnCloseClicked(file))" @onclick:stopPropagation="true" />
                     </Template>
@@ -72,7 +72,6 @@
 
 @code {
 
-    private EditorViewModel editorViewModel = new();
     private int selectedTabIndex;
     private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
     // Maps non-DynamicUI models and view models to the views that display them
@@ -100,6 +99,12 @@
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.ExplorersSkyPokemonViewModel)] = typeof(ExplorersPokemonField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage.PokemonDataTabViewModel)] = typeof(ExplorersPokemonDataTabField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage.SpriteCheckerTabViewModel)] = typeof(ExplorersSpriteCheckerTabField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves.GraphTabViewModel)] = typeof(ExplorersPokemonGraphField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits.PokemonFormPortraitsViewModel)] = typeof(ExplorersPokemonPortraitsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites.PokemonFormSpritesViewModel)] = typeof(ExplorersPokemonSpritesField),
         [nameof(SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel)] = typeof(PsmdBackgroundsField),
         [nameof(SkyEditor.RomEditor.ViewModels.Psmd.PsmdScriptsViewModel)] = typeof(PsmdScriptsField),
         [nameof(SkyEditor.RomEditor.ViewModels.Nds.NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
@@ -115,10 +120,6 @@
     {
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
-        editorViewModel.RegisterModule(new SkyEditorCoreModule(UserSettings));
-        editorViewModel.RegisterModule(new PmdSaveEditorModule());
-        editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule(Options));
-        editorViewModel.RegisterModule(new DsRomPatcherModule(Options));
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -126,7 +127,26 @@
         if (e.Action == NotifyCollectionChangedAction.Add && editorViewModel.OpenFiles.Count > 0)
         {
             selectedTabIndex = editorViewModel.OpenFiles.Count - 1;
-            _ = InvokeAsync(StateHasChanged);
+        }
+
+        _ = SyncUnsavedChangesAsync();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private async Task SyncUnsavedChangesAsync()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("unsavedChangesInterop.setHasUnsavedChanges", editorViewModel.HasUnsavedChanges);
+        }
+        catch (JSDisconnectedException)
+        {
+        }
+        catch (TaskCanceledException)
+        {
+        }
+        catch (InvalidOperationException)
+        {
         }
     }
 
@@ -296,6 +316,7 @@
         {
             selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
         }
+        await SyncUnsavedChangesAsync();
         StateHasChanged();
     }
 
@@ -419,6 +440,7 @@
                 await file.FileType.SaveToFile(file.File, file.Filename, token);
             }
         });
+        await SyncUnsavedChangesAsync();
     }
 
     /// <summary>Saves a copy: a native save dialog in Electron, a browser download otherwise.</summary>
@@ -443,6 +465,7 @@
                 {
                     await file.FileType.SaveToFile(file.File, path, token);
                 });
+                await SyncUnsavedChangesAsync();
             }
         }
         else
@@ -452,6 +475,7 @@
                 var bytes = await GetSaveBytes(file, token);
                 await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", bytes);
             });
+            await SyncUnsavedChangesAsync();
         }
     }
 }
