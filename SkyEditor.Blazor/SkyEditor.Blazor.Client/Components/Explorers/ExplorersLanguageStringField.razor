@@ -1,0 +1,121 @@
+@using Microsoft.Extensions.Localization
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using Radzen
+@using SkyEditor.RomEditor.ViewModels.Explorers
+@inherits FormFieldBase<object?>
+@inject IStringLocalizer Localizer
+
+@{
+    var vm = Value as LanguageStringViewModel ?? ViewModel as LanguageStringViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No text strings loaded.</RadzenText>
+}
+else
+{
+    <RadzenDataGrid TItem="LanguageStringViewModel.StringEntryViewModel"
+                    @ref="_grid"
+                    Data="@vm.Items"
+                    AllowVirtualization="true"
+                    AllowFiltering="true"
+                    FilterMode="FilterMode.Simple"
+                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                    AllowSorting="true"
+                    Density="Density.Compact"
+                    Style="height: calc(100vh - 260px); width: 100%;">
+        <Columns>
+            <RadzenDataGridColumn TItem="LanguageStringViewModel.StringEntryViewModel"
+                                  Property="@nameof(LanguageStringViewModel.StringEntryViewModel.Category)"
+                                  Title="Category"
+                                  Width="240px"
+                                  FilterValue="@_selectedCategory"
+                                  FilterOperator="FilterOperator.Equals">
+                <FilterTemplate>
+                    <RadzenDropDown @bind-Value="_selectedCategory"
+                                    Data="@_categoryOptions"
+                                    TextProperty="@nameof(CategoryOption.DisplayText)"
+                                    ValueProperty="@nameof(CategoryOption.Key)"
+                                    AllowFiltering="true"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    AllowClear="true"
+                                    Placeholder="All"
+                                    Style="width: 100%;" />
+                </FilterTemplate>
+                <Template Context="entry">
+                    @GetCategoryDisplay(entry.Category)
+                </Template>
+            </RadzenDataGridColumn>
+            <RadzenDataGridColumn TItem="LanguageStringViewModel.StringEntryViewModel"
+                                  Property="@nameof(LanguageStringViewModel.StringEntryViewModel.Index)"
+                                  Title="Index"
+                                  Width="110px" />
+            <RadzenDataGridColumn TItem="LanguageStringViewModel.StringEntryViewModel"
+                                  Property="@nameof(LanguageStringViewModel.StringEntryViewModel.Value)"
+                                  Title="Value">
+                <Template Context="entry">
+                    <RadzenTextArea Value="@entry.Value"
+                                    ValueChanged="@(val => OnValueChanged(vm, entry, val))"
+                                    Rows="@GetRowCount(entry.Value)"
+                                    Style="width: 100%; min-height: unset; resize: none; overflow-y: hidden; field-sizing: content;" />
+                </Template>
+            </RadzenDataGridColumn>
+        </Columns>
+    </RadzenDataGrid>
+}
+
+@code {
+    private sealed record CategoryOption(string Key, string DisplayText);
+
+    private RadzenDataGrid<LanguageStringViewModel.StringEntryViewModel>? _grid;
+    private LanguageStringViewModel? _boundVm;
+    private string? _selectedCategory;
+    private List<CategoryOption> _categoryOptions = [];
+    private Dictionary<string, string> _categoryDisplayMap = new(StringComparer.Ordinal);
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        var vm = Value as LanguageStringViewModel ?? ViewModel as LanguageStringViewModel;
+        if (vm != null && !ReferenceEquals(_boundVm, vm))
+        {
+            _boundVm = vm;
+            BuildCategoryOptions(vm);
+            if (_grid != null)
+            {
+                await _grid.Reload();
+            }
+        }
+    }
+
+    private void BuildCategoryOptions(LanguageStringViewModel vm)
+    {
+        _categoryOptions = new List<CategoryOption>(vm.Categories.Count);
+        _categoryDisplayMap = new Dictionary<string, string>(vm.Categories.Count, StringComparer.Ordinal);
+        foreach (var cat in vm.Categories)
+        {
+            string display = cat.ResourceKey != null ? Localizer[cat.ResourceKey].Value : cat.Key;
+            _categoryOptions.Add(new CategoryOption(cat.Key, display));
+            _categoryDisplayMap[cat.Key] = display;
+        }
+    }
+
+    private string GetCategoryDisplay(string key)
+        => _categoryDisplayMap.TryGetValue(key, out var display) ? display : key;
+
+    private static int GetRowCount(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return 1;
+        }
+        return Math.Clamp(value.Split('\n').Length, 1, 10);
+    }
+
+    private static void OnValueChanged(LanguageStringViewModel vm, LanguageStringViewModel.StringEntryViewModel entry, string? value)
+    {
+        entry.Value = value ?? string.Empty;
+        vm.NotifyEntryChanged(entry);
+    }
+}

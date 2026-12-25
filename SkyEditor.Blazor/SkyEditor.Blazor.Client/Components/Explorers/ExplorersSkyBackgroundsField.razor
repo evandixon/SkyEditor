@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Mimeo.DynamicUI.Blazor.FormFields
 @using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.ViewModels.Explorers
 @inherits FormFieldBase<object?>
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
@@ -21,70 +22,88 @@ else
 
         <RadzenRow Gap="1rem">
             <RadzenColumn Size="12" SizeMD="4">
-                <RadzenStack Gap="0.5rem">
-                    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" Wrap="FlexWrap.Wrap">
-                        @if (FileDialogs.IsNative)
-                        {
-                            <RadzenButton Text="Add"
-                                          Icon="add"
-                                          Size="ButtonSize.Small"
-                                          Click="OnAddNativeClicked"
-                                          Disabled="@isBusy" />
-                        }
-                        else
-                        {
-                            <label class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default"
-                                   style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;">
-                                <RadzenIcon Icon="add" />
-                                <span>Add</span>
-                                <InputFile OnChange="OnAddBrowserAsync" style="display: none;" disabled="@isBusy" />
-                            </label>
-                        }
-
-                        <RadzenButton Text="Remove"
-                                      Icon="delete"
-                                      Size="ButtonSize.Small"
-                                      ButtonStyle="ButtonStyle.Danger"
-                                      Click="OnRemoveClicked"
-                                      Disabled="@(isBusy || string.IsNullOrEmpty(selectedPath))" />
-                    </RadzenStack>
-
-                    <RadzenCard Style="padding: 0.25rem;">
-                        @if (backgroundItems.Count == 0)
-                        {
-                            <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
-                                No background files found.
-                            </RadzenText>
-                        }
-                        else
-                        {
-                            <RadzenListBox TValue="string"
-                                           Data="@backgroundItems"
-                                           Value="@selectedPath"
-                                           ValueChanged="@OnFileSelectedAsync"
-                                           TextProperty="@nameof(BackgroundListItem.Name)"
-                                           ValueProperty="@nameof(BackgroundListItem.FullPath)"
-                                           Style="width: 100%; height: 500px;" />
-                        }
-                    </RadzenCard>
-                </RadzenStack>
+                <RadzenCard Style="padding: 0.5rem;">
+                    @if (rootNodes.Count == 0)
+                    {
+                        <RadzenText TextStyle="TextStyle.Body2" Style="padding: 0.75rem;" class="rz-m-0">
+                            No background files found.
+                        </RadzenText>
+                    }
+                    else
+                    {
+                        <RadzenTree Data="@rootNodes"
+                                    Value="@selectedNodeObj"
+                                    ValueChanged="@OnSelectedNodeChangedAsync"
+                                    Style="width: 100%; height: calc(100vh - 200px); overflow: auto;">
+                            <RadzenTreeLevel TextProperty="@nameof(BgpTreeNode.Name)"
+                                             ChildrenProperty="@nameof(BgpTreeNode.Children)"
+                                             HasChildren="@(item => item is BgpTreeNode n && n.IsDirectory)"
+                                             Expanded="@(item => item is BgpTreeNode n && n.IsDirectory)">
+                                <Template Context="context">
+                                    @if (context.Value is BgpTreeNode node)
+                                    {
+                                        <RadzenIcon Icon="@(node.IsDirectory ? "folder" : "image")" Style="margin-right: 0.35rem; vertical-align: middle;" />
+                                        <span>@node.Name</span>
+                                    }
+                                </Template>
+                            </RadzenTreeLevel>
+                        </RadzenTree>
+                    }
+                </RadzenCard>
             </RadzenColumn>
 
             <RadzenColumn Size="12" SizeMD="8">
                 <RadzenCard>
-                    @if (selectedBgp != null && !string.IsNullOrEmpty(selectedName))
+                    @if (selectedNodeObj is BgpTreeNode { IsDirectory: true } dirNode)
                     {
                         <RadzenStack Gap="0.75rem">
-                            <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@selectedName</RadzenText>
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+                                <RadzenIcon Icon="folder" />
+                                <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@dirNode.FullPath</RadzenText>
+                            </RadzenStack>
+
+                            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+                                @if (FileDialogs.IsNative)
+                                {
+                                    <RadzenButton Text="Add"
+                                                  Icon="add"
+                                                  Size="ButtonSize.Small"
+                                                  Click="@(() => OnAddNativeClicked(dirNode.FullPath))"
+                                                  Disabled="@isBusy" />
+                                }
+                                else
+                                {
+                                    <label class="rz-button rz-button-sm rz-variant-filled rz-primary rz-shade-default"
+                                           style="cursor: pointer; display: inline-flex; align-items: center; gap: 0.35rem;">
+                                        <RadzenIcon Icon="add" />
+                                        <span>Add</span>
+                                        <InputFile OnChange="@(e => OnAddBrowserAsync(e, dirNode.FullPath))" accept=".bgp" style="display: none;" disabled="@isBusy" />
+                                    </label>
+                                }
+                            </RadzenStack>
+                        </RadzenStack>
+                    }
+                    else if (selectedBgp != null && selectedEntry != null)
+                    {
+                        <RadzenStack Gap="0.75rem">
+                            <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" JustifyContent="JustifyContent.SpaceBetween" Gap="0.5rem">
+                                <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@selectedEntry.Name</RadzenText>
+                                <RadzenButton Text="Delete"
+                                              Icon="delete"
+                                              Size="ButtonSize.Small"
+                                              ButtonStyle="ButtonStyle.Danger"
+                                              Click="OnRemoveClicked"
+                                              Disabled="@isBusy" />
+                            </RadzenStack>
                             <BgpEditor ViewModel="@selectedBgp"
-                                       SuggestedFileName="@selectedName"
+                                       SuggestedFileName="@Path.GetFileName(selectedEntry.Name)"
                                        OnBgpChanged="OnSelectedBgpChangedAsync" />
                         </RadzenStack>
                     }
                     else
                     {
                         <RadzenText TextStyle="TextStyle.Body2" class="rz-m-0">
-                            Select a background file to preview or edit it.
+                            Select a background file to preview or edit it, or select a directory to add one.
                         </RadzenText>
                     }
                 </RadzenCard>
@@ -94,68 +113,128 @@ else
 }
 
 @code {
-    private sealed record BackgroundListItem(string Name, string FullPath);
+    private sealed class BgpTreeNode
+    {
+        public required string Name { get; init; }
+        public required string FullPath { get; init; }
+        public bool IsDirectory { get; init; }
+        public ExplorersSkyBackgroundsViewModel.BackgroundEntry? Entry { get; init; }
+        public List<BgpTreeNode> Children { get; } = [];
+    }
 
-    private List<BackgroundListItem> backgroundItems = [];
-    private string? selectedPath;
-    private string? selectedName;
+    private List<BgpTreeNode> rootNodes = [];
+    private object? selectedNodeObj;
+    private ExplorersSkyBackgroundsViewModel.BackgroundEntry? selectedEntry;
     private object? selectedBgp;
     private string? errorMessage;
-    private bool isBusy = false;
+    private bool isBusy;
 
     protected override void OnParametersSet()
     {
         base.OnParametersSet();
-        SyncBackgroundList();
+        SyncBackgroundTree();
     }
 
-    private void SyncBackgroundList()
+    private void SyncBackgroundTree()
     {
-        backgroundItems.Clear();
-
-        if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm)
-        {
-            backgroundItems = vm.Backgrounds
-                .Select(b => new BackgroundListItem(b.Name, b.FullPath))
-                .ToList();
-
-            if (selectedPath != null && backgroundItems.All(b => !string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase)))
-            {
-                selectedPath = null;
-                selectedName = null;
-                DisposeSelectedBgp();
-            }
-        }
-    }
-
-    private async Task OnFileSelectedAsync(string? path)
-    {
-        selectedPath = path;
-        selectedName = backgroundItems.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase))?.Name;
-        errorMessage = null;
-        DisposeSelectedBgp();
-
-        if (string.IsNullOrEmpty(path))
+        rootNodes.Clear();
+        if (Value is not ExplorersSkyBackgroundsViewModel vm)
         {
             return;
         }
 
-        if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm)
+        var dirMap = new Dictionary<string, BgpTreeNode>(StringComparer.OrdinalIgnoreCase);
+
+        BgpTreeNode GetOrCreateDir(string relativeDir)
         {
-            var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, path, StringComparison.OrdinalIgnoreCase));
-            if (entry == null)
+            if (dirMap.TryGetValue(relativeDir, out var existing))
             {
-                return;
+                return existing;
             }
 
+            var parts = relativeDir.Split('/', StringSplitOptions.RemoveEmptyEntries);
+            List<BgpTreeNode> targetList = rootNodes;
+            string currentRel = string.Empty;
+
+            foreach (var part in parts)
+            {
+                currentRel = string.IsNullOrEmpty(currentRel) ? part : $"{currentRel}/{part}";
+                if (!dirMap.TryGetValue(currentRel, out var dirNode))
+                {
+                    string fullDir = $"/data/{currentRel}";
+                    dirNode = new BgpTreeNode
+                    {
+                        Name = part,
+                        FullPath = fullDir,
+                        IsDirectory = true
+                    };
+                    dirMap[currentRel] = dirNode;
+                    targetList.Add(dirNode);
+                }
+                targetList = dirNode.Children;
+            }
+
+            return dirMap[relativeDir];
+        }
+
+        foreach (var entry in vm.Backgrounds)
+        {
+            string rel = entry.Name.Replace('\\', '/');
+            int slash = rel.LastIndexOf('/');
+            List<BgpTreeNode> parentChildren;
+            string fileName;
+            if (slash > 0)
+            {
+                string relDir = rel.Substring(0, slash);
+                fileName = rel.Substring(slash + 1);
+                parentChildren = GetOrCreateDir(relDir).Children;
+            }
+            else
+            {
+                fileName = rel;
+                parentChildren = rootNodes;
+            }
+
+            parentChildren.Add(new BgpTreeNode
+            {
+                Name = fileName,
+                FullPath = entry.FullPath,
+                IsDirectory = false,
+                Entry = entry
+            });
+        }
+
+        if (selectedEntry != null && vm.Backgrounds.All(b => !string.Equals(b.FullPath, selectedEntry.FullPath, StringComparison.OrdinalIgnoreCase)))
+        {
+            selectedEntry = null;
+            selectedNodeObj = null;
+            DisposeSelectedBgp();
+        }
+    }
+
+    private async Task OnSelectedNodeChangedAsync(object? value)
+    {
+        selectedNodeObj = value;
+        errorMessage = null;
+        DisposeSelectedBgp();
+        selectedEntry = null;
+
+        if (value is not BgpTreeNode node || node.IsDirectory || node.Entry == null)
+        {
+            return;
+        }
+
+        if (Value is ExplorersSkyBackgroundsViewModel vm)
+        {
+            selectedEntry = node.Entry;
             isBusy = true;
             try
             {
-                selectedBgp = await vm.OpenBackgroundAsync(entry);
+                selectedBgp = await vm.OpenBackgroundAsync(node.Entry);
             }
             catch (Exception ex)
             {
-                errorMessage = $"Failed to open '{entry.Name}': {ex.Message}";
+                errorMessage = $"Failed to open '{node.Entry.Name}': {ex.Message}";
             }
             finally
             {
@@ -166,31 +245,27 @@ else
 
     private async Task OnSelectedBgpChangedAsync(object updated)
     {
-        if (Value is SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm
-            && !string.IsNullOrEmpty(selectedPath)
+        if (Value is ExplorersSkyBackgroundsViewModel vm
+            && selectedEntry != null
             && updated is SkyEditor.RomEditor.Models.Explorers.Structures.Bgp bgp)
         {
-            var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
-            if (entry != null)
-            {
-                await vm.SaveBackgroundAsync(entry, bgp);
-            }
+            await vm.SaveBackgroundAsync(selectedEntry, bgp);
         }
     }
 
-    private async Task OnAddNativeClicked()
+    private async Task OnAddNativeClicked(string directoryPath)
     {
-        var picked = await FileDialogs.OpenFileAsync("Add Background File");
+        var picked = await FileDialogs.OpenFileAsync("Add Background File", [new FileDialogFilter("BGP files", ["bgp"])]);
         if (picked == null)
         {
             return;
         }
 
         var bytes = await picked.ReadAllBytesAsync();
-        await AddFileAsync(picked.Name, bytes);
+        await AddFileAsync(directoryPath, picked.Name, bytes);
     }
 
-    private async Task OnAddBrowserAsync(InputFileChangeEventArgs args)
+    private async Task OnAddBrowserAsync(InputFileChangeEventArgs args, string directoryPath)
     {
         var file = args.File;
         if (file == null)
@@ -201,12 +276,12 @@ else
         using var stream = file.OpenReadStream(maxAllowedSize: 32 * 1024 * 1024);
         using var ms = new MemoryStream();
         await stream.CopyToAsync(ms);
-        await AddFileAsync(file.Name, ms.ToArray());
+        await AddFileAsync(directoryPath, file.Name, ms.ToArray());
     }
 
-    private async Task AddFileAsync(string fileName, byte[] data)
+    private async Task AddFileAsync(string directoryPath, string fileName, byte[] data)
     {
-        if (Value is not SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm || string.IsNullOrWhiteSpace(fileName))
+        if (Value is not ExplorersSkyBackgroundsViewModel vm || string.IsNullOrWhiteSpace(fileName))
         {
             return;
         }
@@ -215,9 +290,13 @@ else
         errorMessage = null;
         try
         {
-            var added = vm.AddBackground(fileName, data);
-            SyncBackgroundList();
-            await OnFileSelectedAsync(added.FullPath);
+            var added = vm.AddBackground(directoryPath, fileName, data);
+            SyncBackgroundTree();
+            var addedNode = FindNodeByPath(rootNodes, added.FullPath);
+            if (addedNode != null)
+            {
+                await OnSelectedNodeChangedAsync(addedNode);
+            }
         }
         catch (Exception ex)
         {
@@ -229,23 +308,34 @@ else
         }
     }
 
+    private static BgpTreeNode? FindNodeByPath(IEnumerable<BgpTreeNode> nodes, string fullPath)
+    {
+        foreach (var n in nodes)
+        {
+            if (!n.IsDirectory && string.Equals(n.FullPath, fullPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return n;
+            }
+            var child = FindNodeByPath(n.Children, fullPath);
+            if (child != null)
+            {
+                return child;
+            }
+        }
+        return null;
+    }
+
     private async Task OnRemoveClicked()
     {
-        if (Value is not SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel vm || string.IsNullOrEmpty(selectedPath))
-        {
-            return;
-        }
-
-        var entry = vm.Backgrounds.FirstOrDefault(b => string.Equals(b.FullPath, selectedPath, StringComparison.OrdinalIgnoreCase));
-        if (entry == null)
+        if (Value is not ExplorersSkyBackgroundsViewModel vm || selectedEntry == null)
         {
             return;
         }
 
         var confirmed = await DialogService.Confirm(
-            $"Remove '{entry.Name}'?",
-            "Remove Background",
-            new ConfirmOptions { OkButtonText = "Remove", CancelButtonText = "Cancel" });
+            $"Delete '{selectedEntry.Name}'?",
+            "Delete Background",
+            new ConfirmOptions { OkButtonText = "Delete", CancelButtonText = "Cancel" });
 
         if (confirmed != true)
         {
@@ -256,15 +346,15 @@ else
         errorMessage = null;
         try
         {
-            vm.RemoveBackground(entry);
-            selectedPath = null;
-            selectedName = null;
+            vm.RemoveBackground(selectedEntry);
+            selectedEntry = null;
+            selectedNodeObj = null;
             DisposeSelectedBgp();
-            SyncBackgroundList();
+            SyncBackgroundTree();
         }
         catch (Exception ex)
         {
-            errorMessage = $"Failed to remove '{entry.Name}': {ex.Message}";
+            errorMessage = $"Failed to delete: {ex.Message}";
         }
         finally
         {

@@ -29,15 +29,62 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public void Refresh()
         {
-            if (!_fileSystem.DirectoryExists(BackFolder))
+            var allFiles = new List<string>();
+            var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var dirs = new Queue<string>();
+            dirs.Enqueue("/");
+            visited.Add("/");
+
+            while (dirs.Count > 0)
             {
-                _backgrounds = [];
-                return;
+                var dir = dirs.Dequeue();
+                string[] files;
+                try
+                {
+                    files = _fileSystem.GetFiles(dir, "*", topDirectoryOnly: true);
+                }
+                catch
+                {
+                    files = [];
+                }
+
+                foreach (var file in files)
+                {
+                    if (file.EndsWith(".bgp", StringComparison.OrdinalIgnoreCase))
+                    {
+                        allFiles.Add(file);
+                    }
+                }
+
+                string[] subDirs;
+                try
+                {
+                    subDirs = _fileSystem.GetDirectories(dir, topDirectoryOnly: true);
+                }
+                catch
+                {
+                    subDirs = [];
+                }
+
+                foreach (var subDir in subDirs)
+                {
+                    if (visited.Add(subDir))
+                    {
+                        dirs.Enqueue(subDir);
+                    }
+                }
             }
 
-            _backgrounds = _fileSystem.GetFiles(BackFolder, "*", topDirectoryOnly: true)
-                .OrderBy(p => Path.GetFileName(p), StringComparer.OrdinalIgnoreCase)
-                .Select(p => new BackgroundEntry(Path.GetFileName(p) ?? p, p))
+            _backgrounds = allFiles
+                .Select(p =>
+                {
+                    string normalized = p.Replace('\\', '/');
+                    string display = normalized.StartsWith("/data/", StringComparison.OrdinalIgnoreCase)
+                        ? normalized.Substring("/data/".Length)
+                        : normalized.TrimStart('/');
+                    return new BackgroundEntry(display, normalized);
+                })
+                .OrderBy(b => b.Name, StringComparer.OrdinalIgnoreCase)
                 .ToList();
         }
 
@@ -66,19 +113,28 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         }
 
         public BackgroundEntry AddBackground(string fileName, byte[] data)
+            => AddBackground(BackFolder, fileName, data);
+
+        public BackgroundEntry AddBackground(string directoryPath, string fileName, byte[] data)
         {
             if (string.IsNullOrWhiteSpace(fileName))
             {
                 throw new ArgumentException("File name cannot be empty.", nameof(fileName));
             }
 
-            if (!_fileSystem.DirectoryExists(BackFolder))
+            string dir = string.IsNullOrWhiteSpace(directoryPath) ? BackFolder : directoryPath.Replace('\\', '/').TrimEnd('/');
+            if (!dir.StartsWith('/'))
             {
-                _fileSystem.CreateDirectory(BackFolder);
+                dir = "/" + dir;
+            }
+
+            if (!_fileSystem.DirectoryExists(dir))
+            {
+                _fileSystem.CreateDirectory(dir);
             }
 
             var name = Path.GetFileName(fileName);
-            var targetPath = $"{BackFolder}/{name}";
+            var targetPath = $"{dir}/{name}";
             _fileSystem.WriteAllBytes(targetPath, data);
             Refresh();
             return _backgrounds.First(b => string.Equals(b.FullPath, targetPath, StringComparison.OrdinalIgnoreCase));

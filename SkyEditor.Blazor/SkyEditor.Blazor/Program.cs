@@ -3,6 +3,8 @@ using SkyEditor.Blazor.Client;
 using SkyEditor.Blazor.Client.Services;
 using SkyEditor.Blazor.Components;
 using SkyEditor.Core;
+using SkyEditor.Core.MenuItems;
+
 #if !WEB_ONLY
 using SkyEditor.Blazor.Services;
 using ElectronNET.API;
@@ -38,6 +40,8 @@ namespace SkyEditor.Blazor
 
             var builder = WebApplication.CreateBuilder(args);
 
+            WebApplication? app = null;
+
 #if !WEB_ONLY
             if (electronMode)
             {
@@ -55,6 +59,7 @@ namespace SkyEditor.Blazor
             // Add services to the container.
             var razorComponents = builder.Services.AddRazorComponents()
                 .AddInteractiveWebAssemblyComponents();
+
 #if !WEB_ONLY
             if (electronMode)
             {
@@ -62,14 +67,12 @@ namespace SkyEditor.Blazor
             }
 #endif
 
-            builder.Services.AddSkyEditorClientServices(builder.Configuration);
-
 #if !WEB_ONLY
             if (electronMode)
             {
-                // Override the browser upload/download implementation with native dialogs, and enable user settings overrides.
+                // Register Electron platform-specific services before AddSkyEditorClientServices so TryAdd* preserves them.
                 builder.Services.AddScoped<IFileDialogService, ElectronFileDialogService>();
-                builder.Services.AddScoped<IUserSettingsService, ElectronUserSettingsService>();
+                builder.Services.AddSingleton<IUserSettingsService, ElectronUserSettingsService>();
 
                 builder.Services.AddElectron();
 
@@ -97,12 +100,24 @@ namespace SkyEditor.Blazor
                     }
 
                     var browserWindow = await ElectronNET.API.Electron.WindowManager.CreateWindowAsync(options);
-                    browserWindow.OnReadyToShow += () => browserWindow.Show();
+                    browserWindow.OnReadyToShow += () =>
+                    {
+                        browserWindow.Maximize();
+                        browserWindow.Show();
+                    };
                 });
             }
 #endif
 
-            var app = builder.Build();
+#if !WEB_ONLY
+            builder.Services.AddSkyEditorClientServices(
+                builder.Configuration,
+                electronMode ? ServiceLifetime.Singleton : ServiceLifetime.Scoped);
+#else
+            builder.Services.AddSkyEditorClientServices(builder.Configuration);
+#endif
+
+            app = builder.Build();
 
             // Configure the HTTP request pipeline.
             if (!app.Environment.IsDevelopment())
@@ -124,6 +139,7 @@ namespace SkyEditor.Blazor
             var razorApp = app.MapRazorComponents<Components.App>()
                 .AddInteractiveWebAssemblyRenderMode()
                 .AddAdditionalAssemblies(typeof(Client._Imports).Assembly);
+
 #if !WEB_ONLY
             if (electronMode)
             {

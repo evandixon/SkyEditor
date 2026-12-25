@@ -1,0 +1,406 @@
+@using System.Buffers.Binary
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Components
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.Models.Explorers.Structures
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
+@inherits FormFieldBase<object?>
+@inject IFileDialogService FileDialogs
+@inject DialogService DialogService
+
+@{
+    var vm = Value as PokemonFormSpritesViewModel ?? ViewModel as PokemonFormSpritesViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No sprite data available.</RadzenText>
+}
+else
+{
+    <RadzenStack Gap="0.75rem">
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="true" Close="@(() => _error = null)">@_error</RadzenAlert>
+        }
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+            <RadzenLabel Text="Sprite Index:" Component="spriteIndexInput" />
+            <RadzenNumeric TValue="int"
+                           Name="spriteIndexInput"
+                           Value="@vm.SpriteIndex"
+                           ValueChanged="@(val => OnSpriteIndexChanged(vm, val))"
+                           Style="width: 120px;" />
+
+            @if (vm.SpriteIndex >= 0)
+            {
+                @if (FileDialogs.IsNative)
+                {
+                    <RadzenSplitButton Text="Export All"
+                                       Icon="download"
+                                       Size="ButtonSize.Small"
+                                       Click="@(args => OnExportAllSplitClickAsync(vm, args))">
+                        <ChildContent>
+                            <RadzenSplitButtonItem Text="Export to Directory" Value="dir" Icon="folder" />
+                            <RadzenSplitButtonItem Text="Export to ZIP" Value="zip" Icon="folder_zip" />
+                        </ChildContent>
+                    </RadzenSplitButton>
+                    <RadzenSplitButton Text="Import All"
+                                       Icon="upload"
+                                       Size="ButtonSize.Small"
+                                       ButtonStyle="ButtonStyle.Secondary"
+                                       Click="@(args => OnImportAllSplitClickAsync(vm, args))">
+                        <ChildContent>
+                            <RadzenSplitButtonItem Text="Import from Directory" Value="dir" Icon="folder_open" />
+                            <RadzenSplitButtonItem Text="Import from ZIP" Value="zip" Icon="folder_zip" />
+                        </ChildContent>
+                    </RadzenSplitButton>
+                }
+                else
+                {
+                    <RadzenButton Text="Export All (PNG .zip)" Size="ButtonSize.Small" Icon="download" Click="@(() => OnExportZipAsync(vm))" />
+                    <RadzenButton Text="Import All (PNG .zip)"
+                                  Size="ButtonSize.Small"
+                                  Icon="upload"
+                                  ButtonStyle="ButtonStyle.Secondary"
+                                  Click="@(() => OnImportZipClickedAsync(vm))" />
+                }
+
+                <RadzenButton Text="Fix Sprite Info" Icon="build" Size="ButtonSize.Small" Click="@(() => OnFixSpriteInfoClickedAsync(vm))" />
+                <RadzenButton Text="Check Body Sizes" Icon="check_circle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary" Click="@(() => OnCheckBodySizesClickedAsync(vm))" />
+            }
+        </RadzenStack>
+
+        @if (vm.SpriteIndex < 0)
+        {
+            <RadzenText TextStyle="TextStyle.Body2">No sprite assigned (Sprite Index: @vm.SpriteIndex).</RadzenText>
+        }
+        else
+        {
+            <RadzenTabs>
+                <Tabs>
+                    @foreach (var archive in vm.GetSpriteArchives())
+                    {
+                        <RadzenTabsItem Text="@archive.DisplayName">
+                            <RadzenStack Gap="0.75rem" Class="rz-pt-2">
+                                <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+                                    <RadzenButton Text="Export"
+                                                  Size="ButtonSize.Small"
+                                                  Icon="download"
+                                                  ButtonStyle="ButtonStyle.Light"
+                                                  Disabled="@(archive.Wan == null)"
+                                                  Click="@(() => OnExportWanAsync(vm, archive.Kind))" />
+                                    <RadzenButton Text="Import"
+                                                  Size="ButtonSize.Small"
+                                                  Icon="upload"
+                                                  Variant="Variant.Outlined"
+                                                  ButtonStyle="ButtonStyle.Primary"
+                                                  Click="@(() => OnImportWanClickedAsync(vm, archive.Kind, archive.DisplayName))" />
+                                </RadzenStack>
+
+                                <RadzenRow Gap="0.75rem">
+                                    @foreach (var anim in _animations.Where(a => a.ArchiveKind == archive.Kind))
+                                    {
+                                        <RadzenColumn Size="6" SizeSM="4" SizeMD="3" SizeLG="2">
+                                            <RadzenCard Class="sprite-anim-card">
+                                                <RadzenStack Gap="0.35rem" AlignItems="AlignItems.Center">
+                                                    <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 sprite-anim-title">@($"{anim.AnimIndex}: {anim.Name}")</RadzenText>
+                                                    @if (!string.IsNullOrEmpty(anim.CurrentFrameBase64))
+                                                    {
+                                                        <div class="sprite-anim-frame-box" style="@($"width: {_maxFrameWidth}px; height: {_maxFrameHeight}px;")">
+                                                            <img src="data:image/png;base64,@anim.CurrentFrameBase64"
+                                                                 alt="@($"{anim.ArchiveLabel} {anim.Name}")"
+                                                                 class="sprite-anim-img" />
+                                                        </div>
+                                                    }
+                                                </RadzenStack>
+                                            </RadzenCard>
+                                        </RadzenColumn>
+                                    }
+                                </RadzenRow>
+                            </RadzenStack>
+                        </RadzenTabsItem>
+                    }
+                </Tabs>
+            </RadzenTabs>
+        }
+    </RadzenStack>
+}
+
+@code {
+    private sealed class AnimPreviewState
+    {
+        public required int AnimIndex { get; init; }
+        public required string Name { get; init; }
+        public required string ArchiveKind { get; init; }
+        public required string ArchiveLabel { get; init; }
+        public List<(string Base64, int DurationFrames)> Frames { get; } = [];
+        public int Cursor { get; set; }
+        public int Tick { get; set; }
+        public string? CurrentFrameBase64 { get; set; }
+    }
+
+    private string? _error;
+    private readonly List<AnimPreviewState> _animations = [];
+    private int _maxFrameWidth = 48;
+    private int _maxFrameHeight = 48;
+    private System.Threading.Timer? _timer;
+    private PokemonFormSpritesViewModel? _boundVm;
+
+    protected override void OnParametersSet()
+    {
+        base.OnParametersSet();
+        var vm = Value as PokemonFormSpritesViewModel ?? ViewModel as PokemonFormSpritesViewModel;
+        if (vm != null && !ReferenceEquals(_boundVm, vm))
+        {
+            _boundVm = vm;
+            LoadAnimations(vm);
+        }
+    }
+
+    private void LoadAnimations(PokemonFormSpritesViewModel vm)
+    {
+        _timer?.Dispose();
+        _animations.Clear();
+        int maxW = 1;
+        int maxH = 1;
+
+        bool anyAnimated = false;
+        foreach (var entry in vm.GetAllAnimatedSprites())
+        {
+            var state = new AnimPreviewState
+            {
+                AnimIndex = entry.AnimIndex,
+                Name = entry.Name,
+                ArchiveKind = entry.ArchiveKind,
+                ArchiveLabel = entry.ArchiveLabel
+            };
+
+            var seq = entry.Wan.AnimationGroups[entry.GroupIndex].Sequences.FirstOrDefault(s => s.Count > 0);
+            if (seq != null)
+            {
+                foreach (var sf in seq)
+                {
+                    var png = WanRenderer.RenderMetaFramePng(entry.Wan, sf.FrameIndex, 3);
+                    if (png != null)
+                    {
+                        if (png.Length >= 24)
+                        {
+                            int w = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4));
+                            int h = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4));
+                            if (w > maxW) maxW = w;
+                            if (h > maxH) maxH = h;
+                        }
+                        state.Frames.Add((Convert.ToBase64String(png), Math.Max(1, (int)sf.FrameDuration)));
+                    }
+                }
+            }
+
+            if (state.Frames.Count > 0)
+            {
+                state.CurrentFrameBase64 = state.Frames[0].Base64;
+                if (state.Frames.Count > 1)
+                {
+                    anyAnimated = true;
+                }
+                _animations.Add(state);
+            }
+        }
+
+        _maxFrameWidth = Math.Min(120, maxW);
+        _maxFrameHeight = Math.Min(120, maxH);
+
+        if (anyAnimated)
+        {
+            _timer = new System.Threading.Timer(_ =>
+            {
+                bool changed = false;
+                foreach (var state in _animations)
+                {
+                    if (state.Frames.Count <= 1) continue;
+                    state.Tick++;
+                    if (state.Tick >= state.Frames[state.Cursor].DurationFrames)
+                    {
+                        state.Tick = 0;
+                        state.Cursor = (state.Cursor + 1) % state.Frames.Count;
+                        state.CurrentFrameBase64 = state.Frames[state.Cursor].Base64;
+                        changed = true;
+                    }
+                }
+                if (changed)
+                {
+                    _ = InvokeAsync(StateHasChanged);
+                }
+            }, null, 33, 33);
+        }
+    }
+
+    private static BadgeStyle GetBadgeStyle(string kind) => kind switch
+    {
+        "dungeon" => BadgeStyle.Primary,
+        "ground" => BadgeStyle.Success,
+        "attack" => BadgeStyle.Warning,
+        _ => BadgeStyle.Info
+    };
+
+    private async Task<byte[]?> PickFileBytesAsync(string title, string filterName, string extension)
+    {
+        IPickedFile? picked;
+        if (FileDialogs.IsNative)
+        {
+            picked = await FileDialogs.OpenFileAsync(title, [new FileDialogFilter(filterName, [extension])]);
+        }
+        else
+        {
+            picked = await DialogService.OpenAsync<OpenFileDialog>(
+                title,
+                new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = $".{extension}" }) as IPickedFile;
+        }
+
+        if (picked == null)
+        {
+            return null;
+        }
+
+        return await picked.ReadAllBytesAsync();
+    }
+
+    private async Task OnExportWanAsync(PokemonFormSpritesViewModel vm, string kind)
+    {
+        var bytes = vm.ExportRawWan(kind);
+        if (bytes == null) return;
+        await FileDialogs.SaveFileAsync($"{kind}_{vm.SpriteIndex}.wan", bytes);
+    }
+
+    private async Task OnImportWanClickedAsync(PokemonFormSpritesViewModel vm, string kind, string displayName)
+    {
+        _error = null;
+        try
+        {
+            var bytes = await PickFileBytesAsync($"Import {displayName} .wan", "WAN files", "wan");
+            if (bytes == null)
+            {
+                return;
+            }
+
+            vm.ImportRawWan(kind, bytes);
+            LoadAnimations(vm);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task OnExportZipAsync(PokemonFormSpritesViewModel vm)
+    {
+        var bytes = vm.ExportSpriteBotZip();
+        if (bytes == null) return;
+        await FileDialogs.SaveFileAsync($"sprite_{vm.SpriteIndex}.zip", bytes);
+    }
+
+    private async Task OnImportZipClickedAsync(PokemonFormSpritesViewModel vm)
+    {
+        _error = null;
+        try
+        {
+            var bytes = await PickFileBytesAsync("Import All (PNG .zip)", "ZIP archives", "zip");
+            if (bytes == null)
+            {
+                return;
+            }
+
+            vm.ImportSpriteBotZip(bytes);
+            LoadAnimations(vm);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private void OnSpriteIndexChanged(PokemonFormSpritesViewModel vm, int newIndex)
+    {
+        vm.SpriteIndex = newIndex;
+        LoadAnimations(vm);
+    }
+
+    private async Task OnExportAllSplitClickAsync(PokemonFormSpritesViewModel vm, RadzenSplitButtonItem? item)
+    {
+        if (string.Equals(item?.Value?.ToString(), "dir", StringComparison.OrdinalIgnoreCase))
+        {
+            _error = null;
+            try
+            {
+                var dir = await FileDialogs.ShowOpenFolderDialogAsync("Export Sprites to Directory");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    vm.ExportSpriteBotToDirectory(dir);
+                }
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+            }
+        }
+        else
+        {
+            await OnExportZipAsync(vm);
+        }
+    }
+
+    private async Task OnImportAllSplitClickAsync(PokemonFormSpritesViewModel vm, RadzenSplitButtonItem? item)
+    {
+        if (string.Equals(item?.Value?.ToString(), "dir", StringComparison.OrdinalIgnoreCase))
+        {
+            _error = null;
+            try
+            {
+                var dir = await FileDialogs.ShowOpenFolderDialogAsync("Import Sprites from Directory");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    vm.ImportSpriteBotFromDirectory(dir);
+                    LoadAnimations(vm);
+                }
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+            }
+        }
+        else
+        {
+            await OnImportZipClickedAsync(vm);
+        }
+    }
+
+    private async Task OnFixSpriteInfoClickedAsync(PokemonFormSpritesViewModel vm)
+    {
+        vm.FixSpriteInfo();
+        await ShowReportModalAsync("Fix Sprite Info", vm.SpriteCheckerReport);
+    }
+
+    private async Task OnCheckBodySizesClickedAsync(PokemonFormSpritesViewModel vm)
+    {
+        vm.CheckBodySizes();
+        await ShowReportModalAsync("Check Body Sizes", vm.SpriteCheckerReport);
+    }
+
+    private async Task ShowReportModalAsync(string title, string report)
+    {
+        await DialogService.OpenAsync(title, ds =>
+            @<RadzenStack Gap="0.75rem">
+                <RadzenTextArea Value="@report" ReadOnly="true" Rows="10" Style="width: 100%; font-family: monospace;" />
+                <RadzenStack Orientation="Orientation.Horizontal" JustifyContent="JustifyContent.End">
+                    <RadzenButton Text="Close" ButtonStyle="ButtonStyle.Light" Click="@(() => ds.Close())" />
+                </RadzenStack>
+            </RadzenStack>,
+            new DialogOptions { Width = "600px", Resizable = true, Draggable = true });
+    }
+
+    public new void Dispose()
+    {
+        _timer?.Dispose();
+        base.Dispose();
+    }
+}

@@ -1,0 +1,17 @@
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+
+<RadzenStack Gap="0.75rem">
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenButton Text="Fix Sprite Info" Icon="build" Size="ButtonSize.Small" Click="@ViewModel.FixSpriteInfo" />
+        <RadzenButton Text="Check Body Sizes" Icon="check_circle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary" Click="@ViewModel.CheckBodySizes" />
+    </RadzenStack>
+
+    @if (!string.IsNullOrEmpty(ViewModel.Report))
+    {
+        <RadzenTextArea Value="@ViewModel.Report" ReadOnly="true" Rows="10" Style="width: 100%; font-family: monospace;" />
+    }
+</RadzenStack>
+
+@code {
+    [Parameter] public SpriteCheckerTabViewModel ViewModel { get; set; } = default!;
+}

@@ -1,0 +1,144 @@
+@using Mimeo.DynamicUI.Blazor
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using Mimeo.DynamicUI.Blazor.Forms
+@using SkyEditor.Blazor.Client.Components
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
+@inherits FormFieldBase<object?>
+@inject DialogService DialogService
+@inject IFileDialogService FileDialogs
+
+@{
+    var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No Pokémon data available.</RadzenText>
+}
+else if (_isLoading)
+{
+    <RadzenStack AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Class="pokemon-loading">
+        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
+        <RadzenText TextStyle="TextStyle.Body2">Loading Pokémon data...</RadzenText>
+    </RadzenStack>
+}
+else
+{
+    <div class="pokemon-split-container">
+        <div class="pokemon-tree-panel">
+            <RadzenListBox TValue="int?"
+                           Data="@vm.Forms"
+                           TextProperty="@nameof(ExplorersSkyPokemonViewModel.FormListItem.DisplayName)"
+                           ValueProperty="@nameof(ExplorersSkyPokemonViewModel.FormListItem.MdIndex)"
+                           Value="@vm.SelectedMdIndex"
+                           ValueChanged="@((int? idx) => { if (idx.HasValue) vm.SelectForm(idx.Value); })"
+                           AllowFiltering="true"
+                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                           FilterPlaceholder="Filter Pokémon..."
+                           Style="flex: 1 1 0; min-height: 0; width: 100%;"
+                           Class="pokemon-listbox" />
+
+            @if (!string.IsNullOrEmpty(_statusMessage))
+            {
+                <RadzenAlert AlertStyle="@_statusAlertStyle" AllowClose="true" Close="@(() => _statusMessage = null)" Size="AlertSize.ExtraSmall">
+                    @_statusMessage
+                </RadzenAlert>
+            }
+
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.35rem" Wrap="FlexWrap.Wrap" Class="pokemon-tree-actions">
+                <RadzenButton Text="Export"
+                              Icon="download"
+                              Size="ButtonSize.ExtraSmall"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => OpenExportModalAsync(vm))" />
+                <RadzenButton Text="Import"
+                              Icon="upload"
+                              Size="ButtonSize.ExtraSmall"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => OnImportXmlAsync(vm))" />
+            </RadzenStack>
+        </div>
+
+        <div class="pokemon-detail-panel">
+            @if (vm.SelectedForm != null)
+            {
+                <DynamicEditForm ViewModel="@vm.SelectedForm" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+            else
+            {
+                <RadzenText TextStyle="TextStyle.Body2">Select a Pokémon from the list.</RadzenText>
+            }
+        </div>
+    </div>
+}
+
+@code {
+    private bool _isLoading;
+    private ExplorersSkyPokemonViewModel? _loadedVm;
+    private string? _statusMessage;
+    private AlertStyle _statusAlertStyle = AlertStyle.Info;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        await base.OnParametersSetAsync();
+        var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
+        if (vm != null && !ReferenceEquals(_loadedVm, vm))
+        {
+            _loadedVm = vm;
+            _isLoading = true;
+            try
+            {
+                await vm.EnsureLoadedAsync();
+            }
+            finally
+            {
+                _isLoading = false;
+            }
+        }
+    }
+
+    private async Task OpenExportModalAsync(ExplorersSkyPokemonViewModel vm)
+    {
+        await DialogService.OpenAsync<ExplorersPokemonExportModal>(
+            "Export Pokémon Data",
+            new Dictionary<string, object?> { [nameof(ExplorersPokemonExportModal.ViewModel)] = vm.MainPage.PokemonData },
+            new DialogOptions { Width = "700px", Resizable = true, Draggable = true });
+    }
+
+    private async Task OnImportXmlAsync(ExplorersSkyPokemonViewModel vm)
+    {
+        _statusMessage = null;
+        try
+        {
+            IPickedFile? picked;
+            if (FileDialogs.IsNative)
+            {
+                picked = await FileDialogs.OpenFileAsync("Import Pokémon XML", [new FileDialogFilter("XML files", ["xml"])]);
+            }
+            else
+            {
+                picked = await DialogService.OpenAsync<OpenFileDialog>(
+                    "Import Pokémon XML",
+                    new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = ".xml" }) as IPickedFile;
+            }
+
+            if (picked == null)
+            {
+                return;
+            }
+
+            await using var stream = await picked.OpenReadStreamAsync();
+            using var reader = new StreamReader(stream);
+            string xml = await reader.ReadToEndAsync();
+            vm.MainPage.PokemonData.ImportXml(xml);
+            _statusAlertStyle = AlertStyle.Success;
+            _statusMessage = "Pokémon XML imported.";
+        }
+        catch (Exception ex)
+        {
+            _statusAlertStyle = AlertStyle.Danger;
+            _statusMessage = $"Import failed: {ex.Message}";
+        }
+    }
+}

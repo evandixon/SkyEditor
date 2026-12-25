@@ -30,7 +30,11 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
         {
             public List<ushort>[] DialogueIdsByType { get; } = CreateEmptyTypes();
 
-            public List<ushort> this[TalkType talkType] => DialogueIdsByType[(int)talkType];
+            public List<ushort> this[TalkType talkType]
+            {
+                get => DialogueIdsByType[(int)talkType];
+                set => DialogueIdsByType[(int)talkType] = value;
+            }
 
             private static List<ushort>[] CreateEmptyTypes()
             {

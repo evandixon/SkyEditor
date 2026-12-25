@@ -10,17 +10,17 @@ namespace SkyEditor.RomEditor.Tests.Domain.Structures
         public void Kao_Should_Roundtrip_At4px_And_Pkdpx_Portraits()
         {
             var kao = new Kao();
-            var slots = new Kao.KaoImage?[Kao.SubEntriesPerPokemon];
+            var slots = new KaoImage?[Kao.SubEntriesPerPokemon];
 
-            var img0 = new Kao.KaoImage { UsePkdpx = false };
+            var img0 = new KaoImage();
             img0.SetPaletteColor(1, new SkiaSharp.SKColor(255, 128, 64));
-            var indices = new byte[Kao.PortraitWidth * Kao.PortraitHeight];
+            var indices = new byte[KaoImage.PortraitWidth * KaoImage.PortraitHeight];
             indices[0] = 1;
             indices[123] = 2;
             img0.EncodeIndices(indices);
             slots[0] = img0;
 
-            var img5 = new Kao.KaoImage { UsePkdpx = true };
+            var img5 = new KaoImage();
             img5.EncodeIndices(indices);
             slots[5] = img5;
 

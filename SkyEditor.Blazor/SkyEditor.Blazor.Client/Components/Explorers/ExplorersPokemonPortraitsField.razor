@@ -1,0 +1,213 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.Blazor.Client.Components
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.Models.Explorers.Structures
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits
+@inherits FormFieldBase<object?>
+@inject IFileDialogService FileDialogs
+@inject DialogService DialogService
+
+@{
+    var vm = Value as PokemonFormPortraitsViewModel ?? ViewModel as PokemonFormPortraitsViewModel;
+}
+
+@if (vm == null || !vm.IsValidEntry)
+{
+    <RadzenText TextStyle="TextStyle.Body2">Portraits are not available for this entry (kaomado.kao entry @vm?.KaoEntryId).</RadzenText>
+}
+else
+{
+    <RadzenStack Gap="0.75rem">
+        @if (!string.IsNullOrEmpty(_error))
+        {
+            <RadzenAlert AlertStyle="AlertStyle.Danger" AllowClose="true" Close="@(() => _error = null)">@_error</RadzenAlert>
+        }
+
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+            @if (FileDialogs.IsNative)
+            {
+                <RadzenSplitButton Text="Export All"
+                                   Icon="download"
+                                   Size="ButtonSize.Small"
+                                   Click="@(args => OnExportAllSplitClickAsync(vm, args))">
+                    <ChildContent>
+                        <RadzenSplitButtonItem Text="Export to Directory" Value="dir" Icon="folder" />
+                        <RadzenSplitButtonItem Text="Export to PNG Sheet" Value="png" Icon="image" />
+                    </ChildContent>
+                </RadzenSplitButton>
+                <RadzenSplitButton Text="Import All"
+                                   Icon="upload"
+                                   Size="ButtonSize.Small"
+                                   ButtonStyle="ButtonStyle.Secondary"
+                                   Click="@(args => OnImportAllSplitClickAsync(vm, args))">
+                    <ChildContent>
+                        <RadzenSplitButtonItem Text="Import from Directory" Value="dir" Icon="folder_open" />
+                        <RadzenSplitButtonItem Text="Import from PNG Sheet" Value="png" Icon="image" />
+                    </ChildContent>
+                </RadzenSplitButton>
+            }
+            else
+            {
+                <RadzenButton Text="Export All (PNG)" Size="ButtonSize.Small" Icon="download" Click="@(() => OnExportSheetAsync(vm))" />
+                <RadzenButton Text="Import All (PNG)"
+                              Size="ButtonSize.Small"
+                              Icon="upload"
+                              ButtonStyle="ButtonStyle.Secondary"
+                              Click="@(() => OnImportSheetClickedAsync(vm))" />
+            }
+        </RadzenStack>
+
+        <RadzenRow Gap="0.75rem">
+            @for (int i = 0; i < Kao.SubEntriesPerPokemon; i++)
+            {
+                int slot = i;
+                var png = vm.GetSlotPng(slot, 2);
+                <RadzenColumn Size="6" SizeSM="4" SizeMD="3" SizeLG="2">
+                    <RadzenCard Style="padding: 0.5rem; text-align: center;">
+                        <RadzenStack Gap="0.35rem" AlignItems="AlignItems.Center">
+                            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@($"{slot:00}: {MonsterConstants.GetPortraitSlotName(slot)}")</RadzenText>
+                            @if (png != null)
+                            {
+                                <img src="data:image/png;base64,@Convert.ToBase64String(png)"
+                                     alt="Portrait @slot"
+                                     style="width: 80px; height: 80px; image-rendering: pixelated; border: 1px solid var(--rz-border-color);" />
+                            }
+                            else
+                            {
+                                <div style="width: 80px; height: 80px; display: flex; align-items: center; justify-content: center; border: 1px dashed var(--rz-border-color); font-size: 0.75rem; opacity: 0.6;">
+                                    Empty
+                                </div>
+                            }
+
+                            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.25rem">
+                                <label class="rz-button rz-button-xs rz-variant-filled rz-primary rz-shade-default rz-button-icon-only" style="cursor: pointer;" title="Import">
+                                    <RadzenIcon Icon="upload" />
+                                    <InputFile OnChange="@(e => OnImportPngAsync(vm, slot, e))" accept=".png" style="display: none;" />
+                                </label>
+                                @if (png != null)
+                                {
+                                    <RadzenButton Icon="download" title="Export" Size="ButtonSize.ExtraSmall" ButtonStyle="ButtonStyle.Light" Click="@(() => OnExportPngAsync(vm, slot))" />
+                                    <RadzenButton Icon="delete" title="Clear" Size="ButtonSize.ExtraSmall" ButtonStyle="ButtonStyle.Danger" Click="@(() => vm.ClearSlot(slot))" />
+                                }
+                            </RadzenStack>
+                        </RadzenStack>
+                    </RadzenCard>
+                </RadzenColumn>
+            }
+        </RadzenRow>
+    </RadzenStack>
+}
+
+@code {
+    private string? _error;
+
+    private async Task OnImportPngAsync(PokemonFormPortraitsViewModel vm, int slot, InputFileChangeEventArgs e)
+    {
+        _error = null;
+        try
+        {
+            using var stream = e.File.OpenReadStream(maxAllowedSize: 4 * 1024 * 1024);
+            using var ms = new MemoryStream();
+            await stream.CopyToAsync(ms);
+            vm.ImportSlotPng(slot, ms.ToArray());
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+
+    private async Task OnExportPngAsync(PokemonFormPortraitsViewModel vm, int slot)
+    {
+        var png = vm.GetSlotPng(slot, 1);
+        if (png == null) return;
+        await FileDialogs.SaveFileAsync($"portrait_{vm.KaoEntryId}_{slot}.png", png);
+    }
+
+    private async Task OnExportAllSplitClickAsync(PokemonFormPortraitsViewModel vm, RadzenSplitButtonItem? item)
+    {
+        if (string.Equals(item?.Value?.ToString(), "dir", StringComparison.OrdinalIgnoreCase))
+        {
+            _error = null;
+            try
+            {
+                var dir = await FileDialogs.ShowOpenFolderDialogAsync("Export Portraits to Directory");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    vm.ExportToDirectory(dir);
+                }
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+            }
+        }
+        else
+        {
+            await OnExportSheetAsync(vm);
+        }
+    }
+
+    private async Task OnImportAllSplitClickAsync(PokemonFormPortraitsViewModel vm, RadzenSplitButtonItem? item)
+    {
+        if (string.Equals(item?.Value?.ToString(), "dir", StringComparison.OrdinalIgnoreCase))
+        {
+            _error = null;
+            try
+            {
+                var dir = await FileDialogs.ShowOpenFolderDialogAsync("Import Portraits from Directory");
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    vm.ImportFromDirectory(dir);
+                }
+            }
+            catch (Exception ex)
+            {
+                _error = ex.Message;
+            }
+        }
+        else
+        {
+            await OnImportSheetClickedAsync(vm);
+        }
+    }
+
+    private async Task OnExportSheetAsync(PokemonFormPortraitsViewModel vm)
+    {
+        var bytes = vm.ExportSheetPng();
+        if (bytes == null) return;
+        await FileDialogs.SaveFileAsync($"portraits_{vm.KaoEntryId}.png", bytes);
+    }
+
+    private async Task OnImportSheetClickedAsync(PokemonFormPortraitsViewModel vm)
+    {
+        _error = null;
+        try
+        {
+            IPickedFile? picked;
+            if (FileDialogs.IsNative)
+            {
+                picked = await FileDialogs.OpenFileAsync("Import Portrait Sheet (PNG)", [new FileDialogFilter("PNG images", ["png"])]);
+            }
+            else
+            {
+                picked = await DialogService.OpenAsync<OpenFileDialog>(
+                    "Import Portrait Sheet (PNG)",
+                    new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = ".png" }) as IPickedFile;
+            }
+
+            if (picked == null)
+            {
+                return;
+            }
+
+            var bytes = await picked.ReadAllBytesAsync();
+            vm.ImportSheetPng(bytes);
+        }
+        catch (Exception ex)
+        {
+            _error = ex.Message;
+        }
+    }
+}

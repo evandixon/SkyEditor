@@ -18,7 +18,7 @@ else
                             Value="@selectedNodeObj"
                             ValueChanged="@OnSelectedNodeChanged"
                             Expand="@OnNodeExpand"
-                            Style="width: 100%; height: 520px; overflow: auto;">
+                            Style="width: 100%; height: calc(100vh - 200px); overflow: auto;">
                     <RadzenTreeLevel TextProperty="@nameof(FileSystemNode.Name)"
                                      ChildrenProperty="@nameof(FileSystemNode.Children)"
                                      HasChildren="@(item => item is FileSystemNode n && n.IsDirectory)"

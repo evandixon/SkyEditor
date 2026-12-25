@@ -1,5 +1,6 @@
 @page "/editor"
 @using System.Collections.Specialized
+@using System.ComponentModel
 @using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.Forms
 @using SkyEditor.Blazor.Client.Components
@@ -7,11 +8,9 @@
 @using SkyEditor.Core
 @using SkyEditor.Core.FileTypes
 @using SkyEditor.Core.MenuItems
-@using SkyEditor.DsRomPatcher
 @using SkyEditor.DsRomPatcher.ViewModels
 @using SkyEditor.IO.Binary
 @using SkyEditor.IO.FileSystem
-@using SkyEditor.SaveEditor
 @using SkyEditor.Utilities.AsyncFor
 @rendermode AppRenderMode.Interactive
 @implements IDisposable
@@ -21,14 +20,18 @@
 @inject SkyEditorOptions Options
 @inject IEditorInteractionService InteractionService
 @inject DialogService DialogService
+@inject EditorViewModel editorViewModel
+@inject IJSRuntime JS
 
 <PageTitle>Sky Editor</PageTitle>
 
 <RadzenMenu>
-    <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
-    <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
-    <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
-    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
+    <RadzenMenuItem Text="File">
+        <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
+        <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
+        <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
+        <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
+    </RadzenMenuItem>
     @foreach (var node in editorViewModel.GetMenuTree())
     {
         <EditorMenuNodeItem Node="node" ActiveViewModel="@(activeFile?.File)" OnNodeClicked="OnCustomMenuItemClicked" />
@@ -43,7 +46,7 @@
             {
                 <RadzenTabsItem @key="file">
                     <Template>
-                        <span>@file.Name</span>
+                        <span>@(file.ShouldConfirmClose() ? $"{file.Name}*" : file.Name)</span>
                         <RadzenButton Icon="close" ButtonStyle="ButtonStyle.Base" Variant="Variant.Text" Size="ButtonSize.ExtraSmall"
                                       title="Close" Click="@(() => OnCloseClicked(file))" @onclick:stopPropagation="true" />
                     </Template>
@@ -72,7 +75,6 @@
 
 @code {
 
-    private EditorViewModel editorViewModel = new();
     private int selectedTabIndex;
     private FileViewModel? activeFile => editorViewModel.OpenFiles.ElementAtOrDefault(selectedTabIndex);
     // Maps non-DynamicUI models and view models to the views that display them
@@ -100,6 +102,11 @@
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.LanguageStringViewModel)] = typeof(ExplorersLanguageStringField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.ExplorersSkyPokemonViewModel)] = typeof(ExplorersPokemonField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves.GraphTabViewModel)] = typeof(ExplorersPokemonGraphField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits.PokemonFormPortraitsViewModel)] = typeof(ExplorersPokemonPortraitsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites.PokemonFormSpritesViewModel)] = typeof(ExplorersPokemonSpritesField),
         [nameof(SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel)] = typeof(PsmdBackgroundsField),
         [nameof(SkyEditor.RomEditor.ViewModels.Psmd.PsmdScriptsViewModel)] = typeof(PsmdScriptsField),
         [nameof(SkyEditor.RomEditor.ViewModels.Nds.NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
@@ -111,14 +118,49 @@
         ["hexinteger"] = typeof(HexIntegerField)
     };
 
+    private DotNetObjectReference<Editor>? _dotNetRef;
+    private readonly List<System.ComponentModel.INotifyPropertyChanged> _trackedOpenFileModels = [];
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
-        editorViewModel.RegisterModule(new SkyEditorCoreModule(UserSettings));
-        editorViewModel.RegisterModule(new PmdSaveEditorModule());
-        editorViewModel.RegisterModule(new SkyEditor.RomEditor.RomEditorModule(Options));
-        editorViewModel.RegisterModule(new DsRomPatcherModule(Options));
+        TrackOpenFileModels();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.TryInvokeVoidAsync("unsavedChangesInterop.register", _dotNetRef);
+            await SyncUnsavedChangesAsync();
+        }
+    }
+
+    private void TrackOpenFileModels()
+    {
+        foreach (var npc in _trackedOpenFileModels)
+        {
+            npc.PropertyChanged -= OnOpenFileModelPropertyChanged;
+        }
+        _trackedOpenFileModels.Clear();
+
+        foreach (var file in editorViewModel.OpenFiles)
+        {
+            if (file.File is INotifyPropertyChanged npc)
+            {
+                npc.PropertyChanged += OnOpenFileModelPropertyChanged;
+                _trackedOpenFileModels.Add(npc);
+            }
+        }
+    }
+
+    private void OnOpenFileModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        _ = SyncUnsavedChangesAsync();
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -126,13 +168,52 @@
         if (e.Action == NotifyCollectionChangedAction.Add && editorViewModel.OpenFiles.Count > 0)
         {
             selectedTabIndex = editorViewModel.OpenFiles.Count - 1;
-            _ = InvokeAsync(StateHasChanged);
         }
+
+        TrackOpenFileModels();
+        _ = SyncUnsavedChangesAsync();
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    [JSInvokable]
+    public async Task OnBeforeWindowClose()
+    {
+        if (!editorViewModel.HasUnsavedChanges)
+        {
+            await JS.TryInvokeVoidAsync("unsavedChangesInterop.forceClose");
+            return;
+        }
+
+        var confirmed = await DialogService.Confirm(
+            "You have unsaved changes. Are you sure you want to close?",
+            "Unsaved Changes",
+            new ConfirmOptions { OkButtonText = "Close without saving", CancelButtonText = "Cancel" });
+
+        if (confirmed == true)
+        {
+            await JS.TryInvokeVoidAsync("unsavedChangesInterop.forceClose");
+        }
+    }
+
+    private async Task SyncUnsavedChangesAsync()
+    {
+        await JS.TryInvokeVoidAsync("unsavedChangesInterop.setHasUnsavedChanges", editorViewModel.HasUnsavedChanges);
     }
 
     public void Dispose()
     {
         editorViewModel.OpenFiles.CollectionChanged -= OnOpenFilesChanged;
+        foreach (var npc in _trackedOpenFileModels)
+        {
+            npc.PropertyChanged -= OnOpenFileModelPropertyChanged;
+        }
+        _trackedOpenFileModels.Clear();
+        if (_dotNetRef != null)
+        {
+            _ = JS.TryInvokeVoidAsync("unsavedChangesInterop.unregister");
+            _dotNetRef.Dispose();
+            _dotNetRef = null;
+        }
     }
 
     private async Task OnOpenFileClicked(MenuItemEventArgs args)
@@ -296,6 +377,7 @@
         {
             selectedTabIndex = Math.Max(0, editorViewModel.OpenFiles.Count - 1);
         }
+        await SyncUnsavedChangesAsync();
         StateHasChanged();
     }
 
@@ -419,6 +501,7 @@
                 await file.FileType.SaveToFile(file.File, file.Filename, token);
             }
         });
+        await SyncUnsavedChangesAsync();
     }
 
     /// <summary>Saves a copy: a native save dialog in Electron, a browser download otherwise.</summary>
@@ -443,6 +526,7 @@
                 {
                     await file.FileType.SaveToFile(file.File, path, token);
                 });
+                await SyncUnsavedChangesAsync();
             }
         }
         else
@@ -452,6 +536,7 @@
                 var bytes = await GetSaveBytes(file, token);
                 await FileDialogs.SaveFileAsync(file.Name ?? "file.sav", bytes);
             });
+            await SyncUnsavedChangesAsync();
         }
     }
 }

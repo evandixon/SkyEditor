@@ -1,0 +1,23 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+@inherits FormFieldBase<object?>
+
+@{
+    var vm = Value as SpriteCheckerTabViewModel
+          ?? ViewModel as SpriteCheckerTabViewModel;
+}
+
+@if (vm != null)
+{
+    <RadzenStack Gap="0.75rem">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+            <RadzenButton Text="Fix Sprite Info" Icon="build" Size="ButtonSize.Small" Click="@vm.FixSpriteInfo" />
+            <RadzenButton Text="Check Body Sizes" Icon="check_circle" Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Secondary" Click="@vm.CheckBodySizes" />
+        </RadzenStack>
+
+        @if (!string.IsNullOrEmpty(vm.Report))
+        {
+            <RadzenTextArea Value="@vm.Report" ReadOnly="true" Rows="10" Style="width: 100%; font-family: monospace;" />
+        }
+    </RadzenStack>
+}

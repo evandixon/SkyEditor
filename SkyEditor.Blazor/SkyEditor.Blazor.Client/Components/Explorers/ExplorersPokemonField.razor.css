@@ -1,0 +1,37 @@
+.pokemon-loading {
+    padding: 2rem;
+}
+
+.pokemon-split-container {
+    display: flex;
+    gap: 1rem;
+    height: calc(100vh - 180px);
+    min-height: 320px;
+    overflow: hidden;
+}
+
+.pokemon-tree-panel {
+    flex: 0 0 280px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.pokemon-listbox {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    width: 100%;
+}
+
+.pokemon-detail-panel {
+    flex: 1 1 auto;
+    height: 100%;
+    min-height: 0;
+    min-width: 0;
+    overflow-y: auto;
+    padding-right: 0.25rem;
+}
