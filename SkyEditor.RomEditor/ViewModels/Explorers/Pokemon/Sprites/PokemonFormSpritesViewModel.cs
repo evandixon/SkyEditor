@@ -80,7 +80,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
                 return [];
             }
 
-            _rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap);
+            if (!_rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
+            {
+                _rom.SprConf.TryGetValue("0", out animMap);
+            }
             var entries = new List<SpriteAnimationEntry>();
 
             void AddFromWan(string kind, string label, Wan? wan)
@@ -205,6 +208,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
             }
         }
 
+        private IReadOnlyDictionary<string, List<string>>? GetEffectiveSprConf()
+        {
+            if (_rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
+            {
+                return animMap;
+            }
+            return _rom.SprConf.TryGetValue("0", out var fallback) ? fallback : null;
+        }
+
         public byte[]? ExportSpriteBotZip()
         {
             if (SpriteIndex < 0) return null;
@@ -213,8 +225,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
             var attack = LoadWanFromMAttackBin(SpriteIndex);
             var mdEntry = _rom.MonsterMd?.Entries[Form.MdIndex];
             sbyte shadowSize = mdEntry != null ? (sbyte)mdEntry.ShadowSize : (sbyte)1;
-            _rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap);
-            return SpriteBotZipConverter.ExportZip(dungeon, ground, attack, shadowSize, animMap);
+            return SpriteBotZipConverter.ExportZip(dungeon, ground, attack, shadowSize, GetEffectiveSprConf());
         }
 
         public void ExportSpriteBotToDirectory(string directoryPath)
@@ -225,32 +236,45 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
             var attack = LoadWanFromMAttackBin(SpriteIndex);
             var mdEntry = _rom.MonsterMd?.Entries[Form.MdIndex];
             sbyte shadowSize = mdEntry != null ? (sbyte)mdEntry.ShadowSize : (sbyte)1;
-            _rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap);
-            SpriteBotZipConverter.ExportToDirectory(directoryPath, dungeon, ground, attack, shadowSize, animMap);
+            SpriteBotZipConverter.ExportToDirectory(directoryPath, dungeon, ground, attack, shadowSize, GetEffectiveSprConf());
         }
 
         public void ImportSpriteBotZip(byte[] zipBytes)
         {
             if (SpriteIndex < 0) return;
-            ApplyImportedSpriteBot(SpriteBotZipConverter.ImportZip(zipBytes));
+            var animNames = SpriteBotZipConverter.ReadAnimNamesFromZip(zipBytes);
+            ApplyImportedSpriteBot(SpriteBotZipConverter.ImportZip(zipBytes), animNames);
         }
 
         public void ImportSpriteBotFromDirectory(string directoryPath)
         {
             if (SpriteIndex < 0) return;
-            ApplyImportedSpriteBot(SpriteBotZipConverter.ImportFromDirectory(directoryPath));
+            var animNames = SpriteBotZipConverter.ReadAnimNamesFromDirectory(directoryPath);
+            ApplyImportedSpriteBot(SpriteBotZipConverter.ImportFromDirectory(directoryPath), animNames);
         }
 
-        private void ApplyImportedSpriteBot((Wan Wan, sbyte? ShadowSize) imported)
+        private void ApplyImportedSpriteBot((Wan Wan, sbyte? ShadowSize) imported, IReadOnlyDictionary<int, List<string>> animNames)
         {
-            SaveWanToMonsterBin(SpriteIndex, imported.Wan);
-            SaveWanToMGroundBin(SpriteIndex, imported.Wan);
-            SaveWanToMAttackBin(SpriteIndex, imported.Wan);
+            var monsterWan = SpriteBotZipConverter.SplitWan(imported.Wan, SpriteBotZipConverter.MonsterAnimPresence);
+            var groundWan = SpriteBotZipConverter.SplitWan(imported.Wan, SpriteBotZipConverter.GroundAnimPresence);
+            var attackWan = SpriteBotZipConverter.SplitWan(imported.Wan, SpriteBotZipConverter.AttackAnimPresence);
+
+            SaveWanToMonsterBin(SpriteIndex, monsterWan);
+            SaveWanToMGroundBin(SpriteIndex, groundWan);
+            SaveWanToMAttackBin(SpriteIndex, attackWan);
 
             if (imported.ShadowSize.HasValue && _rom.MonsterMd != null)
             {
                 _rom.MonsterMd.Entries[Form.MdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)imported.ShadowSize.Value;
                 _rom.IsMonsterMdDirty = true;
+            }
+
+            if (animNames.Count > 0)
+            {
+                _rom.SprConf[SpriteIndex.ToString()] = animNames.ToDictionary(
+                    kvp => kvp.Key.ToString(),
+                    kvp => kvp.Value.ToList());
+                _rom.IsSprConfDirty = true;
             }
         }
 

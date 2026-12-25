@@ -83,7 +83,7 @@ namespace SkyEditor.RomEditor.Tests.Domain.Structures
         [Fact]
         public void ExportZip_IncludesAnimationsFromGroundAndAttackWans()
         {
-            static Wan CreateSingleAnimWan(int targetAnimIndex)
+            static Wan CreateSingleAnimWan(int targetAnimIndex, byte duration)
             {
                 var w = new Wan();
                 w.Palette.Add(new Wan.PaletteColor { R = 0, G = 0, B = 0, X = 0 });
@@ -95,13 +95,13 @@ namespace SkyEditor.RomEditor.Tests.Domain.Structures
                 {
                     w.AnimationGroups.Add(new Wan.AnimationGroup());
                 }
-                w.AnimationGroups[targetAnimIndex].Sequences.Add([new Wan.SequenceFrame { FrameDuration = 4, FrameIndex = 0 }]);
+                w.AnimationGroups[targetAnimIndex].Sequences.Add([new Wan.SequenceFrame { FrameDuration = duration, FrameIndex = 0 }]);
                 return w;
             }
 
-            var dungeon = CreateSingleAnimWan(0);
-            var ground = CreateSingleAnimWan(7);
-            var attack = CreateSingleAnimWan(2);
+            var dungeon = CreateSingleAnimWan(0, 4);
+            var ground = CreateSingleAnimWan(7, 6);
+            var attack = CreateSingleAnimWan(2, 8);
 
             byte[] zipBytes = SpriteBotZipConverter.ExportZip(dungeon, ground, attack, 1, null);
             using var ms = new MemoryStream(zipBytes);
@@ -109,7 +109,9 @@ namespace SkyEditor.RomEditor.Tests.Domain.Structures
 
             Assert.NotNull(zip.GetEntry("Walk-Anim.png"));
             Assert.NotNull(zip.GetEntry("Idle-Anim.png"));
-            Assert.NotNull(zip.GetEntry("Alternate Attack 1-Anim.png"));
+            Assert.NotNull(zip.GetEntry("Strike-Anim.png"));
+            Assert.NotNull(zip.GetEntry("Walk-Offsets.png"));
+            Assert.NotNull(zip.GetEntry("Walk-Shadow.png"));
         }
     }
 }
