@@ -140,6 +140,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             {
                 SelectedForm,
                 SelectedForm.General,
+                SelectedForm.Sprites,
                 SelectedForm.Evolution,
                 SelectedForm.ExclusiveItems,
                 SelectedForm.Other,

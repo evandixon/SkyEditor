@@ -9,6 +9,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster.Xml
         public int Index { get; set; }
         public int FrameWidth { get; set; }
         public int FrameHeight { get; set; }
+        public string? CopyOf { get; set; }
 
         [XmlArray("Durations")]
         [XmlArrayItem("Duration")]

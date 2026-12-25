@@ -26,10 +26,12 @@
 <PageTitle>Sky Editor</PageTitle>
 
 <RadzenMenu>
-    <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
-    <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
-    <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
-    <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
+    <RadzenMenuItem Text="File">
+        <RadzenMenuItem Icon="folder_open" Text="Open File" Click="OnOpenFileClicked" />
+        <RadzenMenuItem Icon="drive_folder_upload" Text="Open Directory" Visible="@FileDialogs.IsNative" Click="OnOpenDirectoryClicked" />
+        <RadzenMenuItem Icon="save" Text="Save" Visible="@(FileDialogs.IsNative && activeFile?.CanSave == true)" Click="OnSaveClicked" />
+        <RadzenMenuItem Icon="save_as" Text="Save As" Visible="@(activeFile?.CanSaveAs == true)" Click="OnSaveAsClicked" />
+    </RadzenMenuItem>
     @foreach (var node in editorViewModel.GetMenuTree())
     {
         <EditorMenuNodeItem Node="node" ActiveViewModel="@(activeFile?.File)" OnNodeClicked="OnCustomMenuItemClicked" />
@@ -100,6 +102,7 @@
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.LanguageStringViewModel)] = typeof(ExplorersLanguageStringField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.ExplorersSkyPokemonViewModel)] = typeof(ExplorersPokemonField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves.GraphTabViewModel)] = typeof(ExplorersPokemonGraphField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits.PokemonFormPortraitsViewModel)] = typeof(ExplorersPokemonPortraitsField),

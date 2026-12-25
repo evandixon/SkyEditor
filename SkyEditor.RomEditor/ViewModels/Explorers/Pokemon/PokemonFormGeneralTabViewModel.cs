@@ -17,11 +17,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 ?? throw new InvalidOperationException($"Could not load MonsterMd entry for form {form.MdIndex}");
 
             int idx = form.BaseId;
+            var languageOptions = rom.Languages.Keys.ToList();
             foreach (var (langKey, langStr) in rom.Languages)
             {
                 var nameRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, rom.RomRegion);
                 var catRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories, rom.RomRegion);
-                Names.Add(new NameTabViewModel.LanguageNameRow
+                Names.Add(new NameTabViewModel.LanguageNameRow(languageOptions)
                 {
                     Language = langKey,
                     Name = nameRange.Begin + idx < langStr.Items.Count ? langStr.Items[nameRange.Begin + idx] : string.Empty,
@@ -330,9 +331,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return Table(() => Names, TableEditMode.IndividualInline);
+            yield return Table(() => Names, TableEditMode.FullInline);
             yield return FormField(() => EntityId);
-            yield return FormField(() => SpriteIndex);
             yield return FormField(() => NationalPokedexNumber);
             yield return new SingleSelectDropDownFormFieldDefinition(() => Gender,
                 Enum.GetValues<MonsterMDEntry.PokemonGender>()

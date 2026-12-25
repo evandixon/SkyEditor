@@ -12,6 +12,24 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
 {
     public static class SpriteBotZipConverter
     {
+        public static string GetDefaultAnimationName(int index) => index switch
+        {
+            0 => "Walk",
+            1 => "Attack",
+            2 => "Alternate Attack 1",
+            3 => "Alternate Attack 2",
+            4 => "Alternate Attack 3",
+            5 => "Sleep",
+            6 => "Hurt",
+            7 => "Idle",
+            8 => "Swing",
+            9 => "Double",
+            10 => "Hop",
+            11 => "Charge",
+            12 => "Rotate",
+            _ => $"Anim{index}"
+        };
+
         public static byte[] ExportZip(
             Wan? dungeon,
             Wan? ground,
@@ -19,115 +37,149 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
             sbyte shadowSize,
             IReadOnlyDictionary<string, List<string>>? sprConf)
         {
-            var animDataXml = new SpriteBotAnimDataXml { ShadowSize = shadowSize };
-            var primary = dungeon ?? ground ?? attack;
-
             using var ms = new MemoryStream();
             using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
             {
-                if (primary != null)
+                ExportCore(dungeon, ground, attack, shadowSize, sprConf, (name, data) => AddZipEntry(zip, name, data));
+            }
+            return ms.ToArray();
+        }
+
+        public static void ExportToDirectory(
+            string directoryPath,
+            Wan? dungeon,
+            Wan? ground,
+            Wan? attack,
+            sbyte shadowSize,
+            IReadOnlyDictionary<string, List<string>>? sprConf)
+        {
+            Directory.CreateDirectory(directoryPath);
+            ExportCore(dungeon, ground, attack, shadowSize, sprConf,
+                (name, data) => File.WriteAllBytes(Path.Combine(directoryPath, name), data));
+        }
+
+        private static void ExportCore(
+            Wan? dungeon,
+            Wan? ground,
+            Wan? attack,
+            sbyte shadowSize,
+            IReadOnlyDictionary<string, List<string>>? sprConf,
+            Action<string, byte[]> writeEntry)
+        {
+            var animDataXml = new SpriteBotAnimDataXml { ShadowSize = shadowSize };
+            var sources = new[] { dungeon, ground, attack }.Where(w => w != null).Cast<Wan>().ToArray();
+            int maxAnimCount = sources.Length > 0 ? sources.Max(w => w.AnimationGroups.Count) : 0;
+
+            for (int animIdx = 0; animIdx < maxAnimCount; animIdx++)
+            {
+                Wan? sourceWan = null;
+                Wan.AnimationGroup? group = null;
+                foreach (var w in sources)
                 {
-                    for (int animIdx = 0; animIdx < primary.AnimationGroups.Count; animIdx++)
+                    if (animIdx < w.AnimationGroups.Count &&
+                        w.AnimationGroups[animIdx].Sequences.Count > 0 &&
+                        w.AnimationGroups[animIdx].Sequences[0].Count > 0)
                     {
-                        var group = primary.AnimationGroups[animIdx];
-                        if (group.Sequences.Count == 0 || group.Sequences[0].Count == 0)
-                        {
-                            continue;
-                        }
-
-                        string animName = sprConf != null && sprConf.TryGetValue(animIdx.ToString(), out var names) && names.Count > 0
-                            ? names[0]
-                            : $"Anim{animIdx}";
-
-                        int dirCount = group.Sequences.Count;
-                        int frameCount = group.Sequences.Max(s => s.Count);
-                        if (frameCount == 0)
-                        {
-                            continue;
-                        }
-
-                        var rendered = new SKBitmap?[dirCount, frameCount];
-                        int maxW = 8;
-                        int maxH = 8;
-
-                        try
-                        {
-                            for (int d = 0; d < dirCount; d++)
-                            {
-                                var seq = group.Sequences[d];
-                                for (int f = 0; f < seq.Count; f++)
-                                {
-                                    var (bmp, _, _) = WanRenderer.RenderMetaFrame(primary, seq[f].FrameIndex, 1);
-                                    rendered[d, f] = bmp;
-                                    if (bmp != null)
-                                    {
-                                        maxW = Math.Max(maxW, bmp.Width);
-                                        maxH = Math.Max(maxH, bmp.Height);
-                                    }
-                                }
-                            }
-
-                            int cellW = ((maxW + 7) / 8) * 8;
-                            int cellH = ((maxH + 7) / 8) * 8;
-
-                            using var sheet = new SKBitmap(cellW * frameCount, cellH * dirCount, SKColorType.Bgra8888, SKAlphaType.Unpremul);
-                            using (var canvas = new SKCanvas(sheet))
-                            {
-                                canvas.Clear(SKColors.Transparent);
-                                for (int d = 0; d < dirCount; d++)
-                                {
-                                    for (int f = 0; f < frameCount; f++)
-                                    {
-                                        var bmp = rendered[d, f];
-                                        if (bmp == null) continue;
-                                        int drawX = f * cellW + (cellW - bmp.Width) / 2;
-                                        int drawY = d * cellH + (cellH - bmp.Height) / 2;
-                                        using var img = SKImage.FromBitmap(bmp);
-                                        canvas.DrawImage(img, drawX, drawY, SKSamplingOptions.Default);
-                                    }
-                                }
-                            }
-
-                            using var sheetImg = SKImage.FromBitmap(sheet);
-                            using var pngData = sheetImg.Encode(SKEncodedImageFormat.Png, 100);
-                            AddZipEntry(zip, $"{animName}-Anim.png", pngData.ToArray());
-
-                            animDataXml.Anims.Add(new SpriteBotAnimXml
-                            {
-                                Name = animName,
-                                Index = animIdx,
-                                FrameWidth = cellW,
-                                FrameHeight = cellH,
-                                Durations = group.Sequences[0]
-                                    .Select(sf => (byte)Math.Max(1, (int)sf.FrameDuration))
-                                    .ToList()
-                            });
-                        }
-                        finally
-                        {
-                            for (int d = 0; d < dirCount; d++)
-                            {
-                                for (int f = 0; f < frameCount; f++)
-                                {
-                                    rendered[d, f]?.Dispose();
-                                }
-                            }
-                        }
+                        sourceWan = w;
+                        group = w.AnimationGroups[animIdx];
+                        break;
                     }
                 }
 
-                var serializer = new XmlSerializer(typeof(SpriteBotAnimDataXml));
-                var namespaces = new XmlSerializerNamespaces();
-                namespaces.Add(string.Empty, string.Empty);
-                using var sw = new StringWriter();
-                using (var xw = XmlWriter.Create(sw, new XmlWriterSettings { Indent = true }))
+                if (sourceWan == null || group == null)
                 {
-                    serializer.Serialize(xw, animDataXml, namespaces);
+                    continue;
                 }
-                AddZipEntry(zip, "AnimData.xml", System.Text.Encoding.UTF8.GetBytes(sw.ToString()));
+
+                string animName = sprConf != null && sprConf.TryGetValue(animIdx.ToString(), out var names) && names.Count > 0
+                    ? names[0]
+                    : GetDefaultAnimationName(animIdx);
+
+                int dirCount = group.Sequences.Count;
+                int frameCount = group.Sequences.Max(s => s.Count);
+                if (frameCount == 0)
+                {
+                    continue;
+                }
+
+                var rendered = new SKBitmap?[dirCount, frameCount];
+                int maxW = 8;
+                int maxH = 8;
+
+                try
+                {
+                    for (int d = 0; d < dirCount; d++)
+                    {
+                        var seq = group.Sequences[d];
+                        for (int f = 0; f < seq.Count; f++)
+                        {
+                            var (bmp, _, _) = WanRenderer.RenderMetaFrame(sourceWan, seq[f].FrameIndex, 1);
+                            rendered[d, f] = bmp;
+                            if (bmp != null)
+                            {
+                                maxW = Math.Max(maxW, bmp.Width);
+                                maxH = Math.Max(maxH, bmp.Height);
+                            }
+                        }
+                    }
+
+                    int cellW = ((maxW + 7) / 8) * 8;
+                    int cellH = ((maxH + 7) / 8) * 8;
+
+                    using var sheet = new SKBitmap(cellW * frameCount, cellH * dirCount, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+                    using (var canvas = new SKCanvas(sheet))
+                    {
+                        canvas.Clear(SKColors.Transparent);
+                        for (int d = 0; d < dirCount; d++)
+                        {
+                            for (int f = 0; f < frameCount; f++)
+                            {
+                                var bmp = rendered[d, f];
+                                if (bmp == null) continue;
+                                int drawX = f * cellW + (cellW - bmp.Width) / 2;
+                                int drawY = d * cellH + (cellH - bmp.Height) / 2;
+                                using var img = SKImage.FromBitmap(bmp);
+                                canvas.DrawImage(img, drawX, drawY, SKSamplingOptions.Default);
+                            }
+                        }
+                    }
+
+                    using var sheetImg = SKImage.FromBitmap(sheet);
+                    using var pngData = sheetImg.Encode(SKEncodedImageFormat.Png, 100);
+                    writeEntry($"{animName}-Anim.png", pngData.ToArray());
+
+                    animDataXml.Anims.Add(new SpriteBotAnimXml
+                    {
+                        Name = animName,
+                        Index = animIdx,
+                        FrameWidth = cellW,
+                        FrameHeight = cellH,
+                        Durations = group.Sequences[0]
+                            .Select(sf => (byte)Math.Max(1, (int)sf.FrameDuration))
+                            .ToList()
+                    });
+                }
+                finally
+                {
+                    for (int d = 0; d < dirCount; d++)
+                    {
+                        for (int f = 0; f < frameCount; f++)
+                        {
+                            rendered[d, f]?.Dispose();
+                        }
+                    }
+                }
             }
 
-            return ms.ToArray();
+            var serializer = new XmlSerializer(typeof(SpriteBotAnimDataXml));
+            var namespaces = new XmlSerializerNamespaces();
+            namespaces.Add(string.Empty, string.Empty);
+            using var sw = new StringWriter();
+            using (var xw = XmlWriter.Create(sw, new XmlWriterSettings { Indent = true }))
+            {
+                serializer.Serialize(xw, animDataXml, namespaces);
+            }
+            writeEntry("AnimData.xml", System.Text.Encoding.UTF8.GetBytes(sw.ToString()));
         }
 
         public static (Wan Wan, sbyte? ShadowSize) ImportZip(byte[] zipBytes)
@@ -135,12 +187,39 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
             using var ms = new MemoryStream(zipBytes);
             using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
 
-            var animDataEntry = zip.Entries.FirstOrDefault(e =>
-                string.Equals(Path.GetFileName(e.FullName), "AnimData.xml", StringComparison.OrdinalIgnoreCase))
-                ?? throw new InvalidDataException("AnimData.xml was not found in the ZIP archive.");
+            return ImportCore(fileName =>
+            {
+                var entry = zip.Entries.FirstOrDefault(e =>
+                    string.Equals(Path.GetFileName(e.FullName), fileName, StringComparison.OrdinalIgnoreCase));
+                if (entry == null) return null;
+                using var s = entry.Open();
+                using var buf = new MemoryStream();
+                s.CopyTo(buf);
+                return buf.ToArray();
+            });
+        }
+
+        public static (Wan Wan, sbyte? ShadowSize) ImportFromDirectory(string directoryPath)
+        {
+            if (!Directory.Exists(directoryPath))
+            {
+                throw new DirectoryNotFoundException($"Directory not found: {directoryPath}");
+            }
+
+            return ImportCore(fileName =>
+            {
+                string fullPath = Path.Combine(directoryPath, fileName);
+                return File.Exists(fullPath) ? File.ReadAllBytes(fullPath) : null;
+            });
+        }
+
+        private static (Wan Wan, sbyte? ShadowSize) ImportCore(Func<string, byte[]?> readEntry)
+        {
+            byte[] animDataBytes = readEntry("AnimData.xml")
+                ?? throw new InvalidDataException("AnimData.xml was not found.");
 
             SpriteBotAnimDataXml animData;
-            using (var s = animDataEntry.Open())
+            using (var s = new MemoryStream(animDataBytes))
             {
                 var serializer = new XmlSerializer(typeof(SpriteBotAnimDataXml));
                 animData = serializer.Deserialize(s) as SpriteBotAnimDataXml
@@ -158,25 +237,44 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                 wan.AnimationGroups.Add(new Wan.AnimationGroup());
             }
 
+            var imageDedupe = new Dictionary<string, int>(StringComparer.Ordinal);
+            var animGroupsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+
+            foreach (var animNode in animData.Anims)
+            {
+                if (animNode.Index >= 0 && !string.IsNullOrEmpty(animNode.Name))
+                {
+                    animGroupsByName[animNode.Name] = animNode.Index;
+                }
+            }
+
             foreach (var animNode in animData.Anims)
             {
                 string name = animNode.Name;
                 int animIdx = animNode.Index;
+                if (animIdx < 0)
+                {
+                    continue;
+                }
+
+                if (!string.IsNullOrWhiteSpace(animNode.CopyOf))
+                {
+                    continue;
+                }
+
                 int frameW = animNode.FrameWidth;
                 int frameH = animNode.FrameHeight;
-                if (animIdx < 0 || frameW <= 0 || frameH <= 0)
+                if (frameW <= 0 || frameH <= 0)
                 {
                     continue;
                 }
 
                 var durations = animNode.Durations;
 
-                var pngEntry = zip.Entries.FirstOrDefault(e =>
-                    string.Equals(Path.GetFileName(e.FullName), $"{name}-Anim.png", StringComparison.OrdinalIgnoreCase));
-                if (pngEntry == null) continue;
+                byte[]? pngBytes = readEntry($"{name}-Anim.png");
+                if (pngBytes == null) continue;
 
-                using var pngStream = pngEntry.Open();
-                using var sheet = SKBitmap.Decode(pngStream);
+                using var sheet = SKBitmap.Decode(pngBytes);
                 if (sheet == null) continue;
 
                 int cols = Math.Max(1, sheet.Width / frameW);
@@ -188,8 +286,8 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                     var seq = new List<Wan.SequenceFrame>(cols);
                     for (int c = 0; c < cols; c++)
                     {
-                        int metaFrameIndex = AddFrameFromSheet(wan, sheet, c * frameW, r * frameH, frameW, frameH, palette, colorMap);
-                        byte dur = c < durations.Count ? durations[c] : (byte)1;
+                        int metaFrameIndex = AddFrameFromSheet(wan, sheet, c * frameW, r * frameH, frameW, frameH, palette, colorMap, imageDedupe);
+                        byte dur = c < durations.Count ? Math.Max((byte)1, durations[c]) : (byte)1;
                         seq.Add(new Wan.SequenceFrame
                         {
                             FrameDuration = dur,
@@ -197,6 +295,34 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                         });
                     }
                     group.Sequences.Add(seq);
+                }
+            }
+
+            foreach (var animNode in animData.Anims)
+            {
+                if (animNode.Index < 0 || string.IsNullOrWhiteSpace(animNode.CopyOf))
+                {
+                    continue;
+                }
+
+                if (animGroupsByName.TryGetValue(animNode.CopyOf, out int sourceIdx) &&
+                    sourceIdx >= 0 && sourceIdx < wan.AnimationGroups.Count)
+                {
+                    var srcGroup = wan.AnimationGroups[sourceIdx];
+                    var dstGroup = wan.AnimationGroups[animNode.Index];
+                    foreach (var seq in srcGroup.Sequences)
+                    {
+                        dstGroup.Sequences.Add(seq.Select(f => new Wan.SequenceFrame
+                        {
+                            FrameDuration = f.FrameDuration,
+                            Flag = f.Flag,
+                            FrameIndex = f.FrameIndex,
+                            SpriteOffsetX = f.SpriteOffsetX,
+                            SpriteOffsetY = f.SpriteOffsetY,
+                            ShadowOffsetX = f.ShadowOffsetX,
+                            ShadowOffsetY = f.ShadowOffsetY
+                        }).ToList());
+                    }
                 }
             }
 
@@ -209,6 +335,22 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
             return (wan, shadowSize);
         }
 
+        private static readonly (int Res, int WidthTiles, int HeightTiles)[] OamPieceSizes =
+        [
+            (3, 8, 8),
+            (11, 4, 8),
+            (7, 8, 4),
+            (2, 4, 4),
+            (10, 2, 4),
+            (6, 4, 2),
+            (1, 2, 2),
+            (9, 1, 4),
+            (5, 4, 1),
+            (8, 1, 2),
+            (4, 2, 1),
+            (0, 1, 1)
+        ];
+
         private static int AddFrameFromSheet(
             Wan wan,
             SKBitmap sheet,
@@ -217,44 +359,130 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
             int frameW,
             int frameH,
             List<SKColor> palette,
-            Dictionary<uint, byte> colorMap)
+            Dictionary<uint, byte> colorMap,
+            Dictionary<string, int> imageDedupe)
         {
-            int tw = Math.Max(1, Math.Min(8, (frameW + 7) / 8));
-            int th = Math.Max(1, Math.Min(8, (frameH + 7) / 8));
-            // Pick valid 4x4/8x8/etc. or 1x1..8x8 OAM size; use 8x8 tiles (res=3) or exact 1-tile pieces
+            int tw = Math.Max(1, (frameW + 7) / 8);
+            int th = Math.Max(1, (frameH + 7) / 8);
+
+            var nonEmptyTile = new bool[tw, th];
+            for (int ty = 0; ty < th; ty++)
+            {
+                for (int tx = 0; tx < tw; tx++)
+                {
+                    bool hasPixels = false;
+                    for (int py = 0; py < 8 && !hasPixels; py++)
+                    {
+                        for (int px = 0; px < 8; px++)
+                        {
+                            if (QuantizePixel(sheet, srcX + tx * 8 + px, srcY + ty * 8 + py, palette, colorMap) != 0)
+                            {
+                                hasPixels = true;
+                                break;
+                            }
+                        }
+                    }
+                    nonEmptyTile[tx, ty] = hasPixels;
+                }
+            }
+
+            var covered = new bool[tw, th];
             var pieces = new List<Wan.MetaFramePiece>();
-            var tileBytes = new byte[32];
 
             for (int ty = 0; ty < th; ty++)
             {
                 for (int tx = 0; tx < tw; tx++)
                 {
-                    Array.Clear(tileBytes, 0, tileBytes.Length);
-                    bool hasPixels = false;
-
-                    for (int py = 0; py < 8; py++)
+                    if (!nonEmptyTile[tx, ty] || covered[tx, ty])
                     {
-                        for (int px = 0; px < 8; px += 2)
+                        continue;
+                    }
+
+                    int chosenRes = 0;
+                    int chosenW = 1;
+                    int chosenH = 1;
+
+                    foreach (var (res, pw, ph) in OamPieceSizes)
+                    {
+                        if (tx + pw > tw || ty + ph > th)
                         {
-                            byte low = QuantizePixel(sheet, srcX + tx * 8 + px, srcY + ty * 8 + py, palette, colorMap);
-                            byte high = QuantizePixel(sheet, srcX + tx * 8 + px + 1, srcY + ty * 8 + py, palette, colorMap);
-                            if (low != 0 || high != 0) hasPixels = true;
-                            tileBytes[py * 4 + (px / 2)] = (byte)(low | (high << 4));
+                            continue;
+                        }
+
+                        bool allFreeAndUseful = true;
+                        for (int dy = 0; dy < ph && allFreeAndUseful; dy++)
+                        {
+                            for (int dx = 0; dx < pw; dx++)
+                            {
+                                if (covered[tx + dx, ty + dy])
+                                {
+                                    allFreeAndUseful = false;
+                                    break;
+                                }
+                            }
+                        }
+
+                        if (!allFreeAndUseful)
+                        {
+                            continue;
+                        }
+
+                        // Only pick a larger block if at least half of its tiles are non-empty
+                        int nonEmptyCount = 0;
+                        for (int dy = 0; dy < ph; dy++)
+                        {
+                            for (int dx = 0; dx < pw; dx++)
+                            {
+                                if (nonEmptyTile[tx + dx, ty + dy])
+                                {
+                                    nonEmptyCount++;
+                                }
+                            }
+                        }
+
+                        if (nonEmptyCount * 2 >= pw * ph)
+                        {
+                            chosenRes = res;
+                            chosenW = pw;
+                            chosenH = ph;
+                            break;
                         }
                     }
 
-                    if (!hasPixels) continue;
-
-                    int imgIdx = wan.Images.Count;
-                    wan.Images.Add(new Wan.WanImage
+                    byte[] pieceBytes = new byte[chosenW * chosenH * 32];
+                    int offset = 0;
+                    for (int dy = 0; dy < chosenH; dy++)
                     {
-                        Strips = [new Wan.ImageStrip { Pixels = tileBytes.ToArray(), Amount = 32 }]
-                    });
+                        for (int dx = 0; dx < chosenW; dx++)
+                        {
+                            covered[tx + dx, ty + dy] = true;
+                            for (int py = 0; py < 8; py++)
+                            {
+                                for (int px = 0; px < 8; px += 2)
+                                {
+                                    byte low = QuantizePixel(sheet, srcX + (tx + dx) * 8 + px, srcY + (ty + dy) * 8 + py, palette, colorMap);
+                                    byte high = QuantizePixel(sheet, srcX + (tx + dx) * 8 + px + 1, srcY + (ty + dy) * 8 + py, palette, colorMap);
+                                    pieceBytes[offset++] = (byte)(low | (high << 4));
+                                }
+                            }
+                        }
+                    }
+
+                    string key = Convert.ToBase64String(pieceBytes);
+                    if (!imageDedupe.TryGetValue(key, out int imgIdx))
+                    {
+                        imgIdx = wan.Images.Count;
+                        imageDedupe[key] = imgIdx;
+                        wan.Images.Add(new Wan.WanImage
+                        {
+                            Strips = [new Wan.ImageStrip { Pixels = pieceBytes, Amount = (ushort)pieceBytes.Length }]
+                        });
+                    }
 
                     int xOff = tx * 8 - (frameW / 2);
                     int yOff = ty * 8 - (frameH / 2);
-                    ushort attr0 = (ushort)((yOff + 512) & 0x03FF);
-                    ushort attr1 = (ushort)((xOff + 256) & 0x01FF);
+                    ushort attr0 = (ushort)(((yOff + 512) & 0x03FF) | ((chosenRes & 0x0C) << 12));
+                    ushort attr1 = (ushort)(((xOff + 256) & 0x01FF) | ((chosenRes & 0x03) << 14));
                     pieces.Add(new Wan.MetaFramePiece
                     {
                         ImgIndex = (short)imgIdx,

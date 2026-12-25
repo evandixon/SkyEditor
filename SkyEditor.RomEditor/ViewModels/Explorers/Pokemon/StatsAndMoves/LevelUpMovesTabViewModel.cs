@@ -69,7 +69,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
             yield return _isEditable
-                ? Table(() => Entries, TableEditMode.IndividualInline)
+                ? Table(() => Entries, TableEditMode.FullInline)
                 : TableFieldDefinition.Create(() => Entries);
         }
 

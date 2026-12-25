@@ -100,7 +100,11 @@ namespace SkyEditor.Blazor
                     }
 
                     var browserWindow = await ElectronNET.API.Electron.WindowManager.CreateWindowAsync(options);
-                    browserWindow.OnReadyToShow += () => browserWindow.Show();
+                    browserWindow.OnReadyToShow += () =>
+                    {
+                        browserWindow.Maximize();
+                        browserWindow.Show();
+                    };
                 });
             }
 #endif

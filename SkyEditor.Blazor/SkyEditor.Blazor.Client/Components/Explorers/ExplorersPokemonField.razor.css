@@ -20,37 +20,11 @@
     overflow: hidden;
 }
 
-.pokemon-filter-box {
-    width: 100%;
-}
-
-.pokemon-tree-scroll {
-    flex: 1 1 auto;
+.pokemon-listbox {
+    flex: 1 1 0;
     min-height: 0;
-    overflow-y: auto;
-    border: 1px solid var(--rz-border-color);
-    border-radius: 4px;
-    padding: 0.25rem;
-}
-
-.pokemon-species-summary {
-    cursor: pointer;
-    padding: 0.2rem 0.4rem;
-    font-weight: 500;
-}
-
-.pokemon-forms-list {
-    padding-left: 1rem;
-}
-
-.pokemon-form-item {
-    cursor: pointer;
-    padding: 0.15rem 0.4rem;
-    border-radius: 3px;
-}
-
-.pokemon-form-item.selected {
-    background: var(--rz-primary-lighter);
+    height: 100%;
+    width: 100%;
 }
 
 .pokemon-detail-panel {
@@ -60,8 +34,4 @@
     min-width: 0;
     overflow-y: auto;
     padding-right: 0.25rem;
-}
-
-.pokemon-header-card {
-    padding: 0.75rem;
 }

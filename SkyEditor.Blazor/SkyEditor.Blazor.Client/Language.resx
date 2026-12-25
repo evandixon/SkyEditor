@@ -285,6 +285,9 @@
   <data name="languagenamerow_category" xml:space="preserve">
     <value>Category</value>
   </data>
+  <data name="languagenamerow_category_desc" xml:space="preserve">
+    <value>The category of Pokemon, e.g. "The (Category) Pokemon"</value>
+  </data>
   <data name="basestatstabviewmodel_weight" xml:space="preserve">
     <value>Weight</value>
   </data>
@@ -307,6 +310,9 @@
     <value>Gender</value>
   </data>
   <data name="levelupmoverow_level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="levelstatrow_level" xml:space="preserve">
     <value>Level</value>
   </data>
 </root>

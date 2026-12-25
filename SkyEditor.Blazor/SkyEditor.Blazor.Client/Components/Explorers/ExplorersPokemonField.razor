@@ -27,20 +27,17 @@ else
 {
     <div class="pokemon-split-container">
         <div class="pokemon-tree-panel">
-            <RadzenTextBox Placeholder="Filter Pokémon..."
-                           @bind-Value="_filterText"
-                           Class="pokemon-filter-box" />
-
-            <div class="pokemon-tree-scroll">
-                @foreach (var form in FilteredForms(vm))
-                {
-                    bool isSelected = vm.SelectedMdIndex == form.MdIndex;
-                    <div class="pokemon-form-item @(isSelected ? "selected" : string.Empty)"
-                         @onclick="@(() => vm.SelectForm(form.MdIndex))">
-                        <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@form.DisplayName</RadzenText>
-                    </div>
-                }
-            </div>
+            <RadzenListBox TValue="int?"
+                           Data="@vm.Forms"
+                           TextProperty="@nameof(ExplorersSkyPokemonViewModel.FormListItem.DisplayName)"
+                           ValueProperty="@nameof(ExplorersSkyPokemonViewModel.FormListItem.MdIndex)"
+                           Value="@vm.SelectedMdIndex"
+                           ValueChanged="@((int? idx) => { if (idx.HasValue) vm.SelectForm(idx.Value); })"
+                           AllowFiltering="true"
+                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                           FilterPlaceholder="Filter Pokémon..."
+                           Style="flex: 1 1 0; min-height: 0; width: 100%;"
+                           Class="pokemon-listbox" />
 
             @if (!string.IsNullOrEmpty(_statusMessage))
             {
@@ -66,17 +63,7 @@ else
         <div class="pokemon-detail-panel">
             @if (vm.SelectedForm != null)
             {
-                var form = vm.SelectedForm;
-                <RadzenStack Gap="0.75rem">
-                    <RadzenCard Class="pokemon-header-card">
-                        <RadzenStack Gap="0.15rem">
-                            <RadzenText TextStyle="TextStyle.H6" class="rz-m-0">@form.Title</RadzenText>
-                            <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">Base ID: @form.BaseIdDisplay</RadzenText>
-                        </RadzenStack>
-                    </RadzenCard>
-
-                    <DynamicEditForm @key="form.MdIndex" ViewModel="@form" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
-                </RadzenStack>
+                <DynamicEditForm ViewModel="@vm.SelectedForm" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
             }
             else
             {
@@ -88,7 +75,6 @@ else
 
 @code {
     private bool _isLoading;
-    private string _filterText = string.Empty;
     private ExplorersSkyPokemonViewModel? _loadedVm;
     private string? _statusMessage;
     private AlertStyle _statusAlertStyle = AlertStyle.Info;
@@ -110,17 +96,6 @@ else
                 _isLoading = false;
             }
         }
-    }
-
-    private IEnumerable<ExplorersSkyPokemonViewModel.FormListItem> FilteredForms(ExplorersSkyPokemonViewModel vm)
-    {
-        if (string.IsNullOrWhiteSpace(_filterText))
-        {
-            return vm.Forms;
-        }
-
-        return vm.Forms.Where(f =>
-            f.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase));
     }
 
     private async Task OpenExportModalAsync(ExplorersSkyPokemonViewModel vm)

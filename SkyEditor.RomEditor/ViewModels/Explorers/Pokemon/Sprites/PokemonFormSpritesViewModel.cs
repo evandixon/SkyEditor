@@ -29,7 +29,18 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
         public override bool HideFieldNames => true;
         public PokemonFormSpritesViewModel Self => this;
 
-        public int SpriteIndex => _form?.SpriteIndex ?? -1;
+        public int SpriteIndex
+        {
+            get => _form?.SpriteIndex ?? -1;
+            set
+            {
+                if (_form != null && _form.SpriteIndex != value)
+                {
+                    _form.SpriteIndex = value;
+                    RaisePropertyChanged(nameof(SpriteIndex));
+                }
+            }
+        }
 
         public string SpriteCheckerReport => _form?.Parent.MainPage.SpriteChecker.Report ?? string.Empty;
 
@@ -84,7 +95,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
 
                     string name = animMap != null && animMap.TryGetValue(i.ToString(), out var list) && list.Count > 0
                         ? string.Join(", ", list)
-                        : $"Animation {i}";
+                        : SpriteBotZipConverter.GetDefaultAnimationName(i);
                     entries.Add(new SpriteAnimationEntry(i, name, kind, label, wan, i));
                 }
             }
@@ -206,17 +217,39 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
             return SpriteBotZipConverter.ExportZip(dungeon, ground, attack, shadowSize, animMap);
         }
 
+        public void ExportSpriteBotToDirectory(string directoryPath)
+        {
+            if (SpriteIndex < 0) return;
+            var dungeon = LoadWanFromMonsterBin(SpriteIndex);
+            var ground = LoadWanFromMGroundBin(SpriteIndex);
+            var attack = LoadWanFromMAttackBin(SpriteIndex);
+            var mdEntry = _rom.MonsterMd?.Entries[Form.MdIndex];
+            sbyte shadowSize = mdEntry != null ? (sbyte)mdEntry.ShadowSize : (sbyte)1;
+            _rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap);
+            SpriteBotZipConverter.ExportToDirectory(directoryPath, dungeon, ground, attack, shadowSize, animMap);
+        }
+
         public void ImportSpriteBotZip(byte[] zipBytes)
         {
             if (SpriteIndex < 0) return;
-            var (wan, shadowSize) = SpriteBotZipConverter.ImportZip(zipBytes);
-            SaveWanToMonsterBin(SpriteIndex, wan);
-            SaveWanToMGroundBin(SpriteIndex, wan);
-            SaveWanToMAttackBin(SpriteIndex, wan);
+            ApplyImportedSpriteBot(SpriteBotZipConverter.ImportZip(zipBytes));
+        }
 
-            if (shadowSize.HasValue && _rom.MonsterMd != null)
+        public void ImportSpriteBotFromDirectory(string directoryPath)
+        {
+            if (SpriteIndex < 0) return;
+            ApplyImportedSpriteBot(SpriteBotZipConverter.ImportFromDirectory(directoryPath));
+        }
+
+        private void ApplyImportedSpriteBot((Wan Wan, sbyte? ShadowSize) imported)
+        {
+            SaveWanToMonsterBin(SpriteIndex, imported.Wan);
+            SaveWanToMGroundBin(SpriteIndex, imported.Wan);
+            SaveWanToMAttackBin(SpriteIndex, imported.Wan);
+
+            if (imported.ShadowSize.HasValue && _rom.MonsterMd != null)
             {
-                _rom.MonsterMd.Entries[Form.MdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)shadowSize.Value;
+                _rom.MonsterMd.Entries[Form.MdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)imported.ShadowSize.Value;
                 _rom.IsMonsterMdDirty = true;
             }
         }

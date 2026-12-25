@@ -34,17 +34,20 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         {
             Backgrounds = new ExplorersSkyBackgroundsViewModel(model.FileSystem);
             Pokemon = new ExplorersSkyPokemonViewModel(this);
+            TextStrings = new ExplorersTextStringsTabViewModel(this);
             if (options?.DeveloperMode == true)
             {
                 Tabs.Add(Backgrounds);
                 Tabs.Add(Pokemon);
                 Tabs.Add(Pokemon.MainPage.PersonalityGroups);
                 Tabs.Add(Pokemon.MainPage.SpecialPersonalities);
+                Tabs.Add(TextStrings);
             }
         }
 
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
         public ExplorersSkyPokemonViewModel Pokemon { get; }
+        public ExplorersTextStringsTabViewModel TextStrings { get; }
 
         public LanguageString.Region RomRegion =>
             string.Equals(model.Header?.GameCode?.TrimEnd('\0').Trim(), ExpectedEuGameCode, StringComparison.OrdinalIgnoreCase)
@@ -152,6 +155,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             }
 
             IsPokemonDataLoaded = true;
+            TextStrings.Initialize();
         }
 
         public LanguageString? PrimaryLanguage =>
