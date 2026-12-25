@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -315,4 +315,539 @@
   <data name="levelstatrow_level" xml:space="preserve">
     <value>Level</value>
   </data>
+  <data name="languagestringrange_itemnames" xml:space="preserve">
+    <value>Item Names</value>
+  </data>
+  <data name="languagestringrange_movenames" xml:space="preserve">
+    <value>Move Names</value>
+  </data>
+  <data name="languagestringrange_pokemonnames" xml:space="preserve">
+    <value>Pokemon Names</value>
+  </data>
+  <data name="languagestringrange_pokemoncategories" xml:space="preserve">
+    <value>Pokemon Categories</value>
+  </data>
+  <data name="languagestringrange_movedescriptions" xml:space="preserve">
+    <value>Move Descriptions</value>
+  </data>
+  <data name="languagestringrange_itemlongdescriptions" xml:space="preserve">
+    <value>Item Long Descriptions</value>
+  </data>
+  <data name="languagestringrange_itemshortdescriptions" xml:space="preserve">
+    <value>Item Short Descriptions</value>
+  </data>
+  <data name="languagestringrange_typenames" xml:space="preserve">
+    <value>Type Names</value>
+  </data>
+  <data name="languagestringrange_abilitynames" xml:space="preserve">
+    <value>Ability Names</value>
+  </data>
+  <data name="languagestringrange_abilitydescriptions" xml:space="preserve">
+    <value>Ability Descriptions</value>
+  </data>
+  <data name="languagestringrange_portraitnames" xml:space="preserve">
+    <value>Portrait Names</value>
+  </data>
+  <data name="languagestringrange_locationnames" xml:space="preserve">
+    <value>Location Names</value>
+  </data>
+  <data name="languagestringrange_dialoguehealthy" xml:space="preserve">
+    <value>Pokemon HEALTHY Dialogue</value>
+  </data>
+  <data name="languagestringrange_dialoguehalflife" xml:space="preserve">
+    <value>Pokemon HALF_LIFE Dialogue</value>
+  </data>
+  <data name="languagestringrange_dialoguepinch" xml:space="preserve">
+    <value>Pokemon PINCH Dialogue</value>
+  </data>
+  <data name="languagestringrange_dialoguelevelup" xml:space="preserve">
+    <value>Pokemon LEVEL_UP Dialogue</value>
+  </data>
+  <data name="languagestringrange_dialoguewait" xml:space="preserve">
+    <value>Pokemon WAIT Dialogue</value>
+  </data>
+  <data name="languagestringrange_dialoguegroundwait" xml:space="preserve">
+    <value>Pokemon GROUND_WAIT Dialogue</value>
+  </data>
+  <data name="languagestringrange_friendrescuesetphrases" xml:space="preserve">
+    <value>Friend Rescue Set Phrases</value>
+  </data>
+  <data name="languagestringrange_friendrescuemessageinputstrings" xml:space="preserve">
+    <value>Friend Rescue Message Input Strings</value>
+  </data>
+  <data name="languagestringrange_debugstringsgameinit" xml:space="preserve">
+    <value>Debug Strings (Game Init)</value>
+  </data>
+  <data name="languagestringrange_utilstrings" xml:space="preserve">
+    <value>Util Strings</value>
+  </data>
+  <data name="languagestringrange_chapterandspecialepisodestrings" xml:space="preserve">
+    <value>Chapter and Special Episode Strings</value>
+  </data>
+  <data name="languagestringrange_explorerranksnames" xml:space="preserve">
+    <value>Explorer Ranks Names</value>
+  </data>
+  <data name="languagestringrange_defaultmenustrings1" xml:space="preserve">
+    <value>Default Menu Strings 1</value>
+  </data>
+  <data name="languagestringrange_defaultmenustrings2" xml:space="preserve">
+    <value>Default Menu Strings 2</value>
+  </data>
+  <data name="languagestringrange_debugstringsmainmenu" xml:space="preserve">
+    <value>Debug Strings (Main Menu)</value>
+  </data>
+  <data name="languagestringrange_defaultteamnames" xml:space="preserve">
+    <value>Default Team Names</value>
+  </data>
+  <data name="languagestringrange_savedatastrings" xml:space="preserve">
+    <value>Save Data Strings</value>
+  </data>
+  <data name="languagestringrange_prizeticketstrings" xml:space="preserve">
+    <value>Prize Ticket Strings</value>
+  </data>
+  <data name="languagestringrange_jobdebriefingrelatedstringsprimary" xml:space="preserve">
+    <value>Job Debriefing Related Strings (Primary)</value>
+  </data>
+  <data name="languagestringrange_jobdebriefingrelatedstringssecondary" xml:space="preserve">
+    <value>Job Debriefing Related Strings (Secondary)</value>
+  </data>
+  <data name="languagestringrange_dungeonitemactionmenustrings" xml:space="preserve">
+    <value>Dungeon Item Action Menu Strings</value>
+  </data>
+  <data name="languagestringrange_gummifeedback" xml:space="preserve">
+    <value>Gummi Feedback</value>
+  </data>
+  <data name="languagestringrange_dungeonitempickupmenustrings" xml:space="preserve">
+    <value>Dungeon Item Pickup Menu Strings</value>
+  </data>
+  <data name="languagestringrange_storagespacefullstrings" xml:space="preserve">
+    <value>Storage Space Full Strings</value>
+  </data>
+  <data name="languagestringrange_treasurebagfullstrings" xml:space="preserve">
+    <value>Treasure Bag Full Strings</value>
+  </data>
+  <data name="languagestringrange_newrecruitfullstrings" xml:space="preserve">
+    <value>New Recruit Full Strings</value>
+  </data>
+  <data name="languagestringrange_kangaskhanstoragefilterstrings" xml:space="preserve">
+    <value>Kangaskhan Storage Filter Strings</value>
+  </data>
+  <data name="languagestringrange_kangaskhanstoragestrings" xml:space="preserve">
+    <value>Kangaskhan Storage Strings</value>
+  </data>
+  <data name="languagestringrange_kecleonmarketstrings" xml:space="preserve">
+    <value>Kecleon Market Strings</value>
+  </data>
+  <data name="languagestringrange_duskullbankstrings" xml:space="preserve">
+    <value>Duskull Bank Strings</value>
+  </data>
+  <data name="languagestringrange_chanseydaycarestrings" xml:space="preserve">
+    <value>Chansey Day Care Strings</value>
+  </data>
+  <data name="languagestringrange_croagunkswapshopstrings" xml:space="preserve">
+    <value>Croagunk Swap Shop Strings</value>
+  </data>
+  <data name="languagestringrange_xatuappraisalstrings" xml:space="preserve">
+    <value>Xatu Appraisal Strings</value>
+  </data>
+  <data name="languagestringrange_electivirelinkshopstrings" xml:space="preserve">
+    <value>Electivire Link Shop Strings</value>
+  </data>
+  <data name="languagestringrange_chimechoassemblystrings" xml:space="preserve">
+    <value>Chimecho Assembly Strings</value>
+  </data>
+  <data name="languagestringrange_luminousspringstrings" xml:space="preserve">
+    <value>Luminous Spring Strings</value>
+  </data>
+  <data name="languagestringrange_diarystrings" xml:space="preserve">
+    <value>Diary Strings</value>
+  </data>
+  <data name="languagestringrange_levelupstrings" xml:space="preserve">
+    <value>Level Up Strings</value>
+  </data>
+  <data name="languagestringrange_exclusiveitemsstrings" xml:space="preserve">
+    <value>Exclusive Items Strings</value>
+  </data>
+  <data name="languagestringrange_specialepisodeitemhandlingstrings" xml:space="preserve">
+    <value>Special Episode Item Handling Strings</value>
+  </data>
+  <data name="languagestringrange_demodungeonstrings" xml:space="preserve">
+    <value>Demo Dungeon Strings</value>
+  </data>
+  <data name="languagestringrange_skyjukeboxmenustrings" xml:space="preserve">
+    <value>Sky Jukebox Menu Strings</value>
+  </data>
+  <data name="languagestringrange_musictracks" xml:space="preserve">
+    <value>Music Tracks</value>
+  </data>
+  <data name="languagestringrange_personalityquizquestions" xml:space="preserve">
+    <value>Personality Quiz Questions</value>
+  </data>
+  <data name="languagestringrange_personalityquizanswers" xml:space="preserve">
+    <value>Personality Quiz Answers</value>
+  </data>
+  <data name="languagestringrange_personalityquizresults" xml:space="preserve">
+    <value>Personality Quiz Results</value>
+  </data>
+  <data name="languagestringrange_personalityquizaura" xml:space="preserve">
+    <value>Personality Quiz Aura</value>
+  </data>
+  <data name="languagestringrange_partnerselectionstrings" xml:space="preserve">
+    <value>Partner Selection Strings</value>
+  </data>
+  <data name="languagestringrange_newgamewelcome" xml:space="preserve">
+    <value>New Game Welcome</value>
+  </data>
+  <data name="languagestringrange_personalityquizaurafingermove" xml:space="preserve">
+    <value>Personality Quiz Aura Finger Move</value>
+  </data>
+  <data name="languagestringrange_personalityquizdebugbreakdown" xml:space="preserve">
+    <value>Personality Quiz Debug (Breakdown)</value>
+  </data>
+  <data name="languagestringrange_personalityquizdebugcolored" xml:space="preserve">
+    <value>Personality Quiz Debug (Colored)</value>
+  </data>
+  <data name="languagestringrange_sentrydutystrings" xml:space="preserve">
+    <value>Sentry Duty Strings</value>
+  </data>
+  <data name="languagestringrange_sentrydutyhints" xml:space="preserve">
+    <value>Sentry Duty Hints</value>
+  </data>
+  <data name="languagestringrange_dungeonitemusagebasic" xml:space="preserve">
+    <value>Dungeon Item Usage (Basic)</value>
+  </data>
+  <data name="languagestringrange_dungeonmenustringsprimary" xml:space="preserve">
+    <value>Dungeon Menu Strings (Primary)</value>
+  </data>
+  <data name="languagestringrange_dungeonstatuseffectstrings" xml:space="preserve">
+    <value>Dungeon Status Effect Strings</value>
+  </data>
+  <data name="languagestringrange_dungeonmenustringsdetails" xml:space="preserve">
+    <value>Dungeon Menu Strings (Details)</value>
+  </data>
+  <data name="languagestringrange_dungeonmenustringssecondary" xml:space="preserve">
+    <value>Dungeon Menu Strings (Secondary)</value>
+  </data>
+  <data name="languagestringrange_dungeondefeateddialoguestrings" xml:space="preserve">
+    <value>Dungeon Defeated Dialogue Strings</value>
+  </data>
+  <data name="languagestringrange_dungeoncleareddialoguestrings" xml:space="preserve">
+    <value>Dungeon Cleared Dialogue Strings</value>
+  </data>
+  <data name="languagestringrange_dungeonitemusagebag" xml:space="preserve">
+    <value>Dungeon Item Usage (Bag)</value>
+  </data>
+  <data name="languagestringrange_weatherchangefeedback" xml:space="preserve">
+    <value>Weather Change Feedback</value>
+  </data>
+  <data name="languagestringrange_weathernames" xml:space="preserve">
+    <value>Weather Names</value>
+  </data>
+  <data name="languagestringrange_floorwidestatus" xml:space="preserve">
+    <value>Floor-Wide Status</value>
+  </data>
+  <data name="languagestringrange_storymissionobjectives" xml:space="preserve">
+    <value>Story Mission Objectives</value>
+  </data>
+  <data name="languagestringrange_missionfailurefaintstrings" xml:space="preserve">
+    <value>Mission Failure/Faint Strings</value>
+  </data>
+  <data name="languagestringrange_speedchangefeedback" xml:space="preserve">
+    <value>Speed Change Feedback</value>
+  </data>
+  <data name="languagestringrange_dungeonpotentialrecruitstrings" xml:space="preserve">
+    <value>Dungeon Potential Recruit Strings</value>
+  </data>
+  <data name="languagestringrange_dungeongummifeedback" xml:space="preserve">
+    <value>Dungeon Gummi Feedback</value>
+  </data>
+  <data name="languagestringrange_trapsfeedbackprimary" xml:space="preserve">
+    <value>Traps Feedback (Primary)</value>
+  </data>
+  <data name="languagestringrange_nothingatfeetstring" xml:space="preserve">
+    <value>Nothing At Feet String</value>
+  </data>
+  <data name="languagestringrange_dungeonfriendrescuestrings" xml:space="preserve">
+    <value>Dungeon Friend Rescue Strings</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback1" xml:space="preserve">
+    <value>Dungeon General Feedback 1</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback2" xml:space="preserve">
+    <value>Dungeon General Feedback 2</value>
+  </data>
+  <data name="languagestringrange_somethingsstirringstrings" xml:space="preserve">
+    <value>Something's Stirring Strings</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback3" xml:space="preserve">
+    <value>Dungeon General Feedback 3</value>
+  </data>
+  <data name="languagestringrange_dungeonnewrecruitstrings" xml:space="preserve">
+    <value>Dungeon New Recruit Strings</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback4" xml:space="preserve">
+    <value>Dungeon General Feedback 4</value>
+  </data>
+  <data name="languagestringrange_statuseffectresolvedfeedback" xml:space="preserve">
+    <value>Status Effect Resolved Feedback</value>
+  </data>
+  <data name="languagestringrange_statuseffectapplyfeedback" xml:space="preserve">
+    <value>Status Effect Apply Feedback</value>
+  </data>
+  <data name="languagestringrange_pokemonstatschangefeedback1" xml:space="preserve">
+    <value>Pokemon Stats Change Feedback 1</value>
+  </data>
+  <data name="languagestringrange_statuseffectprotectfeedback1" xml:space="preserve">
+    <value>Status Effect Protect Feedback 1</value>
+  </data>
+  <data name="languagestringrange_pprecoverstrings" xml:space="preserve">
+    <value>PP Recover Strings</value>
+  </data>
+  <data name="languagestringrange_conversionsketchstrings" xml:space="preserve">
+    <value>Conversion/Sketch Strings</value>
+  </data>
+  <data name="languagestringrange_statuseffectprotectfeedback2" xml:space="preserve">
+    <value>Status Effect Protect Feedback 2</value>
+  </data>
+  <data name="languagestringrange_dungeonpokemonstatnames" xml:space="preserve">
+    <value>Dungeon Pokemon Stat Names</value>
+  </data>
+  <data name="languagestringrange_pokemonstatschangefeedback2" xml:space="preserve">
+    <value>Pokemon Stats Change Feedback 2</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback5" xml:space="preserve">
+    <value>Dungeon General Feedback 5</value>
+  </data>
+  <data name="languagestringrange_missionfeedback" xml:space="preserve">
+    <value>Mission Feedback</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback6" xml:space="preserve">
+    <value>Dungeon General Feedback 6</value>
+  </data>
+  <data name="languagestringrange_kecleondungeonshopstrings" xml:space="preserve">
+    <value>Kecleon Dungeon Shop Strings</value>
+  </data>
+  <data name="languagestringrange_anchoredfeedback" xml:space="preserve">
+    <value>Anchored Feedback</value>
+  </data>
+  <data name="languagestringrange_trapsfeedbacksecondary" xml:space="preserve">
+    <value>Traps Feedback (Secondary)</value>
+  </data>
+  <data name="languagestringrange_dungeongeneralfeedback7" xml:space="preserve">
+    <value>Dungeon General Feedback 7</value>
+  </data>
+  <data name="languagestringrange_movefeedbackprimary" xml:space="preserve">
+    <value>Move Feedback (Primary)</value>
+  </data>
+  <data name="languagestringrange_dungeonlevelupdetailstrings" xml:space="preserve">
+    <value>Dungeon Level Up Detail Strings</value>
+  </data>
+  <data name="languagestringrange_kirliasecretbazaarstrings" xml:space="preserve">
+    <value>Kirlia Secret Bazaar Strings</value>
+  </data>
+  <data name="languagestringrange_grabbagsshopstrings" xml:space="preserve">
+    <value>Grab Bags Shop Strings</value>
+  </data>
+  <data name="languagestringrange_shedinjashopstrings" xml:space="preserve">
+    <value>Shedinja Shop Strings</value>
+  </data>
+  <data name="languagestringrange_mimejrspastrings" xml:space="preserve">
+    <value>Mime Jr. Spa Strings</value>
+  </data>
+  <data name="languagestringrange_swalotsshopstrings" xml:space="preserve">
+    <value>Swalot's Shop Strings</value>
+  </data>
+  <data name="languagestringrange_teamtacticsmenustrings" xml:space="preserve">
+    <value>Team Tactics Menu Strings</value>
+  </data>
+  <data name="languagestringrange_itembecamestickystring" xml:space="preserve">
+    <value>Item Became Sticky String</value>
+  </data>
+  <data name="languagestringrange_tacticsnames" xml:space="preserve">
+    <value>Tactics Names</value>
+  </data>
+  <data name="languagestringrange_tacticsdescriptions" xml:space="preserve">
+    <value>Tactics Descriptions</value>
+  </data>
+  <data name="languagestringrange_iqskillsnames" xml:space="preserve">
+    <value>IQ Skills Names</value>
+  </data>
+  <data name="languagestringrange_iqskillsdescriptions" xml:space="preserve">
+    <value>IQ Skills Descriptions</value>
+  </data>
+  <data name="languagestringrange_movetargetsstrings" xml:space="preserve">
+    <value>Move Targets Strings</value>
+  </data>
+  <data name="languagestringrange_accuracypowerstarsratings" xml:space="preserve">
+    <value>Accuracy/Power Stars Ratings</value>
+  </data>
+  <data name="languagestringrange_alwayshitnodamagestrings" xml:space="preserve">
+    <value>Always Hit/No Damage Strings</value>
+  </data>
+  <data name="languagestringrange_trapnames" xml:space="preserve">
+    <value>Trap Names</value>
+  </data>
+  <data name="languagestringrange_trapdescriptions" xml:space="preserve">
+    <value>Trap Descriptions</value>
+  </data>
+  <data name="languagestringrange_statusnamesanddescriptions" xml:space="preserve">
+    <value>Status Names and Descriptions</value>
+  </data>
+  <data name="languagestringrange_auxiliarymovedescriptions" xml:space="preserve">
+    <value>Auxiliary Move Descriptions</value>
+  </data>
+  <data name="languagestringrange_wirelessconnectionstrings" xml:space="preserve">
+    <value>Wireless Connection Strings</value>
+  </data>
+  <data name="languagestringrange_friendcodestrings" xml:space="preserve">
+    <value>Friend Code Strings</value>
+  </data>
+  <data name="languagestringrange_emailstrings" xml:space="preserve">
+    <value>Email Strings</value>
+  </data>
+  <data name="languagestringrange_wificonnectionstrings" xml:space="preserve">
+    <value>Wi-fi Connection Strings</value>
+  </data>
+  <data name="languagestringrange_wondermailsstrings" xml:space="preserve">
+    <value>Wonder Mail S Strings</value>
+  </data>
+  <data name="languagestringrange_gametradestrings" xml:space="preserve">
+    <value>Game Trade Strings</value>
+  </data>
+  <data name="languagestringrange_missionboardstrings" xml:space="preserve">
+    <value>Mission Board Strings</value>
+  </data>
+  <data name="languagestringrange_sosmailstrings" xml:space="preserve">
+    <value>SOS Mail Strings</value>
+  </data>
+  <data name="languagestringrange_missiontitlesetphrases" xml:space="preserve">
+    <value>Mission Title Set Phrases</value>
+  </data>
+  <data name="languagestringrange_missiondescriptionsetphrases" xml:space="preserve">
+    <value>Mission Description Set Phrases</value>
+  </data>
+  <data name="languagestringrange_missiondetailstrings" xml:space="preserve">
+    <value>Mission Detail Strings</value>
+  </data>
+  <data name="languagestringrange_missionobjectivestrings" xml:space="preserve">
+    <value>Mission Objective Strings</value>
+  </data>
+  <data name="languagestringrange_debugstringsmission" xml:space="preserve">
+    <value>Debug Strings (Mission)</value>
+  </data>
+  <data name="languagestringrange_debugstringsswitch" xml:space="preserve">
+    <value>Debug Strings (Switch)</value>
+  </data>
+  <data name="languagestringrange_debugstringsdata" xml:space="preserve">
+    <value>Debug Strings (Data)</value>
+  </data>
+  <data name="languagestringrange_debugstringschecks" xml:space="preserve">
+    <value>Debug Strings (Checks)</value>
+  </data>
+  <data name="languagestringrange_debugstringsgeneral" xml:space="preserve">
+    <value>Debug Strings (General)</value>
+  </data>
+  <data name="languagestringrange_debugstringsmanipulation" xml:space="preserve">
+    <value>Debug Strings (Manipulation)</value>
+  </data>
+  <data name="languagestringrange_debugstringstesting" xml:space="preserve">
+    <value>Debug Strings (Testing)</value>
+  </data>
+  <data name="languagestringrange_debugstringsscripts" xml:space="preserve">
+    <value>Debug Strings (Scripts)</value>
+  </data>
+  <data name="languagestringrange_debugstringsmenu" xml:space="preserve">
+    <value>Debug Strings (Menu)</value>
+  </data>
+  <data name="languagestringrange_debugstringsstatus" xml:space="preserve">
+    <value>Debug Strings (Status)</value>
+  </data>
+  <data name="languagestringrange_debugstringsdungeon1" xml:space="preserve">
+    <value>Debug Strings (Dungeon 1)</value>
+  </data>
+  <data name="languagestringrange_debugstringsdungeon2" xml:space="preserve">
+    <value>Debug Strings (Dungeon 2)</value>
+  </data>
+  <data name="languagestringrange_debugstringspkmnstorage" xml:space="preserve">
+    <value>Debug Strings (PKMN Storage)</value>
+  </data>
+  <data name="languagestringrange_debugstringsmessage" xml:space="preserve">
+    <value>Debug Strings (Message)</value>
+  </data>
+  <data name="languagestringrange_debugstringstriggers" xml:space="preserve">
+    <value>Debug Strings (Triggers)</value>
+  </data>
+  <data name="languagestringrange_debugstringsbulletin1" xml:space="preserve">
+    <value>Debug Strings (Bulletin 1)</value>
+  </data>
+  <data name="languagestringrange_debugstringsbulletin2" xml:space="preserve">
+    <value>Debug Strings (Bulletin 2)</value>
+  </data>
+  <data name="languagestringrange_debugstringsmail" xml:space="preserve">
+    <value>Debug Strings (Mail)</value>
+  </data>
+  <data name="languagestringrange_debugstringsname" xml:space="preserve">
+    <value>Debug Strings (Name)</value>
+  </data>
+  <data name="languagestringrange_debugstringsparameters" xml:space="preserve">
+    <value>Debug Strings (Parameters)</value>
+  </data>
+  <data name="languagestringrange_debugstringscounter" xml:space="preserve">
+    <value>Debug Strings (Counter)</value>
+  </data>
+  <data name="languagestringrange_gameanddungeonhints" xml:space="preserve">
+    <value>Game and Dungeon Hints</value>
+  </data>
+  <data name="languagestringrange_adventurelogentries" xml:space="preserve">
+    <value>Adventure Log Entries</value>
+  </data>
+  <data name="languagestringrange_groundmapnames" xml:space="preserve">
+    <value>Ground Map Names</value>
+  </data>
+  <data name="languagestringrange_dungeonnamesmain" xml:space="preserve">
+    <value>Dungeon Names (Main)</value>
+  </data>
+  <data name="languagestringrange_dungeonnamesselection" xml:space="preserve">
+    <value>Dungeon Names (Selection)</value>
+  </data>
+  <data name="languagestringrange_dungeonnamessetdungeonbanner" xml:space="preserve">
+    <value>Dungeon Names (SetDungeonBanner)</value>
+  </data>
+  <data name="languagestringrange_dungeonnamesbanner" xml:space="preserve">
+    <value>Dungeon Names (Banner)</value>
+  </data>
+  <data name="languagestringrange_staffroll1" xml:space="preserve">
+    <value>Staff Roll 1</value>
+  </data>
+  <data name="languagestringrange_specialmissionstrings" xml:space="preserve">
+    <value>Special Mission Strings</value>
+  </data>
+  <data name="languagestringrange_superhasbrelloandbidooffamily" xml:space="preserve">
+    <value>Super Hasbrello and Bidoof Family</value>
+  </data>
+  <data name="languagestringrange_spindasjuicebarstrings" xml:space="preserve">
+    <value>Spinda's Juice Bar Strings</value>
+  </data>
+  <data name="languagestringrange_recycleshopstrings" xml:space="preserve">
+    <value>Recycle Shop Strings</value>
+  </data>
+  <data name="languagestringrange_staffroll2" xml:space="preserve">
+    <value>Staff Roll 2</value>
+  </data>
+  <data name="languagestringrange_staffroll3" xml:space="preserve">
+    <value>Staff Roll 3</value>
+  </data>
+  <data name="languagestringrange_newpokemonnames" xml:space="preserve">
+    <value>New Pokemon Names</value>
+  </data>
+  <data name="languagestringrange_newpokemoncategories" xml:space="preserve">
+    <value>New Pokemon Categories</value>
+  </data>
+  <data name="languagestringrange_enterdungeonstrings" xml:space="preserve">
+    <value>Enter Dungeon Strings</value>
+  </data>
+  <data name="languagestringrange_englishpokemonnames" xml:space="preserve">
+    <value>English Pokemon Names</value>
+  </data>
+
 </root>

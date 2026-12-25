@@ -5,6 +5,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class LanguageStringViewModel : SectionViewModel
     {
+        public sealed record CategoryInfo(string Key, string? ResourceKey);
+
         private readonly LanguageString model;
         private readonly string? headerName;
         private readonly Action<int>? onEntryChanged;
@@ -14,13 +16,86 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             this.headerName = headerName;
             this.onEntryChanged = onEntryChanged;
-            Items = model.Items.Select((s, idx) => new StringEntryViewModel { Index = idx, Value = s }).ToList();
+
+            var blocks = model.GetAllStringBlocks();
+            int count = model.Items.Count;
+            var resolvedBlocks = new LanguageString.StringBlock?[count];
+
+            for (int idx = 0; idx < count; idx++)
+            {
+                LanguageString.StringBlock? best = null;
+                int bestLen = int.MaxValue;
+                foreach (var (block, begin, end) in blocks)
+                {
+                    if (idx >= begin && idx < end)
+                    {
+                        int len = end - begin;
+                        if (len < bestLen)
+                        {
+                            bestLen = len;
+                            best = block;
+                        }
+                    }
+                }
+                resolvedBlocks[idx] = best;
+            }
+
+            var categories = new List<CategoryInfo>();
+            var seenCategories = new HashSet<string>(StringComparer.Ordinal);
+            var entries = new List<StringEntryViewModel>(count);
+
+            int i = 0;
+            while (i < count)
+            {
+                if (resolvedBlocks[i] is LanguageString.StringBlock blk)
+                {
+                    string key = blk.ToString();
+                    if (seenCategories.Add(key))
+                    {
+                        categories.Add(new CategoryInfo(key, $"languagestringrange_{key.ToLowerInvariant()}"));
+                    }
+                    entries.Add(new StringEntryViewModel
+                    {
+                        Index = i,
+                        Category = key,
+                        Value = model.Items[i]
+                    });
+                    i++;
+                }
+                else
+                {
+                    int gapStart = i;
+                    while (i < count && resolvedBlocks[i] == null)
+                    {
+                        i++;
+                    }
+                    int gapEnd = i - 1;
+                    string gapKey = gapStart == gapEnd ? $"({gapStart})" : $"({gapStart}-{gapEnd})";
+                    if (seenCategories.Add(gapKey))
+                    {
+                        categories.Add(new CategoryInfo(gapKey, null));
+                    }
+                    for (int g = gapStart; g <= gapEnd; g++)
+                    {
+                        entries.Add(new StringEntryViewModel
+                        {
+                            Index = g,
+                            Category = gapKey,
+                            Value = model.Items[g]
+                        });
+                    }
+                }
+            }
+
+            Categories = categories;
+            Items = entries;
         }
 
         public override string? HeaderName => headerName;
         public override bool HideFieldNames => true;
         public LanguageStringViewModel Self => this;
 
+        public IReadOnlyList<CategoryInfo> Categories { get; }
         public List<StringEntryViewModel> Items { get; set; }
 
         public void NotifyEntryChanged(StringEntryViewModel entry)
@@ -47,6 +122,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public class StringEntryViewModel : ViewModel
         {
             public int Index { get; set; }
+            public string Category { get; set; } = string.Empty;
             public string Value { get; set; } = string.Empty;
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
