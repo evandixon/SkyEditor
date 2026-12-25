@@ -146,14 +146,19 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
             }
 
             var list = tbl.Groups[_selectedGroup][talkType];
-            list.Clear();
+            var nextIds = Entries.Select(row => (ushort)Math.Clamp(row.StringId, 0, ushort.MaxValue)).ToList();
+            if (!list.SequenceEqual(nextIds))
+            {
+                tbl.Groups[_selectedGroup][talkType] = nextIds;
+                rom.IsTblTalkDirty = true;
+            }
+
             rom.Languages.TryGetValue(_selectedLanguage, out var lang);
             var range = lang?.GetStringBlockRange(GetStringBlock(talkType), rom.RomRegion);
 
             foreach (var row in Entries)
             {
                 ushort id = (ushort)Math.Clamp(row.StringId, 0, ushort.MaxValue);
-                list.Add(id);
 
                 if (lang != null && range != null)
                 {
@@ -165,7 +170,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
                     }
                 }
             }
-            rom.IsTblTalkDirty = true;
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

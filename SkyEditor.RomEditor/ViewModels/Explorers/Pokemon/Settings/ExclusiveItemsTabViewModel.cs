@@ -47,11 +47,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
         public void CommitToModel()
         {
             var e = _form.Parent.Rom.MonsterMd!.Entries[_form.MdIndex];
-            if (short.TryParse(Item1, out short i1)) e.ExclusiveItem1 = i1;
-            if (short.TryParse(Item2, out short i2)) e.ExclusiveItem2 = i2;
-            if (short.TryParse(Item3, out short i3)) e.ExclusiveItem3 = i3;
-            if (short.TryParse(Item4, out short i4)) e.ExclusiveItem4 = i4;
-            _form.Parent.Rom.IsMonsterMdDirty = true;
+            bool changed = false;
+            if (short.TryParse(Item1, out short i1) && e.ExclusiveItem1 != i1) { e.ExclusiveItem1 = i1; changed = true; }
+            if (short.TryParse(Item2, out short i2) && e.ExclusiveItem2 != i2) { e.ExclusiveItem2 = i2; changed = true; }
+            if (short.TryParse(Item3, out short i3) && e.ExclusiveItem3 != i3) { e.ExclusiveItem3 = i3; changed = true; }
+            if (short.TryParse(Item4, out short i4) && e.ExclusiveItem4 != i4) { e.ExclusiveItem4 = i4; changed = true; }
+            if (changed)
+            {
+                _form.Parent.Rom.IsMonsterMdDirty = true;
+            }
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

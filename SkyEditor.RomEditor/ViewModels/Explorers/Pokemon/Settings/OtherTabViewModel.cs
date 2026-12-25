@@ -67,26 +67,48 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
         public void CommitToModel()
         {
             var e = _form.Parent.Rom.MonsterMd!.Entries[_form.MdIndex];
-            e.Bitfield1_0 = Bitfield1_0;
-            e.Bitfield1_1 = Bitfield1_1;
-            e.Bitfield1_2 = Bitfield1_2;
-            e.Bitfield1_3 = Bitfield1_3;
-            e.CanMove = CanMove;
-            e.Bitfield1_5 = CanThrowItems;
-            e.CanEvolve = CanEvolve;
-            e.ItemRequiredForSpawning = ItemRequiredForSpawning;
+            bool changed = false;
 
-            e.Unk_02 = (ushort)Math.Clamp(Unk31, 0, ushort.MaxValue);
-            e.SpawnThreshold = (sbyte)Math.Clamp(SpawnThreshold, sbyte.MinValue, sbyte.MaxValue);
-            e.ChanceSpawnAsleep = (sbyte)Math.Clamp(ChanceSpawnAsleep, sbyte.MinValue, sbyte.MaxValue);
-            e.HpRegeneration = (byte)Math.Clamp(HpRegeneration, 0, byte.MaxValue);
+            void SetIfChanged<T>(T current, T next, Action<T> apply) where T : IEquatable<T>
+            {
+                if (!current.Equals(next))
+                {
+                    apply(next);
+                    changed = true;
+                }
+            }
 
-            e.Unk27 = (short)Math.Clamp(ChestNoDropWeight, short.MinValue, short.MaxValue);
-            e.Unk28 = (short)Math.Clamp(ChestNormalItemsWeight, short.MinValue, short.MaxValue);
-            e.Unk29 = (short)Math.Clamp(ChestExclusive1Weight, short.MinValue, short.MaxValue);
-            e.Unk30 = (short)Math.Clamp(ChestExclusive2Weight, short.MinValue, short.MaxValue);
+            SetIfChanged(e.Bitfield1_0, Bitfield1_0, v => e.Bitfield1_0 = v);
+            SetIfChanged(e.Bitfield1_1, Bitfield1_1, v => e.Bitfield1_1 = v);
+            SetIfChanged(e.Bitfield1_2, Bitfield1_2, v => e.Bitfield1_2 = v);
+            SetIfChanged(e.Bitfield1_3, Bitfield1_3, v => e.Bitfield1_3 = v);
+            SetIfChanged(e.CanMove, CanMove, v => e.CanMove = v);
+            SetIfChanged(e.Bitfield1_5, CanThrowItems, v => e.Bitfield1_5 = v);
+            SetIfChanged(e.CanEvolve, CanEvolve, v => e.CanEvolve = v);
+            SetIfChanged(e.ItemRequiredForSpawning, ItemRequiredForSpawning, v => e.ItemRequiredForSpawning = v);
 
-            _form.Parent.Rom.IsMonsterMdDirty = true;
+            SetIfChanged(e.Unk_02, (ushort)Math.Clamp(Unk31, 0, ushort.MaxValue), v => e.Unk_02 = v);
+            SetIfChanged(e.SpawnThreshold, (sbyte)Math.Clamp(SpawnThreshold, sbyte.MinValue, sbyte.MaxValue), v => e.SpawnThreshold = v);
+            SetIfChanged(e.ChanceSpawnAsleep, (sbyte)Math.Clamp(ChanceSpawnAsleep, sbyte.MinValue, sbyte.MaxValue), v => e.ChanceSpawnAsleep = v);
+            SetIfChanged(e.HpRegeneration, (byte)Math.Clamp(HpRegeneration, 0, byte.MaxValue), v => e.HpRegeneration = v);
+
+            short w27 = (short)Math.Clamp(ChestNoDropWeight, short.MinValue, short.MaxValue);
+            short w28 = (short)Math.Clamp(ChestNormalItemsWeight, short.MinValue, short.MaxValue);
+            short w29 = (short)Math.Clamp(ChestExclusive1Weight, short.MinValue, short.MaxValue);
+            short w30 = (short)Math.Clamp(ChestExclusive2Weight, short.MinValue, short.MaxValue);
+            bool isDefaultZeroDrop = e.Unk27 == 0 && w27 == 1 && w28 == 0 && w29 == 0 && w30 == 0;
+            if (!isDefaultZeroDrop)
+            {
+                SetIfChanged(e.Unk27, w27, v => e.Unk27 = v);
+                SetIfChanged(e.Unk28, w28, v => e.Unk28 = v);
+                SetIfChanged(e.Unk29, w29, v => e.Unk29 = v);
+                SetIfChanged(e.Unk30, w30, v => e.Unk30 = v);
+            }
+
+            if (changed)
+            {
+                _form.Parent.Rom.IsMonsterMdDirty = true;
+            }
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

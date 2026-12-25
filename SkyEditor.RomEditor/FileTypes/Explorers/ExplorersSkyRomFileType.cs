@@ -23,7 +23,12 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
 
         public override async Task<NdsRomViewModel> Load(BinaryFile file)
         {
-            return new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file), Options);
+            var vm = new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file), Options);
+            if (Options?.DeveloperMode == true)
+            {
+                await vm.Pokemon.EnsureLoadedAsync().ConfigureAwait(false);
+            }
+            return vm;
         }
 
         public override Task<bool> CanLoadDirectory(string path, IFileSystem fileSystem)
@@ -31,9 +36,14 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
             return Task.FromResult(ExplorersSkyRomViewModel.IsOfType(path, fileSystem));
         }
 
-        public override Task<NdsRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
+        public override async Task<NdsRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
         {
-            return Task.FromResult<NdsRomViewModel>(new ExplorersSkyRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem), Options));
+            var vm = new ExplorersSkyRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem), Options);
+            if (Options?.DeveloperMode == true)
+            {
+                await vm.Pokemon.EnsureLoadedAsync().ConfigureAwait(false);
+            }
+            return vm;
         }
     }
 }

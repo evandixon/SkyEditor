@@ -1,5 +1,6 @@
 @page "/editor"
 @using System.Collections.Specialized
+@using System.ComponentModel
 @using Mimeo.DynamicUI
 @using Mimeo.DynamicUI.Blazor.Forms
 @using SkyEditor.Blazor.Client.Components
@@ -100,8 +101,6 @@
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.ExplorersSkyPokemonViewModel)] = typeof(ExplorersPokemonField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage.PokemonDataTabViewModel)] = typeof(ExplorersPokemonDataTabField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage.SpriteCheckerTabViewModel)] = typeof(ExplorersSpriteCheckerTabField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves.GraphTabViewModel)] = typeof(ExplorersPokemonGraphField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits.PokemonFormPortraitsViewModel)] = typeof(ExplorersPokemonPortraitsField),
         [nameof(SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites.PokemonFormSpritesViewModel)] = typeof(ExplorersPokemonSpritesField),
@@ -116,10 +115,49 @@
         ["hexinteger"] = typeof(HexIntegerField)
     };
 
+    private DotNetObjectReference<Editor>? _dotNetRef;
+    private readonly List<System.ComponentModel.INotifyPropertyChanged> _trackedOpenFileModels = [];
+
     protected override void OnInitialized()
     {
         base.OnInitialized();
         editorViewModel.OpenFiles.CollectionChanged += OnOpenFilesChanged;
+        TrackOpenFileModels();
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+        if (firstRender)
+        {
+            _dotNetRef = DotNetObjectReference.Create(this);
+            await JS.TryInvokeVoidAsync("unsavedChangesInterop.register", _dotNetRef);
+            await SyncUnsavedChangesAsync();
+        }
+    }
+
+    private void TrackOpenFileModels()
+    {
+        foreach (var npc in _trackedOpenFileModels)
+        {
+            npc.PropertyChanged -= OnOpenFileModelPropertyChanged;
+        }
+        _trackedOpenFileModels.Clear();
+
+        foreach (var file in editorViewModel.OpenFiles)
+        {
+            if (file.File is INotifyPropertyChanged npc)
+            {
+                npc.PropertyChanged += OnOpenFileModelPropertyChanged;
+                _trackedOpenFileModels.Add(npc);
+            }
+        }
+    }
+
+    private void OnOpenFileModelPropertyChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        _ = SyncUnsavedChangesAsync();
+        _ = InvokeAsync(StateHasChanged);
     }
 
     private void OnOpenFilesChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -129,30 +167,50 @@
             selectedTabIndex = editorViewModel.OpenFiles.Count - 1;
         }
 
+        TrackOpenFileModels();
         _ = SyncUnsavedChangesAsync();
         _ = InvokeAsync(StateHasChanged);
     }
 
+    [JSInvokable]
+    public async Task OnBeforeWindowClose()
+    {
+        if (!editorViewModel.HasUnsavedChanges)
+        {
+            await JS.TryInvokeVoidAsync("unsavedChangesInterop.forceClose");
+            return;
+        }
+
+        var confirmed = await DialogService.Confirm(
+            "You have unsaved changes. Are you sure you want to close?",
+            "Unsaved Changes",
+            new ConfirmOptions { OkButtonText = "Close without saving", CancelButtonText = "Cancel" });
+
+        if (confirmed == true)
+        {
+            await JS.TryInvokeVoidAsync("unsavedChangesInterop.forceClose");
+        }
+    }
+
     private async Task SyncUnsavedChangesAsync()
     {
-        try
-        {
-            await JS.InvokeVoidAsync("unsavedChangesInterop.setHasUnsavedChanges", editorViewModel.HasUnsavedChanges);
-        }
-        catch (JSDisconnectedException)
-        {
-        }
-        catch (TaskCanceledException)
-        {
-        }
-        catch (InvalidOperationException)
-        {
-        }
+        await JS.TryInvokeVoidAsync("unsavedChangesInterop.setHasUnsavedChanges", editorViewModel.HasUnsavedChanges);
     }
 
     public void Dispose()
     {
         editorViewModel.OpenFiles.CollectionChanged -= OnOpenFilesChanged;
+        foreach (var npc in _trackedOpenFileModels)
+        {
+            npc.PropertyChanged -= OnOpenFileModelPropertyChanged;
+        }
+        _trackedOpenFileModels.Clear();
+        if (_dotNetRef != null)
+        {
+            _ = JS.TryInvokeVoidAsync("unsavedChangesInterop.unregister");
+            _dotNetRef.Dispose();
+            _dotNetRef = null;
+        }
     }
 
     private async Task OnOpenFileClicked(MenuItemEventArgs args)

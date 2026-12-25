@@ -7,15 +7,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class ExplorersSkyPokemonViewModel : SectionViewModel, IDisposable
     {
-        public sealed class SpeciesGroupItem
-        {
-            public int BaseId { get; init; }
-            public int EntityId { get; init; }
-            public string DisplayName { get; init; } = string.Empty;
-            public List<FormTreeItem> Forms { get; } = [];
-        }
-
-        public sealed class FormTreeItem
+        public sealed class FormListItem
         {
             public int MdIndex { get; init; }
             public string DisplayName { get; init; } = string.Empty;
@@ -25,10 +17,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         {
             Rom = rom ?? throw new ArgumentNullException(nameof(rom));
             MainPage = new PokemonMainPageViewModel(this);
-            TrackChanges(MainPage.Tabs);
         }
 
         private readonly List<INotifyPropertyChanged> _trackedFormObjects = [];
+        private bool _isInitializing;
         private bool _disposed;
 
         private void TrackChanges(IEnumerable<object?> targets)
@@ -55,6 +47,21 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         private void OnSubViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
         {
+            if (_isInitializing)
+            {
+                return;
+            }
+
+            if (e.PropertyName is nameof(MainPage.PersonalityGroups.SelectedGroup)
+                or nameof(MainPage.PersonalityGroups.SelectedTalkType)
+                or nameof(MainPage.PersonalityGroups.SelectedLanguage)
+                or nameof(MainPage.PersonalityGroups.Entries)
+                or nameof(MainPage.PokemonData.LastExportedXml)
+                or nameof(MainPage.SpriteChecker.Report))
+            {
+                return;
+            }
+
             Rom.MarkPokemonDataEdited();
         }
 
@@ -64,7 +71,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public ExplorersSkyPokemonViewModel Self => this;
 
         public PokemonMainPageViewModel MainPage { get; }
-        public List<SpeciesGroupItem> SpeciesGroups { get; } = [];
+        public List<FormListItem> Forms { get; } = [];
 
         private PokemonFormViewModel? _selectedForm;
         public PokemonFormViewModel? SelectedForm
@@ -88,7 +95,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         {
             if (Rom.IsPokemonDataLoaded)
             {
-                if (SpeciesGroups.Count == 0)
+                if (Forms.Count == 0)
                 {
                     RebuildTree();
                 }
@@ -96,8 +103,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             await Rom.EnsurePokemonDataLoadedAsync().ConfigureAwait(false);
-            MainPage.InitializeFromRom();
-            RebuildTree();
+            _isInitializing = true;
+            try
+            {
+                MainPage.InitializeFromRom();
+                RebuildTree();
+            }
+            finally
+            {
+                _isInitializing = false;
+            }
         }
 
         public void SelectRoot()
@@ -121,22 +136,19 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             SelectedMdIndex = mdIndex;
             SelectedForm = new PokemonFormViewModel(this, mdIndex);
-            var formTargets = new object[]
+            var formTargets = new List<object>
             {
                 SelectedForm,
                 SelectedForm.General,
-                SelectedForm.Settings.Name,
-                SelectedForm.Settings.General,
-                SelectedForm.Settings.BaseStats,
-                SelectedForm.Settings.Evolution,
-                SelectedForm.Settings.ExclusiveItems,
-                SelectedForm.Settings.SpriteInfo,
-                SelectedForm.Settings.Other,
-                SelectedForm.StatsAndMoves.Stats,
-                SelectedForm.StatsAndMoves.LevelUpMoves,
-                SelectedForm.StatsAndMoves.HmTmMoves,
-                SelectedForm.StatsAndMoves.EggMoves
+                SelectedForm.Evolution,
+                SelectedForm.ExclusiveItems,
+                SelectedForm.Other,
+                SelectedForm.Stats,
+                SelectedForm.Moves.LevelUpMoves,
+                SelectedForm.Moves.HmTmMoves,
+                SelectedForm.Moves.EggMoves
             };
+            formTargets.AddRange(SelectedForm.General.Names);
             foreach (var t in formTargets)
             {
                 if (t is INotifyPropertyChanged npc)
@@ -156,7 +168,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void RebuildTree()
         {
-            SpeciesGroups.Clear();
+            Forms.Clear();
             var md = Rom.MonsterMd;
             if (md == null)
             {
@@ -181,32 +193,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return $"Pokemon {idx}";
             }
 
-            var grouped = new Dictionary<int, SpeciesGroupItem>();
             for (int mdIndex = 0; mdIndex < md.Entries.Count; mdIndex++)
             {
                 var entry = md.Entries[mdIndex];
-                int groupKey = expand ? entry.EntityID : (mdIndex % numEntities);
-                if (!grouped.TryGetValue(groupKey, out var group))
-                {
-                    int nameIdx = expand ? mdIndex : groupKey;
-                    group = new SpeciesGroupItem
-                    {
-                        BaseId = groupKey,
-                        EntityId = entry.EntityID,
-                        DisplayName = $"#{entry.EntityID:000}: {GetPokemonName(nameIdx)}"
-                    };
-                    grouped[groupKey] = group;
-                    SpeciesGroups.Add(group);
-                }
-
-                string formLabel = expand
-                    ? $"${mdIndex:0000}: {entry.Gender} ({GetPokemonName(mdIndex)})"
-                    : $"${mdIndex:0000}: {entry.Gender}";
-
-                group.Forms.Add(new FormTreeItem
+                int nameIdx = expand ? mdIndex : (mdIndex % numEntities);
+                Forms.Add(new FormListItem
                 {
                     MdIndex = mdIndex,
-                    DisplayName = formLabel
+                    DisplayName = $"{mdIndex:000}: {GetPokemonName(nameIdx)} ({entry.Gender})"
                 });
             }
         }

@@ -270,10 +270,10 @@
   <data name="dialogrowviewmodel_text" xml:space="preserve">
     <value>Text</value>
   </data>
-  <data name="specialpersonalitiesrowviewmodel_actor" xml:space="preserve">
+  <data name="specialpersonalityrowviewmodel_actor" xml:space="preserve">
     <value>Actor</value>
   </data>
-  <data name="specialpersonalitiesrowviewmodel_personality" xml:space="preserve">
+  <data name="specialpersonalityrowviewmodel_personality" xml:space="preserve">
     <value>Personality</value>
   </data>
   <data name="languagenamerow_language" xml:space="preserve">

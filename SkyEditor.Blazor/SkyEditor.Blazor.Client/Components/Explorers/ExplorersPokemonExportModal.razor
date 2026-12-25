@@ -1,0 +1,51 @@
+@using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+@inject IFileDialogService FileDialogs
+
+<RadzenStack Gap="0.75rem">
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenCheckBox @bind-Value="ViewModel.IncludeNames" Name="includeNames" />
+        <RadzenLabel Text="Include Names" Component="includeNames" />
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenCheckBox @bind-Value="ViewModel.IncludeStatGrowth" Name="includeStatGrowth" />
+        <RadzenLabel Text="Include Stat Growth" Component="includeStatGrowth" />
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenCheckBox @bind-Value="ViewModel.IncludeMovesetEos" Name="includeMovesetEos" />
+        <RadzenLabel Text="Include Moveset (EoS)" Component="includeMovesetEos" />
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenCheckBox @bind-Value="ViewModel.IncludeMovesetEotEod" Name="includeMovesetEotEod" />
+        <RadzenLabel Text="Include Moveset (EoT / EoD)" Component="includeMovesetEotEod" />
+    </RadzenStack>
+    <RadzenStack Orientation="Orientation.Horizontal" AlignItems="AlignItems.Center" Gap="0.5rem">
+        <RadzenCheckBox @bind-Value="ViewModel.IncludePortraits" Name="includePortraits" />
+        <RadzenLabel Text="Include Portraits" Component="includePortraits" />
+    </RadzenStack>
+
+    <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+        <RadzenButton Text="Export XML" Icon="download" Size="ButtonSize.Small" Click="@OnExportAsync" />
+    </RadzenStack>
+
+    @if (!string.IsNullOrEmpty(ViewModel.LastExportedXml))
+    {
+        <RadzenTextArea Value="@ViewModel.LastExportedXml" ReadOnly="true" Rows="14" Style="width: 100%; font-family: monospace;" />
+    }
+</RadzenStack>
+
+@code {
+    [Parameter] public PokemonDataTabViewModel ViewModel { get; set; } = default!;
+
+    private async Task OnExportAsync()
+    {
+        string xml = ViewModel.GenerateXmlExport();
+        if (string.IsNullOrEmpty(xml))
+        {
+            return;
+        }
+
+        byte[] bytes = System.Text.Encoding.UTF8.GetBytes(xml);
+        await FileDialogs.SaveFileAsync("pokemon_export.xml", bytes);
+    }
+}

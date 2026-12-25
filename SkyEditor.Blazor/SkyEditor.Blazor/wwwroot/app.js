@@ -47,14 +47,39 @@ window.themeInterop = {
 
 window.unsavedChangesInterop = {
     hasUnsavedChanges: false,
+    forceClosing: false,
+    isPrompting: false,
+    dotNetHelper: null,
+    isElectron: () => navigator.userAgent.includes('Electron'),
+    register: (dotNetHelper) => {
+        window.unsavedChangesInterop.dotNetHelper = dotNetHelper;
+    },
+    unregister: () => {
+        window.unsavedChangesInterop.dotNetHelper = null;
+    },
     setHasUnsavedChanges: (value) => {
         window.unsavedChangesInterop.hasUnsavedChanges = !!value;
+    },
+    forceClose: () => {
+        window.unsavedChangesInterop.forceClosing = true;
+        window.unsavedChangesInterop.hasUnsavedChanges = false;
+        window.close();
     }
 };
 
 window.addEventListener('beforeunload', (e) => {
-    if (window.unsavedChangesInterop.hasUnsavedChanges) {
+    const interop = window.unsavedChangesInterop;
+    if (!interop.forceClosing && interop.hasUnsavedChanges) {
         e.preventDefault();
         e.returnValue = '';
+
+        if (interop.isElectron() && interop.dotNetHelper && !interop.isPrompting) {
+            interop.isPrompting = true;
+            interop.dotNetHelper.invokeMethodAsync('OnBeforeWindowClose')
+                .catch(() => { })
+                .finally(() => {
+                    interop.isPrompting = false;
+                });
+        }
     }
 });

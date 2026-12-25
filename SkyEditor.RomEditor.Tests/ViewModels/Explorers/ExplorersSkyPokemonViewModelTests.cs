@@ -114,13 +114,14 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers
             Assert.False(vm.IsPokemonDataLoaded);
             await vm.Pokemon.EnsureLoadedAsync();
             Assert.True(vm.IsPokemonDataLoaded);
-            Assert.Equal(2, vm.Pokemon.SpeciesGroups.Count);
+            Assert.Equal(2, vm.Pokemon.Forms.Count);
+            Assert.Equal("001: Bulbasaur (Male)", vm.Pokemon.Forms[1].DisplayName);
 
             vm.Pokemon.SelectForm(1);
             Assert.NotNull(vm.Pokemon.SelectedForm);
-            vm.Pokemon.SelectedForm!.Settings.BaseStats.BaseHP = 99;
-            vm.Pokemon.SelectedForm.Settings.Name.Entries[0].Name = "Ivysaur";
-            vm.Pokemon.SelectedForm.Settings.General.IdleAnimType = ((byte)Overlay11MonsterGroundIdleAnim.GroundIdleAnimType.Special).ToString();
+            vm.Pokemon.SelectedForm!.General.BaseHP = 99;
+            vm.Pokemon.SelectedForm.General.Names[0].Name = "Ivysaur";
+            vm.Pokemon.SelectedForm.General.IdleAnimType = ((byte)Overlay11MonsterGroundIdleAnim.GroundIdleAnimType.Special).ToString();
 
             vm.ToModel();
 
@@ -164,6 +165,36 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers
             string xml = vm.Pokemon.MainPage.PokemonData.GenerateXmlExport();
             Assert.Contains("<Pokemon gameVersion=\"EoS_NA\">", xml);
             Assert.Contains("<Name>Bulbasaur</Name>", xml);
+        }
+
+        [Fact]
+        public async Task XmlImporter_RoundTripsModifiedXml()
+        {
+            using var rom = CreateMinimalExplorersRom("C2SE");
+            var vm = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
+            await vm.Pokemon.EnsureLoadedAsync();
+
+            string xml = vm.Pokemon.MainPage.PokemonData.GenerateXmlExport();
+            string modifiedXml = xml.Replace("<Name>Bulbasaur</Name>", "<Name>BulbaTest</Name>");
+
+            vm.Pokemon.MainPage.PokemonData.ImportXml(modifiedXml);
+
+            Assert.True(vm.HasUnsavedPokemonChanges);
+            Assert.Equal("BulbaTest", vm.PrimaryLanguage!.Items[8734 + 1]);
+        }
+
+        [Fact]
+        public async Task EnsureLoadedAndSelectForm_WithoutEdits_DoesNotMarkDirty()
+        {
+            using var rom = CreateMinimalExplorersRom("C2SE");
+            var vm = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
+
+            await vm.Pokemon.EnsureLoadedAsync();
+            Assert.False(vm.HasUnsavedPokemonChanges);
+
+            vm.Pokemon.SelectForm(1);
+            vm.Pokemon.CommitPendingEdits();
+            Assert.False(vm.HasUnsavedPokemonChanges);
         }
     }
 }

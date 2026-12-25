@@ -17,12 +17,18 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             BaseId = parent.Rom.HasExpandPokeList ? mdIndex : (mdIndex % MonsterConstants.DefaultNumEntities);
 
             General = new PokemonFormGeneralTabViewModel(this);
-            Settings = new PokemonFormSettingsViewModel(this);
-            StatsAndMoves = new PokemonFormStatsAndMovesViewModel(this);
+            bool isStatsAndMovesEditable = mdIndex > 0 && mdIndex < MonsterConstants.DefaultNumEntities;
+            IsStatsAndMovesEditable = isStatsAndMovesEditable;
+            Graph = new GraphTabViewModel(this);
+            Stats = new StatsTabViewModel(this, isStatsAndMovesEditable);
+            Moves = new PokemonFormMovesViewModel(this, isStatsAndMovesEditable);
             Portraits = new PokemonFormPortraitsViewModel(this);
             Sprites = new PokemonFormSpritesViewModel(this);
+            Evolution = new EvolutionTabViewModel(this);
+            ExclusiveItems = new ExclusiveItemsTabViewModel(this);
+            Other = new OtherTabViewModel(this);
 
-            Tabs = [General, Settings, StatsAndMoves, Portraits, Sprites];
+            Tabs = [General, Graph, Stats, Moves, Portraits, Sprites, Evolution, ExclusiveItems, Other];
         }
 
         public ExplorersSkyPokemonViewModel Parent { get; }
@@ -63,11 +69,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             set => General.SpriteIndex = value;
         }
 
+        public bool IsStatsAndMovesEditable { get; }
         public PokemonFormGeneralTabViewModel General { get; }
-        public PokemonFormSettingsViewModel Settings { get; }
-        public PokemonFormStatsAndMovesViewModel StatsAndMoves { get; }
+        public GraphTabViewModel Graph { get; }
+        public StatsTabViewModel Stats { get; }
+        public PokemonFormMovesViewModel Moves { get; }
         public PokemonFormPortraitsViewModel Portraits { get; }
         public PokemonFormSpritesViewModel Sprites { get; }
+        public EvolutionTabViewModel Evolution { get; }
+        public ExclusiveItemsTabViewModel ExclusiveItems { get; }
+        public OtherTabViewModel Other { get; }
 
         public List<ViewModel> Tabs { get; }
 
@@ -116,8 +127,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             General.CommitToModel();
-            Settings.CommitToModel();
-            StatsAndMoves.CommitToModel();
+            if (IsStatsAndMovesEditable)
+            {
+                Stats.CommitToModel();
+                Moves.CommitToModel();
+            }
+            Evolution.CommitToModel();
+            ExclusiveItems.CommitToModel();
+            Other.CommitToModel();
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

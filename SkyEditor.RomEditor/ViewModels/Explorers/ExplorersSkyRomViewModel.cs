@@ -38,6 +38,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             {
                 Tabs.Add(Backgrounds);
                 Tabs.Add(Pokemon);
+                Tabs.Add(Pokemon.MainPage.PersonalityGroups);
+                Tabs.Add(Pokemon.MainPage.SpecialPersonalities);
             }
         }
 

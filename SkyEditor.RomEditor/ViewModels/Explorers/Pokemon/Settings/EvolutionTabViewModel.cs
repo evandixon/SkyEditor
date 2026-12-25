@@ -61,36 +61,65 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
         {
             var rom = _form.Parent.Rom;
             var e = rom.MonsterMd!.Entries[_form.MdIndex];
-            e.BaseFormIndex = (short)Math.Clamp(BaseFormIndex, short.MinValue, short.MaxValue);
-            e.EvolveFrom = (ushort)Math.Clamp(PreEvolutionIndex, 0, ushort.MaxValue);
-            if (ushort.TryParse(MainRequirement, out ushort method))
+            bool mdChanged = false;
+
+            short baseForm = (short)Math.Clamp(BaseFormIndex, short.MinValue, short.MaxValue);
+            if (e.BaseFormIndex != baseForm) { e.BaseFormIndex = baseForm; mdChanged = true; }
+
+            ushort preEvo = (ushort)Math.Clamp(PreEvolutionIndex, 0, ushort.MaxValue);
+            if (e.EvolveFrom != preEvo) { e.EvolveFrom = preEvo; mdChanged = true; }
+
+            if (ushort.TryParse(MainRequirement, out ushort method) && (ushort)e.EvolveMethod != method)
             {
                 e.EvolveMethod = (MonsterMDEntry.PokemonEvolutionMethod)method;
+                mdChanged = true;
             }
-            e.EvolveParam = (ushort)Math.Clamp(Parameter, 0, ushort.MaxValue);
-            if (ushort.TryParse(AdditionalRequirement, out ushort addReq))
+
+            ushort param = (ushort)Math.Clamp(Parameter, 0, ushort.MaxValue);
+            if (e.EvolveParam != param) { e.EvolveParam = param; mdChanged = true; }
+
+            if (ushort.TryParse(AdditionalRequirement, out ushort addReq) && (ushort)e.EvolveItem != addReq)
             {
                 e.EvolveItem = (MonsterMDEntry.EvolutionaryItem)addReq;
+                mdChanged = true;
             }
-            rom.IsMonsterMdDirty = true;
+
+            if (mdChanged)
+            {
+                rom.IsMonsterMdDirty = true;
+            }
 
             if (rom.MdEvo != null && _form.MdIndex < rom.MdEvo.Entries.Count)
             {
                 var evo = rom.MdEvo.Entries[_form.MdIndex];
-                evo.Evos = EvolvesInto.Take(MdEvo.MaxEvos).Select(x => (ushort)Math.Clamp(x.PokemonId, 0, ushort.MaxValue)).ToList();
-                evo.Eggs = Children.Take(MdEvo.MaxEggs).Select(x => (ushort)Math.Clamp(x.PokemonId, 0, ushort.MaxValue)).ToList();
-                rom.IsMdEvoDirty = true;
+                var nextEvos = EvolvesInto.Take(MdEvo.MaxEvos).Select(x => (ushort)Math.Clamp(x.PokemonId, 0, ushort.MaxValue)).ToList();
+                var nextEggs = Children.Take(MdEvo.MaxEggs).Select(x => (ushort)Math.Clamp(x.PokemonId, 0, ushort.MaxValue)).ToList();
+                if (!evo.Evos.SequenceEqual(nextEvos) || !evo.Eggs.SequenceEqual(nextEggs))
+                {
+                    evo.Evos = nextEvos;
+                    evo.Eggs = nextEggs;
+                    rom.IsMdEvoDirty = true;
+                }
             }
 
             if (rom.MdEvo != null && _form.MdIndex < rom.MdEvo.Stats.Count)
             {
                 var stats = rom.MdEvo.Stats[_form.MdIndex];
-                stats.HpBonus = (short)Math.Clamp(HpBonus, short.MinValue, short.MaxValue);
-                stats.AtkBonus = (short)Math.Clamp(AtkBonus, short.MinValue, short.MaxValue);
-                stats.SpAtkBonus = (short)Math.Clamp(SpAtkBonus, short.MinValue, short.MaxValue);
-                stats.DefBonus = (short)Math.Clamp(DefBonus, short.MinValue, short.MaxValue);
-                stats.SpDefBonus = (short)Math.Clamp(SpDefBonus, short.MinValue, short.MaxValue);
-                rom.IsMdEvoDirty = true;
+                short hp = (short)Math.Clamp(HpBonus, short.MinValue, short.MaxValue);
+                short atk = (short)Math.Clamp(AtkBonus, short.MinValue, short.MaxValue);
+                short spatk = (short)Math.Clamp(SpAtkBonus, short.MinValue, short.MaxValue);
+                short def = (short)Math.Clamp(DefBonus, short.MinValue, short.MaxValue);
+                short spdef = (short)Math.Clamp(SpDefBonus, short.MinValue, short.MaxValue);
+                if (stats.HpBonus != hp || stats.AtkBonus != atk || stats.SpAtkBonus != spatk ||
+                    stats.DefBonus != def || stats.SpDefBonus != spdef)
+                {
+                    stats.HpBonus = hp;
+                    stats.AtkBonus = atk;
+                    stats.SpAtkBonus = spatk;
+                    stats.DefBonus = def;
+                    stats.SpDefBonus = spdef;
+                    rom.IsMdEvoDirty = true;
+                }
             }
         }
 

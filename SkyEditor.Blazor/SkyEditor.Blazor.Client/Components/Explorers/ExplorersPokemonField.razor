@@ -1,8 +1,12 @@
 @using Mimeo.DynamicUI.Blazor
 @using Mimeo.DynamicUI.Blazor.FormFields
 @using Mimeo.DynamicUI.Blazor.Forms
+@using SkyEditor.Blazor.Client.Components
+@using SkyEditor.Blazor.Client.Services
 @using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 @inherits FormFieldBase<object?>
+@inject DialogService DialogService
+@inject IFileDialogService FileDialogs
 
 @{
     var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
@@ -23,41 +27,44 @@ else
 {
     <div class="pokemon-split-container">
         <div class="pokemon-tree-panel">
-            <RadzenButton Text="Pokémon (Main)"
-                          Size="ButtonSize.Small"
-                          ButtonStyle="@(vm.IsRootSelected ? ButtonStyle.Primary : ButtonStyle.Light)"
-                          Click="@(() => vm.SelectRoot())" />
-
             <RadzenTextBox Placeholder="Filter Pokémon..."
                            @bind-Value="_filterText"
                            Class="pokemon-filter-box" />
 
             <div class="pokemon-tree-scroll">
-                @foreach (var species in FilteredSpecies(vm))
+                @foreach (var form in FilteredForms(vm))
                 {
-                    <details open="@(!string.IsNullOrWhiteSpace(_filterText) || species.Forms.Any(f => f.MdIndex == vm.SelectedMdIndex))">
-                        <summary class="pokemon-species-summary">@species.DisplayName</summary>
-                        <div class="pokemon-forms-list">
-                            @foreach (var form in species.Forms)
-                            {
-                                bool isSelected = vm.SelectedMdIndex == form.MdIndex;
-                                <div class="pokemon-form-item @(isSelected ? "selected" : string.Empty)"
-                                     @onclick="@(() => vm.SelectForm(form.MdIndex))">
-                                    <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@form.DisplayName</RadzenText>
-                                </div>
-                            }
-                        </div>
-                    </details>
+                    bool isSelected = vm.SelectedMdIndex == form.MdIndex;
+                    <div class="pokemon-form-item @(isSelected ? "selected" : string.Empty)"
+                         @onclick="@(() => vm.SelectForm(form.MdIndex))">
+                        <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0">@form.DisplayName</RadzenText>
+                    </div>
                 }
             </div>
+
+            @if (!string.IsNullOrEmpty(_statusMessage))
+            {
+                <RadzenAlert AlertStyle="@_statusAlertStyle" AllowClose="true" Close="@(() => _statusMessage = null)" Size="AlertSize.ExtraSmall">
+                    @_statusMessage
+                </RadzenAlert>
+            }
+
+            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.35rem" Wrap="FlexWrap.Wrap" Class="pokemon-tree-actions">
+                <RadzenButton Text="Export"
+                              Icon="download"
+                              Size="ButtonSize.ExtraSmall"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => OpenExportModalAsync(vm))" />
+                <RadzenButton Text="Import"
+                              Icon="upload"
+                              Size="ButtonSize.ExtraSmall"
+                              ButtonStyle="ButtonStyle.Light"
+                              Click="@(() => OnImportXmlAsync(vm))" />
+            </RadzenStack>
         </div>
 
         <div class="pokemon-detail-panel">
-            @if (vm.IsRootSelected)
-            {
-                <DynamicEditForm ViewModel="@vm.MainPage" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
-            }
-            else if (vm.SelectedForm != null)
+            @if (vm.SelectedForm != null)
             {
                 var form = vm.SelectedForm;
                 <RadzenStack Gap="0.75rem">
@@ -71,6 +78,10 @@ else
                     <DynamicEditForm @key="form.MdIndex" ViewModel="@form" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
                 </RadzenStack>
             }
+            else
+            {
+                <RadzenText TextStyle="TextStyle.Body2">Select a Pokémon from the list.</RadzenText>
+            }
         </div>
     </div>
 }
@@ -79,6 +90,8 @@ else
     private bool _isLoading;
     private string _filterText = string.Empty;
     private ExplorersSkyPokemonViewModel? _loadedVm;
+    private string? _statusMessage;
+    private AlertStyle _statusAlertStyle = AlertStyle.Info;
 
     protected override async Task OnParametersSetAsync()
     {
@@ -99,15 +112,58 @@ else
         }
     }
 
-    private IEnumerable<ExplorersSkyPokemonViewModel.SpeciesGroupItem> FilteredSpecies(ExplorersSkyPokemonViewModel vm)
+    private IEnumerable<ExplorersSkyPokemonViewModel.FormListItem> FilteredForms(ExplorersSkyPokemonViewModel vm)
     {
         if (string.IsNullOrWhiteSpace(_filterText))
         {
-            return vm.SpeciesGroups;
+            return vm.Forms;
         }
 
-        return vm.SpeciesGroups.Where(s =>
-            s.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase) ||
-            s.Forms.Any(f => f.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase)));
+        return vm.Forms.Where(f =>
+            f.DisplayName.Contains(_filterText, StringComparison.OrdinalIgnoreCase));
+    }
+
+    private async Task OpenExportModalAsync(ExplorersSkyPokemonViewModel vm)
+    {
+        await DialogService.OpenAsync<ExplorersPokemonExportModal>(
+            "Export Pokémon Data",
+            new Dictionary<string, object?> { [nameof(ExplorersPokemonExportModal.ViewModel)] = vm.MainPage.PokemonData },
+            new DialogOptions { Width = "700px", Resizable = true, Draggable = true });
+    }
+
+    private async Task OnImportXmlAsync(ExplorersSkyPokemonViewModel vm)
+    {
+        _statusMessage = null;
+        try
+        {
+            IPickedFile? picked;
+            if (FileDialogs.IsNative)
+            {
+                picked = await FileDialogs.OpenFileAsync("Import Pokémon XML", [new FileDialogFilter("XML files", ["xml"])]);
+            }
+            else
+            {
+                picked = await DialogService.OpenAsync<OpenFileDialog>(
+                    "Import Pokémon XML",
+                    new Dictionary<string, object?> { [nameof(OpenFileDialog.Accept)] = ".xml" }) as IPickedFile;
+            }
+
+            if (picked == null)
+            {
+                return;
+            }
+
+            await using var stream = await picked.OpenReadStreamAsync();
+            using var reader = new StreamReader(stream);
+            string xml = await reader.ReadToEndAsync();
+            vm.MainPage.PokemonData.ImportXml(xml);
+            _statusAlertStyle = AlertStyle.Success;
+            _statusMessage = "Pokémon XML imported.";
+        }
+        catch (Exception ex)
+        {
+            _statusAlertStyle = AlertStyle.Danger;
+            _statusMessage = $"Import failed: {ex.Message}";
+        }
     }
 }

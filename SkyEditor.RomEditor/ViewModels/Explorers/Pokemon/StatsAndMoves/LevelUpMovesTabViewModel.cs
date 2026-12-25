@@ -30,7 +30,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
             }
         }
 
-        public override string? HeaderName => "Level Up Moves";
+        public override string? HeaderName => "Level Up";
         public override bool HideFieldNames => true;
         public List<LevelUpMoveRow> Entries { get; } = [];
 

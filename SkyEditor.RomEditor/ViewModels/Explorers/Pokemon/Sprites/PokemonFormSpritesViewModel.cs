@@ -31,6 +31,22 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
 
         public int SpriteIndex => _form?.SpriteIndex ?? -1;
 
+        public string SpriteCheckerReport => _form?.Parent.MainPage.SpriteChecker.Report ?? string.Empty;
+
+        public void FixSpriteInfo()
+        {
+            if (_form == null) return;
+            _form.Parent.MainPage.SpriteChecker.FixSpriteInfo();
+            RaisePropertyChanged(nameof(SpriteCheckerReport));
+        }
+
+        public void CheckBodySizes()
+        {
+            if (_form == null) return;
+            _form.Parent.MainPage.SpriteChecker.CheckBodySizes();
+            RaisePropertyChanged(nameof(SpriteCheckerReport));
+        }
+
         public IReadOnlyList<SpriteArchiveInfo> GetSpriteArchives()
         {
             if (SpriteIndex < 0)
