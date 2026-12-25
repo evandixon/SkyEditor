@@ -51,6 +51,7 @@
 		<PackageReference Include="ElectronNET.Core.API" Version="0.7.0" />
 		<PackageReference Include="ElectronNET.Core" Version="0.7.0" />
 		<PackageReference Include="ElectronNET.Core.AspNet" Version="0.7.0" />
+		<PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />
 	</ItemGroup>
 
 	<ItemGroup Condition="'$(Configuration)' != 'DebugWeb' And '$(Configuration)' != 'ReleaseWeb'">
