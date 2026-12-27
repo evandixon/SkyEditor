@@ -40,17 +40,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         {
             get
             {
-                var lang = Parent.Rom.PrimaryLanguage;
-                string name = $"Pokemon {BaseId}";
-                if (lang != null)
-                {
-                    var range = lang.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, Parent.Rom.RomRegion);
-                    int idx = range.Begin + BaseId;
-                    if (idx >= 0 && idx < lang.Items.Count)
-                    {
-                        name = lang.Items[idx];
-                    }
-                }
+                string name = Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.PokemonNames, BaseId)
+                    ?? $"Pokemon {BaseId}";
                 return $"${MdIndex:0000}: {name}";
             }
         }
@@ -105,16 +96,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public string GetTypeName(int typeId)
         {
-            var lang = Parent.Rom.PrimaryLanguage;
-            if (lang != null)
-            {
-                var range = lang.GetStringBlockRange(LanguageString.StringBlock.TypeNames, Parent.Rom.RomRegion);
-                if (typeId >= 0 && range.Begin + typeId < range.End && range.Begin + typeId < lang.Items.Count)
-                {
-                    return lang.Items[range.Begin + typeId];
-                }
-            }
-            return $"Type {typeId}";
+            return Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.TypeNames, typeId)
+                ?? $"Type {typeId}";
         }
 
         public void CommitToModel()

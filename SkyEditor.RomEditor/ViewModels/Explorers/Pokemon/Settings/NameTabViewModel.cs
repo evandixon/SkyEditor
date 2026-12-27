@@ -14,13 +14,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
             var languageOptions = form.Parent.Rom.Languages.Keys.ToList();
             foreach (var (langKey, langStr) in form.Parent.Rom.Languages)
             {
-                var nameRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, form.Parent.Rom.RomRegion);
-                var catRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories, form.Parent.Rom.RomRegion);
                 Entries.Add(new LanguageNameRow(languageOptions)
                 {
                     Language = langKey,
-                    Name = nameRange.Begin + idx < langStr.Items.Count ? langStr.Items[nameRange.Begin + idx] : string.Empty,
-                    Category = catRange.Begin + idx < langStr.Items.Count ? langStr.Items[catRange.Begin + idx] : string.Empty
+                    Name = langStr.GetString(LanguageStringBlock.PokemonNames, idx) ?? string.Empty,
+                    Category = langStr.GetString(LanguageStringBlock.PokemonCategories, idx) ?? string.Empty
                 });
             }
         }
@@ -40,19 +38,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
                     continue;
                 }
 
-                var nameRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, rom.RomRegion);
-                var catRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories, rom.RomRegion);
-
-                if (nameRange.Begin + idx < langStr.Items.Count && !string.Equals(langStr.Items[nameRange.Begin + idx], row.Name, StringComparison.Ordinal))
+                if (langStr.SetString(LanguageStringBlock.PokemonNames, idx, row.Name))
                 {
-                    langStr.Items[nameRange.Begin + idx] = row.Name;
                     rom.DirtyLanguages.Add(row.Language);
                     rom.DirtyNameLanguages.Add(row.Language);
                 }
 
-                if (catRange.Begin + idx < langStr.Items.Count && !string.Equals(langStr.Items[catRange.Begin + idx], row.Category, StringComparison.Ordinal))
+                if (langStr.SetString(LanguageStringBlock.PokemonCategories, idx, row.Category))
                 {
-                    langStr.Items[catRange.Begin + idx] = row.Category;
                     rom.DirtyLanguages.Add(row.Language);
                 }
             }

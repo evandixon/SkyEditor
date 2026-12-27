@@ -49,12 +49,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public ExplorersSkyPokemonViewModel Pokemon { get; }
         public ExplorersTextStringsTabViewModel TextStrings { get; }
 
-        public LanguageString.Region RomRegion =>
+        public ExplorersRomRegion RomRegion =>
             string.Equals(model.Header?.GameCode?.TrimEnd('\0').Trim(), ExpectedEuGameCode, StringComparison.OrdinalIgnoreCase)
-                ? LanguageString.Region.Europe
-                : LanguageString.Region.US;
+                ? ExplorersRomRegion.Europe
+                : ExplorersRomRegion.US;
 
-        public string GameVersionName => RomRegion == LanguageString.Region.Europe ? "EoS_EU" : "EoS_NA";
+        public string GameVersionName => RomRegion == ExplorersRomRegion.Europe ? "EoS_EU" : "EoS_NA";
 
         public bool IsPokemonDataLoaded { get; private set; }
         public bool HasExpandPokeList => Arm9?.HasExpandPokeList ?? false;
@@ -163,7 +163,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public IEnumerable<(string Key, string FileName)> GetCandidateLanguageFiles()
         {
-            if (RomRegion == LanguageString.Region.Europe)
+            if (RomRegion == ExplorersRomRegion.Europe)
             {
                 return
                 [
@@ -180,7 +180,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public (string M2N, string N2M)? GetSortListFilenames(string languageKey)
         {
-            if (RomRegion == LanguageString.Region.US)
+            if (RomRegion == ExplorersRomRegion.US)
             {
                 return ("st_m2n_j.bin", "st_n2m_j.bin");
             }
@@ -259,8 +259,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                         var sortFiles = GetSortListFilenames(langKey);
                         if (sortFiles != null)
                         {
-                            var range = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, RomRegion);
-                            var names = langStr.Items.Skip(range.Begin).Take(MonsterConstants.DefaultNumEntities).ToList();
+                            var names = langStr.GetStringBlock(LanguageStringBlock.PokemonNames)
+                                .Take(MonsterConstants.DefaultNumEntities)
+                                .ToList();
                             var (m2n, n2m) = MonsterConstants.RegenerateSortLists(names);
                             fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.M2N}", m2n.ToByteArray());
                             fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.N2M}", n2m.ToByteArray());

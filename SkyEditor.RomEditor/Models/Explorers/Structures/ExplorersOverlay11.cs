@@ -11,14 +11,14 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
         private const int GroundIdleAnimTableLength = 0x800;
 
         private readonly byte[] _rawData;
-        private readonly LanguageString.Region _region;
+        private readonly ExplorersRomRegion _region;
 
-        public ExplorersOverlay11(byte[] rawData, LanguageString.Region region)
+        public ExplorersOverlay11(byte[] rawData, ExplorersRomRegion region)
         {
             _rawData = rawData ?? throw new ArgumentNullException(nameof(rawData));
             _region = region;
 
-            int checkOffset = region == LanguageString.Region.Europe ? 0x19B70 : 0x19B10;
+            int checkOffset = region == ExplorersRomRegion.Europe ? 0x19B70 : 0x19B10;
             HasChangePokemonGroundAnim = _rawData.Length >= checkOffset + 4 &&
                 BinaryPrimitives.ReadUInt32LittleEndian(_rawData.AsSpan(checkOffset, 4)) != 0xE59F2F9C;
 
@@ -33,7 +33,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
         public bool HasChangePokemonGroundAnim { get; }
         public Overlay11MonsterGroundIdleAnim? GroundIdleAnims { get; }
 
-        public static async Task<ExplorersOverlay11> OpenFile(string filename, IFileSystem provider, LanguageString.Region region)
+        public static async Task<ExplorersOverlay11> OpenFile(string filename, IFileSystem provider, ExplorersRomRegion region)
         {
             var rawData = await provider.ReadAllBytesAsync(filename).ConfigureAwait(false);
             return new ExplorersOverlay11(rawData, region);
@@ -59,7 +59,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             return provider.WriteAllBytesAsync(destination, ToByteArray());
         }
 
-        private static int GetGroundIdleAnimTableOffset(LanguageString.Region region) =>
-            region == LanguageString.Region.Europe ? 0x19B74 : 0x19B14;
+        private static int GetGroundIdleAnimTableOffset(ExplorersRomRegion region) =>
+            region == ExplorersRomRegion.Europe ? 0x19B74 : 0x19B14;
     }
 }

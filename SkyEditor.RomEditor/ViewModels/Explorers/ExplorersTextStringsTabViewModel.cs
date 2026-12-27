@@ -32,8 +32,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             _rom.DirtyLanguages.Add(langKey);
             if (_rom.Languages.TryGetValue(langKey, out var langStr))
             {
-                var namesRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, _rom.RomRegion);
-                if (index >= namesRange.Begin && index < namesRange.End)
+                var namesRange = langStr.GetStringBlockRange(LanguageStringBlock.PokemonNames);
+                if (index >= namesRange.Start && index < namesRange.Start + namesRange.Count)
                 {
                     _rom.DirtyNameLanguages.Add(langKey);
                 }

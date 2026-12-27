@@ -19,20 +19,19 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
             var blocks = model.GetAllStringBlocks();
             int count = model.Items.Count;
-            var resolvedBlocks = new LanguageString.StringBlock?[count];
+            var resolvedBlocks = new LanguageStringBlock?[count];
 
             for (int idx = 0; idx < count; idx++)
             {
-                LanguageString.StringBlock? best = null;
+                LanguageStringBlock? best = null;
                 int bestLen = int.MaxValue;
-                foreach (var (block, begin, end) in blocks)
+                foreach (var (block, start, blockCount) in blocks)
                 {
-                    if (idx >= begin && idx < end)
+                    if (idx >= start && idx < start + blockCount)
                     {
-                        int len = end - begin;
-                        if (len < bestLen)
+                        if (blockCount < bestLen)
                         {
-                            bestLen = len;
+                            bestLen = blockCount;
                             best = block;
                         }
                     }
@@ -47,7 +46,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             int i = 0;
             while (i < count)
             {
-                if (resolvedBlocks[i] is LanguageString.StringBlock blk)
+                if (resolvedBlocks[i] is LanguageStringBlock blk)
                 {
                     string key = blk.ToString();
                     if (seenCategories.Add(key))
@@ -70,7 +69,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                         i++;
                     }
                     int gapEnd = i - 1;
-                    string gapKey = gapStart == gapEnd ? $"({gapStart})" : $"({gapStart}-{gapEnd})";
+                    string gapKey = gapStart == gapEnd ? $"({gapStart + 1})" : $"({gapStart + 1}-{gapEnd + 1})";
                     if (seenCategories.Add(gapKey))
                     {
                         categories.Add(new CategoryInfo(gapKey, null));
@@ -122,12 +121,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public class StringEntryViewModel : ViewModel
         {
             public int Index { get; set; }
+            public int DisplayIndex => Index + 1;
             public string Category { get; set; } = string.Empty;
             public string Value { get; set; } = string.Empty;
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
             {
-                yield return FormField(() => Index);
+                yield return FormField(() => DisplayIndex);
                 yield return FormField(() => Value);
             }
         }

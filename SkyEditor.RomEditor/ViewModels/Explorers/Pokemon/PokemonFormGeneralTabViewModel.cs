@@ -20,13 +20,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var languageOptions = rom.Languages.Keys.ToList();
             foreach (var (langKey, langStr) in rom.Languages)
             {
-                var nameRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, rom.RomRegion);
-                var catRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories, rom.RomRegion);
                 Names.Add(new NameTabViewModel.LanguageNameRow(languageOptions)
                 {
                     Language = langKey,
-                    Name = nameRange.Begin + idx < langStr.Items.Count ? langStr.Items[nameRange.Begin + idx] : string.Empty,
-                    Category = catRange.Begin + idx < langStr.Items.Count ? langStr.Items[catRange.Begin + idx] : string.Empty
+                    Name = langStr.GetString(LanguageStringBlock.PokemonNames, idx) ?? string.Empty,
+                    Category = langStr.GetString(LanguageStringBlock.PokemonCategories, idx) ?? string.Empty
                 });
             }
 
@@ -177,13 +175,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private string GetAbilityName(byte val)
         {
             if (val == 0xFF) return "NONE (0xFF)";
-            var lang = _form.Parent.Rom.PrimaryLanguage;
-            if (lang != null && val < MonsterConstants.AbilityNameCount)
+            if (val < MonsterConstants.AbilityNameCount)
             {
-                var range = lang.GetStringBlockRange(LanguageString.StringBlock.AbilityNames, _form.Parent.Rom.RomRegion);
-                if (range.Begin + val < lang.Items.Count)
+                var name = _form.Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.AbilityNames, val);
+                if (name != null)
                 {
-                    return $"{val}: {lang.Items[range.Begin + val]}";
+                    return $"{val}: {name}";
                 }
             }
             return $"{val}: Unused 0x{val:X2}";
@@ -223,19 +220,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                     continue;
                 }
 
-                var nameRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, rom.RomRegion);
-                var catRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories, rom.RomRegion);
-
-                if (nameRange.Begin + idx < langStr.Items.Count && !string.Equals(langStr.Items[nameRange.Begin + idx], row.Name, StringComparison.Ordinal))
+                if (langStr.SetString(LanguageStringBlock.PokemonNames, idx, row.Name))
                 {
-                    langStr.Items[nameRange.Begin + idx] = row.Name;
                     rom.DirtyLanguages.Add(row.Language);
                     rom.DirtyNameLanguages.Add(row.Language);
                 }
 
-                if (catRange.Begin + idx < langStr.Items.Count && !string.Equals(langStr.Items[catRange.Begin + idx], row.Category, StringComparison.Ordinal))
+                if (langStr.SetString(LanguageStringBlock.PokemonCategories, idx, row.Category))
                 {
-                    langStr.Items[catRange.Begin + idx] = row.Category;
                     rom.DirtyLanguages.Add(row.Language);
                 }
             }

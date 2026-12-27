@@ -81,15 +81,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
             ReloadRows();
         }
 
-        private LanguageString.StringBlock GetStringBlock(TblTalk.TalkType talkType) => talkType switch
+        private LanguageStringBlock GetStringBlock(TblTalk.TalkType talkType) => talkType switch
         {
-            TblTalk.TalkType.Healthy => LanguageString.StringBlock.DialogueHealthy,
-            TblTalk.TalkType.HalfLife => LanguageString.StringBlock.DialogueHalfLife,
-            TblTalk.TalkType.Pinch => LanguageString.StringBlock.DialoguePinch,
-            TblTalk.TalkType.LevelUp => LanguageString.StringBlock.DialogueLevelUp,
-            TblTalk.TalkType.Wait => LanguageString.StringBlock.DialogueWait,
-            TblTalk.TalkType.GroundWait => LanguageString.StringBlock.DialogueGroundWait,
-            _ => LanguageString.StringBlock.DialogueHealthy
+            TblTalk.TalkType.Healthy => LanguageStringBlock.DialogueHealthy,
+            TblTalk.TalkType.HalfLife => LanguageStringBlock.DialogueHalfLife,
+            TblTalk.TalkType.Pinch => LanguageStringBlock.DialoguePinch,
+            TblTalk.TalkType.LevelUp => LanguageStringBlock.DialogueLevelUp,
+            TblTalk.TalkType.Wait => LanguageStringBlock.DialogueWait,
+            TblTalk.TalkType.GroundWait => LanguageStringBlock.DialogueGroundWait,
+            _ => LanguageStringBlock.DialogueHealthy
         };
 
         public void ReloadRows()
@@ -108,19 +108,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
             }
 
             rom.Languages.TryGetValue(_selectedLanguage, out var lang);
-            var range = lang?.GetStringBlockRange(GetStringBlock(talkType), rom.RomRegion);
+            var block = GetStringBlock(talkType);
 
             foreach (ushort id in tbl.Groups[_selectedGroup][talkType])
             {
-                string text = string.Empty;
-                if (lang != null && range != null)
-                {
-                    int strIdx = range.Value.Begin + id;
-                    if (strIdx >= 0 && strIdx < lang.Items.Count)
-                    {
-                        text = lang.Items[strIdx];
-                    }
-                }
+                string text = lang?.GetString(block, id) ?? string.Empty;
 
                 Entries.Add(new DialogueRowViewModel
                 {
@@ -154,20 +146,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
             }
 
             rom.Languages.TryGetValue(_selectedLanguage, out var lang);
-            var range = lang?.GetStringBlockRange(GetStringBlock(talkType), rom.RomRegion);
+            var block = GetStringBlock(talkType);
 
             foreach (var row in Entries)
             {
                 ushort id = (ushort)Math.Clamp(row.StringId, 0, ushort.MaxValue);
 
-                if (lang != null && range != null)
+                if (lang != null && lang.SetString(block, id, row.Text))
                 {
-                    int strIdx = range.Value.Begin + id;
-                    if (strIdx >= 0 && strIdx < lang.Items.Count && !string.Equals(lang.Items[strIdx], row.Text, StringComparison.Ordinal))
-                    {
-                        lang.Items[strIdx] = row.Text;
-                        rom.DirtyLanguages.Add(_selectedLanguage);
-                    }
+                    rom.DirtyLanguages.Add(_selectedLanguage);
                 }
             }
         }

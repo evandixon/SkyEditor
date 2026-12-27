@@ -179,19 +179,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             int numEntities = MonsterConstants.DefaultNumEntities;
             bool expand = Rom.HasExpandPokeList;
             var lang = Rom.PrimaryLanguage;
-            var namesRange = lang?.GetStringBlockRange(LanguageString.StringBlock.PokemonNames, Rom.RomRegion);
 
             string GetPokemonName(int idx)
             {
-                if (lang != null && namesRange != null && idx >= 0)
-                {
-                    int strIdx = namesRange.Value.Begin + idx;
-                    if (strIdx >= 0 && strIdx < lang.Items.Count)
-                    {
-                        return lang.Items[strIdx];
-                    }
-                }
-                return $"Pokemon {idx}";
+                return lang?.GetString(LanguageStringBlock.PokemonNames, idx) ?? $"Pokemon {idx}";
             }
 
             for (int mdIndex = 0; mdIndex < md.Entries.Count; mdIndex++)

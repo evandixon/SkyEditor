@@ -61,16 +61,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
                 return [];
             }
 
-            var lang = rom.PrimaryLanguage;
-            var moveRange = lang?.GetStringBlockRange(LanguageString.StringBlock.MoveNames, rom.RomRegion);
+            var moveNames = rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.MoveNames);
 
             string GetMoveName(ushort moveId)
             {
-                if (lang != null && moveRange != null && moveRange.Value.Begin + moveId < lang.Items.Count)
-                {
-                    return lang.Items[moveRange.Value.Begin + moveId];
-                }
-                return $"Move {moveId}";
+                return moveNames != null && moveId < moveNames.Count ? moveNames[moveId] : $"Move {moveId}";
             }
 
             return wazaP.PokemonLearnsets[Form.MdIndex].LevelUpMoves

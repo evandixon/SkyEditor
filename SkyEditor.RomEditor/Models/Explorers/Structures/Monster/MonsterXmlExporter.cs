@@ -64,10 +64,8 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                     var strings = new MonsterXmlStrings();
                     foreach (var (langName, langStr) in languages)
                     {
-                        var namesRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames);
-                        var catsRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories);
-                        string name = namesRange.Begin + i < langStr.Items.Count ? langStr.Items[namesRange.Begin + i] : string.Empty;
-                        string category = catsRange.Begin + i < langStr.Items.Count ? langStr.Items[catsRange.Begin + i] : string.Empty;
+                        string name = langStr.GetString(LanguageStringBlock.PokemonNames, i) ?? string.Empty;
+                        string category = langStr.GetString(LanguageStringBlock.PokemonCategories, i) ?? string.Empty;
                         strings.Languages[langName] = (name, category);
                     }
                     xmlEntry.Strings = strings;

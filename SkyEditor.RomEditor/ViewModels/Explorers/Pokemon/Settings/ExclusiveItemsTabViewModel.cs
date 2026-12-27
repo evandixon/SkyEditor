@@ -27,8 +27,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
 
         private List<ListItem> GetItemOptions()
         {
-            var lang = _form.Parent.Rom.PrimaryLanguage;
-            var itemRange = lang?.GetStringBlockRange(LanguageString.StringBlock.ItemNames, _form.Parent.Rom.RomRegion);
+            var itemNames = _form.Parent.Rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.ItemNames);
             var list = new List<ListItem>(MonsterConstants.ExclusiveItemCount + 1)
             {
                 new("-1: None", "-1")
@@ -36,9 +35,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
 
             for (int i = 0; i < MonsterConstants.ExclusiveItemCount; i++)
             {
-                string name = lang != null && itemRange != null && itemRange.Value.Begin + i < lang.Items.Count
-                    ? lang.Items[itemRange.Value.Begin + i]
-                    : $"Item {i}";
+                string name = itemNames != null && i < itemNames.Count ? itemNames[i] : $"Item {i}";
                 list.Add(new ListItem($"{i}: {name}", i.ToString()));
             }
             return list;

@@ -84,20 +84,14 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                             continue;
                         }
 
-                        var namesRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonNames);
-                        if (namesRange.Begin + i < langStr.Items.Count &&
-                            !string.Equals(langStr.Items[namesRange.Begin + i], name, StringComparison.Ordinal))
+                        if (langStr.SetString(LanguageStringBlock.PokemonNames, i, name))
                         {
-                            langStr.Items[namesRange.Begin + i] = name;
                             result.ModifiedLanguages.Add(langName);
                             result.ModifiedNameLanguages.Add(langName);
                         }
 
-                        var catsRange = langStr.GetStringBlockRange(LanguageString.StringBlock.PokemonCategories);
-                        if (catsRange.Begin + i < langStr.Items.Count &&
-                            !string.Equals(langStr.Items[catsRange.Begin + i], category, StringComparison.Ordinal))
+                        if (langStr.SetString(LanguageStringBlock.PokemonCategories, i, category))
                         {
-                            langStr.Items[catsRange.Begin + i] = category;
                             result.ModifiedLanguages.Add(langName);
                         }
                     }

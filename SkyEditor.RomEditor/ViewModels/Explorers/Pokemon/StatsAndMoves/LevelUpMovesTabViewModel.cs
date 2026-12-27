@@ -36,15 +36,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
 
         internal static List<ListItem> BuildMoveOptions(ExplorersSkyRomViewModel rom)
         {
-            var lang = rom.PrimaryLanguage;
-            var moveRange = lang?.GetStringBlockRange(LanguageString.StringBlock.MoveNames, rom.RomRegion);
-            int count = moveRange != null ? moveRange.Value.End - moveRange.Value.Begin : 559;
+            var moveNames = rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.MoveNames);
+            int count = moveNames?.Count ?? 559;
             var list = new List<ListItem>(count);
             for (int i = 0; i < count; i++)
             {
-                string name = lang != null && moveRange != null && moveRange.Value.Begin + i < lang.Items.Count
-                    ? lang.Items[moveRange.Value.Begin + i]
-                    : $"Move {i}";
+                string name = moveNames != null && i < moveNames.Count ? moveNames[i] : $"Move {i}";
                 list.Add(new ListItem($"{i}: {name}", i.ToString()));
             }
             return list;

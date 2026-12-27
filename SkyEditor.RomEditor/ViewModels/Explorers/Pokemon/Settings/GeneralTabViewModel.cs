@@ -85,13 +85,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
         private string GetAbilityName(byte val)
         {
             if (val == 0xFF) return "NONE (0xFF)";
-            var lang = _form.Parent.Rom.PrimaryLanguage;
-            if (lang != null && val < MonsterConstants.AbilityNameCount)
+            if (val < MonsterConstants.AbilityNameCount)
             {
-                var range = lang.GetStringBlockRange(LanguageString.StringBlock.AbilityNames, _form.Parent.Rom.RomRegion);
-                if (range.Begin + val < lang.Items.Count)
+                var name = _form.Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.AbilityNames, val);
+                if (name != null)
                 {
-                    return $"{val}: {lang.Items[range.Begin + val]}";
+                    return $"{val}: {name}";
                 }
             }
             return $"{val}: Unused 0x{val:X2}";
