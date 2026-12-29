@@ -3,7 +3,7 @@ using SkyEditor.RomEditor.Models.Explorers.Structures;
 using SkyEditor.RomEditor.Models.Explorers.Structures.Compression;
 using SkyEditor.RomEditor.Models.Explorers.Structures.Monster;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonFormSpritesViewModel : SectionViewModel
     {

@@ -1,6 +1,5 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
@@ -20,7 +19,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var languageOptions = rom.Languages.Keys.ToList();
             foreach (var (langKey, langStr) in rom.Languages)
             {
-                Names.Add(new NameTabViewModel.LanguageNameRow(languageOptions)
+                Names.Add(new LanguageNameRow(languageOptions)
                 {
                     Language = langKey,
                     Name = langStr.GetString(LanguageStringBlock.PokemonNames, idx) ?? string.Empty,
@@ -75,7 +74,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public override string? HeaderName => "General";
 
         [Display(Name = "Names")]
-        public List<NameTabViewModel.LanguageNameRow> Names { get; } = [];
+        public List<LanguageNameRow> Names { get; } = [];
 
         [Display(Name = "Entity ID")]
         public int EntityId { get; set; }
@@ -366,6 +365,31 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             yield return FormField(() => BodySize);
             yield return new SingleSelectDropDownFormFieldDefinition(() => ShadowSize,
                 MonsterConstants.ShadowSizeNames.Select((n, i) => new ListItem(n, i.ToString())).ToList());
+        }
+
+        public class LanguageNameRow : ViewModel
+        {
+            private readonly List<string> _languageOptions;
+
+            public LanguageNameRow() : this([])
+            {
+            }
+
+            public LanguageNameRow(List<string> languageOptions)
+            {
+                _languageOptions = languageOptions;
+            }
+
+            public string Language { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
+            public string Category { get; set; } = string.Empty;
+
+            protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+            {
+                yield return new SingleSelectDropDownFormFieldDefinition(() => Language, _languageOptions);
+                yield return FormField(() => Name);
+                yield return FormField(() => Category);
+            }
         }
     }
 }

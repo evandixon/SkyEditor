@@ -1,7 +1,6 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonMainPageViewModel : ViewModel
     {

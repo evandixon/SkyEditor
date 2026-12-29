@@ -1,6 +1,5 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage;
 using System.ComponentModel;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
@@ -22,17 +21,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private readonly List<INotifyPropertyChanged> _trackedFormObjects = [];
         private bool _isInitializing;
         private bool _disposed;
-
-        private void TrackChanges(IEnumerable<object?> targets)
-        {
-            foreach (var target in targets)
-            {
-                if (target is INotifyPropertyChanged npc)
-                {
-                    npc.PropertyChanged += OnSubViewModelPropertyChanged;
-                }
-            }
-        }
 
         private void UntrackChanges(IEnumerable<object?> targets)
         {
@@ -89,8 +77,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public int? SelectedMdIndex { get; private set; }
 
-        public bool IsRootSelected => SelectedMdIndex == null;
-
         public async Task EnsureLoadedAsync()
         {
             if (Rom.IsPokemonDataLoaded)
@@ -113,14 +99,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             {
                 _isInitializing = false;
             }
-        }
-
-        public void SelectRoot()
-        {
-            CommitPendingEdits();
-            SelectedMdIndex = null;
-            SelectedForm = null;
-            RaisePropertyChanged(nameof(IsRootSelected));
         }
 
         public void SelectForm(int mdIndex)
@@ -158,7 +136,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                     _trackedFormObjects.Add(npc);
                 }
             }
-            RaisePropertyChanged(nameof(IsRootSelected));
         }
 
         public void CommitPendingEdits()

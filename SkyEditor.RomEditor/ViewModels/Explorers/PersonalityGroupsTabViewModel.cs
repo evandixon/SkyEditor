@@ -1,8 +1,9 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 using System.ComponentModel.DataAnnotations;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class PersonalityGroupsTabViewModel : SectionViewModel
     {

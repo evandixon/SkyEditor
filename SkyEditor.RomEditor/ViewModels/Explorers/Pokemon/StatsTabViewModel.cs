@@ -1,7 +1,7 @@
 using Mimeo.DynamicUI;
 using System.ComponentModel.DataAnnotations;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class StatsTabViewModel : SectionViewModel
     {

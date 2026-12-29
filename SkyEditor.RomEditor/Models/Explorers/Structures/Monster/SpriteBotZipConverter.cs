@@ -1200,7 +1200,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
 
         private static void DrawShadowMarker(SKBitmap bmp, int cx, int cy, int tileX, int tileY, int cellW, int cellH)
         {
-            // Exact SkyTemple Shadow.png non-transparent pixels (x=5..26, y=4..11, center at (16, 8) -> (-11..-4))
+            // SpriteBot/SpriteCollab *-Shadow.png 22x8 concentric marker centered on (cx, cy) with white center pixel
             for (int row = 0; row < ShadowPatternRows.Length; row++)
             {
                 string line = ShadowPatternRows[row];

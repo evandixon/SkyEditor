@@ -170,28 +170,5 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
                 .ThenBy(x => x.Count)
                 .ToList();
         }
-
-        public string? GetPokemonName(int pokemonId) => GetString(LanguageStringBlock.PokemonNames, pokemonId);
-        public string? GetPokemonCategory(int pokemonId) => GetString(LanguageStringBlock.PokemonCategories, pokemonId);
-        public string? GetItemName(int itemId) => GetString(LanguageStringBlock.ItemNames, itemId);
-        public string? GetItemLongDescription(int itemId) => GetString(LanguageStringBlock.ItemLongDescriptions, itemId);
-        public string? GetItemShortDescription(int itemId) => GetString(LanguageStringBlock.ItemShortDescriptions, itemId);
-        public string? GetLocationName(int locationId) => GetString(LanguageStringBlock.DungeonNamesMain, locationId);
-        public string? GetMoveName(int moveId) => GetString(LanguageStringBlock.MoveNames, moveId);
-        public string? GetMoveDescription(int moveId) => GetString(LanguageStringBlock.MoveDescriptions, moveId);
-        public string? GetTypeName(int typeId) => GetString(LanguageStringBlock.TypeNames, typeId);
-        public string? GetAbilityName(int abilityId) => GetString(LanguageStringBlock.AbilityNames, abilityId);
-        public string? GetAbilityDescription(int abilityId) => GetString(LanguageStringBlock.AbilityDescriptions, abilityId);
-        public string? GetPortraitName(int portraitId) => GetString(LanguageStringBlock.PortraitNames, portraitId);
-
-        public void UpdatePersonalityTestResult(int resultIndex, int pokemonId)
-        {
-            var r = new Regex(@"(\[CS\:K\])(.*)(\[CR\])");
-            if (pokemonId > 600)
-            {
-                pokemonId -= 600;
-            }
-            Items[resultIndex] = r.Replace(Items[resultIndex], "[CS:K]" + GetPokemonName(pokemonId) + "[CR]");
-        }
     }
 }

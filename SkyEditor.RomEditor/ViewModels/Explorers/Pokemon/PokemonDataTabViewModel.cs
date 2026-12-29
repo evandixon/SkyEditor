@@ -3,7 +3,7 @@ using SkyEditor.RomEditor.Models.Explorers.Structures;
 using SkyEditor.RomEditor.Models.Explorers.Structures.Monster;
 using System.ComponentModel.DataAnnotations;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonDataTabViewModel : SectionViewModel
     {

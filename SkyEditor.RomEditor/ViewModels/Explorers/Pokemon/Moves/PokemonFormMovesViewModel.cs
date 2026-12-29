@@ -1,6 +1,6 @@
 using Mimeo.DynamicUI;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
     public class PokemonFormMovesViewModel : SectionViewModel
     {

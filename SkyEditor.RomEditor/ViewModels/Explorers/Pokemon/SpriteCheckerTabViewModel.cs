@@ -1,9 +1,8 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites;
 using System.Text;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.MainPage
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class SpriteCheckerTabViewModel : SectionViewModel
     {

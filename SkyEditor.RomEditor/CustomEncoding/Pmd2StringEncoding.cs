@@ -7,7 +7,12 @@ namespace SkyEditor.RomEditor.CustomEncoding
     /// </summary>
     public class Pmd2StringEncoding : Encoding
     {
-        public static Pmd2StringEncoding Instance { get; } = new Pmd2StringEncoding();
+        public static Pmd2StringEncoding Instance { get; }
+
+        static Pmd2StringEncoding()
+        {
+            Instance = new Pmd2StringEncoding();
+        }
 
         private static readonly Lazy<Encoding?> _shiftJis = new Lazy<Encoding?>(() =>
         {

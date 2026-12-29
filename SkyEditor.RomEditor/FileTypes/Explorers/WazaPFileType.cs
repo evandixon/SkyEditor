@@ -1,6 +1,6 @@
 using SkyEditor.IO.Binary;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers;
+using SkyEditor.RomEditor.ViewModels.Explorers.Structures;
 
 namespace SkyEditor.RomEditor.FileTypes.Explorers
 {

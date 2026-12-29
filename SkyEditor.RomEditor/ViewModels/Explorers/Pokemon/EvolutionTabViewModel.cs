@@ -2,7 +2,7 @@ using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 using System.ComponentModel.DataAnnotations;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class EvolutionTabViewModel : SectionViewModel
     {

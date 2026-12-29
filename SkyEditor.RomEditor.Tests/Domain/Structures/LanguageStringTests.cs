@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AwesomeAssertions;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers;
+using SkyEditor.RomEditor.ViewModels.Explorers.Structures;
 using Xunit;
 
 namespace SkyEditor.RomEditor.Tests.Domain.Structures

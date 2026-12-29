@@ -3,7 +3,7 @@
 @using SkyEditor.Blazor.Client.Components
 @using SkyEditor.Blazor.Client.Services
 @using SkyEditor.RomEditor.Models.Explorers.Structures
-@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 @inherits FormFieldBase<object?>
 @inject IFileDialogService FileDialogs
 @inject DialogService DialogService
@@ -212,7 +212,7 @@ else
 
         if (anyAnimated)
         {
-            _timer = new System.Threading.Timer(_ =>
+            _timer = new Timer(_ =>
             {
                 bool changed = false;
                 foreach (var state in _animations)

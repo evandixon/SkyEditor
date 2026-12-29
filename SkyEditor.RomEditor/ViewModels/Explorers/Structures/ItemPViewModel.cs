@@ -3,7 +3,7 @@ using SkyEditor.RomEditor.Models.Explorers.Script;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 using System.ComponentModel.DataAnnotations;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
 {
     public class ItemPViewModel : ViewModel
     {

@@ -1,9 +1,6 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Settings;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Sprites;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves;
+using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon

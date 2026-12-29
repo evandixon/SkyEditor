@@ -2,7 +2,7 @@ using Mimeo.DynamicUI;
 using SkiaSharp;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Portraits
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonFormPortraitsViewModel : SectionViewModel
     {

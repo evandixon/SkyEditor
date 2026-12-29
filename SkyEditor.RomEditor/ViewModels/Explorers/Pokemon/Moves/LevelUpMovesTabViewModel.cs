@@ -2,7 +2,7 @@ using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 using System.ComponentModel.DataAnnotations;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
     public class LevelUpMovesTabViewModel : SectionViewModel
     {

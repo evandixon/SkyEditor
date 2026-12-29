@@ -1,7 +1,7 @@
 ﻿using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
 {
     public class LanguageStringViewModel : SectionViewModel
     {

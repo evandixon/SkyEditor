@@ -1,7 +1,7 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.StatsAndMoves
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class GraphTabViewModel : SectionViewModel
     {
