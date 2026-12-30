@@ -1,13 +1,14 @@
 using Mimeo.DynamicUI;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
-    public class LevelUpMovesTabViewModel : MoveListTabViewModel
+    public class LevelUpMovesTabViewModel : MoveListTabViewModel<LevelUpMovesTabViewModel.LevelUpMoveRow>
     {
         private readonly List<Tuple<byte, ushort>>? _moves;
 
-        public LevelUpMovesTabViewModel(PokemonFormViewModel form, List<Tuple<byte, ushort>>? moves, bool isEditable)
-            : base(form, "Level Up", isEditable)
+        public LevelUpMovesTabViewModel(List<Tuple<byte, ushort>>? moves, LanguageString? primaryLanguage)
+            : base("Level Up", primaryLanguage)
         {
             _moves = moves;
             if (_moves != null)
@@ -23,11 +24,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
             }
         }
 
-        public new List<LevelUpMoveRow> Entries { get; } = [];
-
         public override void CommitToModel()
         {
-            if (!IsEditable || _moves == null)
+            if (_moves == null)
             {
                 return;
             }
@@ -37,13 +36,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
                 .Select(r => Tuple.Create(
                     (byte)Math.Clamp(r.Level, 0, byte.MaxValue),
                     ushort.TryParse(r.MoveId, out ushort id) ? id : (ushort)0)));
-        }
-
-        protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
-        {
-            yield return IsEditable
-                ? Table(() => Entries, TableEditMode.FullInline)
-                : TableFieldDefinition.Create(() => Entries);
         }
 
         public class LevelUpMoveRow : MoveRow

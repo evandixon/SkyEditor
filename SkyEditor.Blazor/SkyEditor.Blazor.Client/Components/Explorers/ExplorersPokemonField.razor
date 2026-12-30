@@ -72,9 +72,10 @@ else
 
     private async Task OpenExportModalAsync(ExplorersSkyPokemonViewModel vm)
     {
+        if (vm.PokemonData == null) return;
         await DialogService.OpenAsync<ExplorersPokemonExportModal>(
             "Export Pokémon Data",
-            new Dictionary<string, object?> { [nameof(ExplorersPokemonExportModal.ViewModel)] = vm.MainPage.PokemonData },
+            new Dictionary<string, object?> { [nameof(ExplorersPokemonExportModal.ViewModel)] = vm.PokemonData },
             new DialogOptions { Width = "700px", Resizable = true, Draggable = true });
     }
 
@@ -103,7 +104,7 @@ else
             await using var stream = await picked.OpenReadStreamAsync();
             using var reader = new StreamReader(stream);
             string xml = await reader.ReadToEndAsync();
-            vm.MainPage.PokemonData.ImportXml(xml);
+            vm.PokemonData?.ImportXml(xml);
             _statusAlertStyle = AlertStyle.Success;
             _statusMessage = "Pokémon XML imported.";
         }

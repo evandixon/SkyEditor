@@ -1,17 +1,23 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 using System.Text;
 
-namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
+namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class SpriteCheckerTabViewModel : SectionViewModel
     {
-        private readonly PokemonMainPageViewModel _main;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly bool _hasSpriteSizeInMonsterData;
         private readonly PokemonFormSpritesViewModel _sprites;
 
-        public SpriteCheckerTabViewModel(PokemonMainPageViewModel main, PokemonFormSpritesViewModel sprites)
+        public SpriteCheckerTabViewModel(
+            MonsterMDFile monsterMd,
+            bool hasSpriteSizeInMonsterData,
+            PokemonFormSpritesViewModel sprites)
         {
-            _main = main;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _hasSpriteSizeInMonsterData = hasSpriteSizeInMonsterData;
             _sprites = sprites ?? throw new ArgumentNullException(nameof(sprites));
         }
 
@@ -22,22 +28,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void FixSpriteInfo()
         {
-            var rom = _main.Parent.Rom;
-            if (rom.MonsterMd == null || rom.MonsterBin == null)
-            {
-                Report = "monster.md or monster.bin is not loaded.";
-                RaisePropertyChanged(nameof(Report));
-                return;
-            }
-
             int updated = 0;
             var sb = new StringBuilder();
-            for (int i = 0; i < rom.MonsterMd.Entries.Count; i++)
+            for (int i = 0; i < _monsterMd.Entries.Count; i++)
             {
-                var entry = rom.MonsterMd.Entries[i];
+                var entry = _monsterMd.Entries[i];
                 if (entry.SpriteIndex < 0)
                 {
-                    if (rom.HasSpriteSizeInMonsterData)
+                    if (_hasSpriteSizeInMonsterData)
                     {
                         entry.Unk17 = 0;
                         entry.Unk18 = 0;
@@ -56,7 +54,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 int maxFileSize = (int)Math.Ceiling(decompressed.Length / 512.0);
                 byte minBodySize = (byte)Math.Ceiling(maxTileSlots / 6.0);
 
-                if (rom.HasSpriteSizeInMonsterData)
+                if (_hasSpriteSizeInMonsterData)
                 {
                     entry.Unk17 = (byte)Math.Min(255, maxTileSlots);
                     entry.Unk18 = (byte)Math.Min(255, maxFileSize);
@@ -71,7 +69,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             sb.AppendLine($"Processed {updated} entries.");
-            if (!rom.HasSpriteSizeInMonsterData)
+            if (!_hasSpriteSizeInMonsterData)
             {
                 sb.AppendLine("Note: SpriteSizeInMonsterData patch is not applied; ARM9 MONSTER_SPRITE_DATA updates are omitted in this iteration.");
             }
@@ -81,15 +79,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void CheckBodySizes()
         {
-            var rom = _main.Parent.Rom;
-            if (rom.MonsterMd == null)
-            {
-                Report = "monster.md is not loaded.";
-                RaisePropertyChanged(nameof(Report));
-                return;
-            }
-
-            if (!rom.HasSpriteSizeInMonsterData)
+            if (!_hasSpriteSizeInMonsterData)
             {
                 Report = "Body size check requires SpriteSizeInMonsterData patch (ARM9 MONSTER_SPRITE_DATA is omitted in this iteration).";
                 RaisePropertyChanged(nameof(Report));
@@ -97,9 +87,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             var issues = new List<string>();
-            for (int i = 0; i < rom.MonsterMd.Entries.Count; i++)
+            for (int i = 0; i < _monsterMd.Entries.Count; i++)
             {
-                var entry = rom.MonsterMd.Entries[i];
+                var entry = _monsterMd.Entries[i];
                 int expected = (int)Math.Ceiling(entry.Unk17 / 6.0);
                 if (entry.BodySize < expected)
                 {

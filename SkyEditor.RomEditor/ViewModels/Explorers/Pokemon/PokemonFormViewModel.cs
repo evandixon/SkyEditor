@@ -1,34 +1,69 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
 using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves;
-using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonFormViewModel : ViewModel
     {
-        public PokemonFormViewModel(ExplorersSkyPokemonViewModel parent, int mdIndex)
+        public PokemonFormViewModel(
+            int mdIndex,
+            ExplorersArm9 arm9,
+            ExplorersOverlay11 overlay11,
+            MonsterMDFile monsterMd,
+            MLevel mLevel,
+            WazaP wazaP,
+            MdEvo? mdEvo,
+            TblTalk tblTalk,
+            Kao kao,
+            BinPack monsterBin,
+            BinPack mGroundBin,
+            BinPack mAttackBin,
+            Dictionary<string, Dictionary<string, List<string>>> sprConf,
+            IReadOnlyDictionary<string, LanguageString> languages,
+            LanguageString? primaryLanguage)
         {
-            Parent = parent ?? throw new ArgumentNullException(nameof(parent));
             MdIndex = mdIndex;
-            BaseId = parent.Rom.HasExpandPokeList ? mdIndex : (mdIndex % MonsterConstants.DefaultNumEntities);
+            _hasExpandPokeList = arm9.HasExpandPokeList;
+            _kao = kao ?? throw new ArgumentNullException(nameof(kao));
+            _primaryLanguage = primaryLanguage;
+            BaseId = _hasExpandPokeList ? mdIndex : (mdIndex % MonsterConstants.DefaultNumEntities);
 
-            General = new PokemonFormGeneralTabViewModel(this);
-            bool isStatsAndMovesEditable = mdIndex > 0 && mdIndex < MonsterConstants.DefaultNumEntities;
-            IsStatsAndMovesEditable = isStatsAndMovesEditable;
-            Graph = new GraphTabViewModel(this);
-            Stats = new StatsTabViewModel(this, isStatsAndMovesEditable);
-            Moves = new PokemonFormMovesViewModel(this, isStatsAndMovesEditable);
-            Portraits = new PokemonFormPortraitsViewModel(this);
-            Sprites = new PokemonFormSpritesViewModel(this);
-            Evolution = new EvolutionTabViewModel(this);
-            ExclusiveItems = new ExclusiveItemsTabViewModel(this);
-            Other = new OtherTabViewModel(this);
+            General = new PokemonFormGeneralTabViewModel(
+                mdIndex,
+                BaseId,
+                monsterMd,
+                languages,
+                primaryLanguage,
+                tblTalk,
+                overlay11.HasChangePokemonGroundAnim,
+                overlay11.GroundIdleAnims,
+                arm9.HasSpriteSizeInMonsterData);
+            Graph = new GraphTabViewModel(mdIndex, monsterMd, mLevel, wazaP, primaryLanguage);
+            Stats = new StatsTabViewModel(mdIndex, mLevel);
+            Moves = new PokemonFormMovesViewModel(mdIndex, wazaP, primaryLanguage);
+            Portraits = new PokemonFormPortraitsViewModel(mdIndex, kao);
+            Sprites = new PokemonFormSpritesViewModel(
+                mdIndex,
+                monsterMd,
+                monsterBin,
+                mGroundBin,
+                mAttackBin,
+                sprConf,
+                () => SpriteIndex,
+                v => SpriteIndex = v,
+                arm9.HasSpriteSizeInMonsterData);
+            Evolution = new EvolutionTabViewModel(mdIndex, monsterMd, mdEvo);
+            ExclusiveItems = new ExclusiveItemsTabViewModel(mdIndex, monsterMd, primaryLanguage);
+            Other = new OtherTabViewModel(mdIndex, monsterMd);
 
             Tabs = [General, Graph, Stats, Moves, Portraits, Sprites, Evolution, ExclusiveItems, Other];
         }
 
-        public ExplorersSkyPokemonViewModel Parent { get; }
+        private readonly bool _hasExpandPokeList;
+        private readonly Kao _kao;
+        private readonly LanguageString? _primaryLanguage;
+
         public int MdIndex { get; }
         public int BaseId { get; }
         public override bool HideFieldNames => true;
@@ -37,13 +72,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         {
             get
             {
-                string name = Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.PokemonNames, BaseId)
+                string name = _primaryLanguage?.GetString(LanguageStringBlock.PokemonNames, BaseId)
                     ?? $"Pokemon {BaseId}";
                 return $"${MdIndex:0000}: {name}";
             }
         }
 
-        public string BaseIdDisplay => Parent.Rom.HasExpandPokeList ? "See Entity ID" : $"#{BaseId:000}";
+        public string BaseIdDisplay => _hasExpandPokeList ? "See Entity ID" : $"#{BaseId:000}";
 
         public int EntityId
         {
@@ -57,7 +92,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             set => General.SpriteIndex = value;
         }
 
-        public bool IsStatsAndMovesEditable { get; }
         public PokemonFormGeneralTabViewModel General { get; }
         public GraphTabViewModel Graph { get; }
         public StatsTabViewModel Stats { get; }
@@ -72,13 +106,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public byte[]? GetPortraitPreviewPng(int scale = 2)
         {
-            var kao = Parent.Rom.Kao;
             int kaoIdx = MdIndex - 1;
-            if (kao == null || kaoIdx < 0 || kaoIdx >= kao.Entries.Count)
+            if (kaoIdx < 0 || kaoIdx >= _kao.Entries.Count)
             {
                 return null;
             }
-            return kao.Entries[kaoIdx][0]?.ToPngBytes(scale);
+            return _kao.Entries[kaoIdx][0]?.ToPngBytes(scale);
         }
 
         public byte[]? GetSpritePreviewPng(int scale = 4)
@@ -93,25 +126,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public string GetTypeName(int typeId)
         {
-            return Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.TypeNames, typeId)
+            return _primaryLanguage?.GetString(LanguageStringBlock.TypeNames, typeId)
                 ?? $"Type {typeId}";
         }
 
         public void CommitToModel()
         {
-            var rom = Parent.Rom;
-            var md = rom.MonsterMd;
-            if (md == null || MdIndex < 0 || MdIndex >= md.Entries.Count)
-            {
-                return;
-            }
-
             General.CommitToModel();
-            if (IsStatsAndMovesEditable)
-            {
-                Stats.CommitToModel();
-                Moves.CommitToModel();
-            }
+            Stats.CommitToModel();
+            Moves.CommitToModel();
             Evolution.CommitToModel();
             ExclusiveItems.CommitToModel();
             Other.CommitToModel();

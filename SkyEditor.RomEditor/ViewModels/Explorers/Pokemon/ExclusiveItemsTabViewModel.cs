@@ -6,12 +6,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class ExclusiveItemsTabViewModel : SectionViewModel
     {
-        private readonly PokemonFormViewModel _form;
+        private readonly int _mdIndex;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly LanguageString? _primaryLanguage;
 
-        public ExclusiveItemsTabViewModel(PokemonFormViewModel form)
+        public ExclusiveItemsTabViewModel(int mdIndex, MonsterMDFile monsterMd, LanguageString? primaryLanguage)
         {
-            _form = form;
-            var e = form.Parent.Rom.MonsterMd!.Entries[form.MdIndex];
+            _mdIndex = mdIndex;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _primaryLanguage = primaryLanguage;
+            var e = _monsterMd.Entries[mdIndex];
             Item1 = e.ExclusiveItem1.ToString();
             Item2 = e.ExclusiveItem2.ToString();
             Item3 = e.ExclusiveItem3.ToString();
@@ -27,7 +31,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         private List<ListItem> GetItemOptions()
         {
-            var itemNames = _form.Parent.Rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.ItemNames);
+            var itemNames = _primaryLanguage?.GetStringBlock(LanguageStringBlock.ItemNames);
             var list = new List<ListItem>(MonsterConstants.ExclusiveItemCount + 1)
             {
                 new("-1: None", "-1")
@@ -43,7 +47,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void CommitToModel()
         {
-            var e = _form.Parent.Rom.MonsterMd!.Entries[_form.MdIndex];
+            var e = _monsterMd.Entries[_mdIndex];
             if (short.TryParse(Item1, out short i1)) e.ExclusiveItem1 = i1;
             if (short.TryParse(Item2, out short i2)) e.ExclusiveItem2 = i2;
             if (short.TryParse(Item3, out short i3)) e.ExclusiveItem3 = i3;

@@ -1,25 +1,26 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class PersonalityGroupsTabViewModel : SectionViewModel
     {
-        private readonly PokemonMainPageViewModel _main;
+        private readonly TblTalk _tblTalk;
+        private readonly IReadOnlyDictionary<string, LanguageString> _languages;
         private int _selectedGroup;
         private string _selectedTalkType = nameof(TblTalk.TalkType.Healthy);
         private string _selectedLanguage = "English";
 
-        public PersonalityGroupsTabViewModel(PokemonMainPageViewModel main)
+        public PersonalityGroupsTabViewModel(TblTalk tblTalk, IReadOnlyDictionary<string, LanguageString> languages)
         {
-            _main = main;
+            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
+            _languages = languages ?? throw new ArgumentNullException(nameof(languages));
         }
 
         public override string? HeaderName => "Personality Groups";
 
-        public int GroupCount => _main.Parent.Rom.TblTalk?.Groups.Count ?? 0;
+        public int GroupCount => _tblTalk.Groups.Count;
 
         [Display(Name = "Group")]
         public int SelectedGroup
@@ -74,10 +75,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public void Initialize()
         {
-            var rom = _main.Parent.Rom;
-            if (rom.Languages.Count > 0 && !rom.Languages.ContainsKey(_selectedLanguage))
+            if (_languages.Count > 0 && !_languages.ContainsKey(_selectedLanguage))
             {
-                _selectedLanguage = rom.Languages.Keys.First();
+                _selectedLanguage = _languages.Keys.First();
             }
             ReloadRows();
         }
@@ -96,9 +96,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public void ReloadRows()
         {
             Entries.Clear();
-            var rom = _main.Parent.Rom;
-            var tbl = rom.TblTalk;
-            if (tbl == null || _selectedGroup < 0 || _selectedGroup >= tbl.Groups.Count)
+            if (_selectedGroup < 0 || _selectedGroup >= _tblTalk.Groups.Count)
             {
                 return;
             }
@@ -108,10 +106,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 talkType = TblTalk.TalkType.Healthy;
             }
 
-            rom.Languages.TryGetValue(_selectedLanguage, out var lang);
+            _languages.TryGetValue(_selectedLanguage, out var lang);
             var block = GetStringBlock(talkType);
 
-            foreach (ushort id in tbl.Groups[_selectedGroup][talkType])
+            foreach (ushort id in _tblTalk.Groups[_selectedGroup][talkType])
             {
                 string text = lang?.GetString(block, id) ?? string.Empty;
 
@@ -126,9 +124,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public void CommitToModel()
         {
-            var rom = _main.Parent.Rom;
-            var tbl = rom.TblTalk;
-            if (tbl == null || _selectedGroup < 0 || _selectedGroup >= tbl.Groups.Count)
+            if (_selectedGroup < 0 || _selectedGroup >= _tblTalk.Groups.Count)
             {
                 return;
             }
@@ -138,14 +134,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 return;
             }
 
-            var list = tbl.Groups[_selectedGroup][talkType];
+            var list = _tblTalk.Groups[_selectedGroup][talkType];
             var nextIds = Entries.Select(row => (ushort)Math.Clamp(row.StringId, 0, ushort.MaxValue)).ToList();
             if (!list.SequenceEqual(nextIds))
             {
-                tbl.Groups[_selectedGroup][talkType] = nextIds;
+                _tblTalk.Groups[_selectedGroup][talkType] = nextIds;
             }
 
-            rom.Languages.TryGetValue(_selectedLanguage, out var lang);
+            _languages.TryGetValue(_selectedLanguage, out var lang);
             var block = GetStringBlock(talkType);
 
             foreach (var row in Entries)
@@ -159,7 +155,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         {
             yield return FormField(() => SelectedGroup);
             yield return new SingleSelectDropDownFormFieldDefinition(() => SelectedTalkType, Enum.GetNames<TblTalk.TalkType>());
-            yield return new SingleSelectDropDownFormFieldDefinition(() => SelectedLanguage, _main.Parent.Rom.Languages.Keys.ToList());
+            yield return new SingleSelectDropDownFormFieldDefinition(() => SelectedLanguage, _languages.Keys.ToList());
             yield return Table(() => Entries, TableEditMode.IndividualInline);
         }
 

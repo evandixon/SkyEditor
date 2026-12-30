@@ -1,17 +1,19 @@
 using Mimeo.DynamicUI;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class OtherTabViewModel : SectionViewModel
     {
-        private readonly PokemonFormViewModel _form;
+        private readonly int _mdIndex;
+        private readonly MonsterMDFile _monsterMd;
 
-        public OtherTabViewModel(PokemonFormViewModel form)
+        public OtherTabViewModel(int mdIndex, MonsterMDFile monsterMd)
         {
-            _form = form;
-            var e = form.Parent.Rom.MonsterMd?.Entries[form.MdIndex]
-                ?? throw new InvalidOperationException($"Could not load MonsterMd entry for form {_form.MdIndex}");
+            _mdIndex = mdIndex;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            var e = _monsterMd.Entries[mdIndex];
 
             Bitfield1_0 = e.Bitfield1Bit0;
             Bitfield1_1 = e.Bitfield1Bit1;
@@ -66,7 +68,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void CommitToModel()
         {
-            var e = _form.Parent.Rom.MonsterMd!.Entries[_form.MdIndex];
+            var e = _monsterMd.Entries[_mdIndex];
 
             e.Bitfield1Bit0 = Bitfield1_0;
             e.Bitfield1Bit1 = Bitfield1_1;
@@ -98,7 +100,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            bool expand = _form.Parent.Rom.HasExpandPokeList;
             yield return FormField(() => Bitfield1_0);
             yield return FormField(() => Bitfield1_1);
             yield return FormField(() => Bitfield1_2);

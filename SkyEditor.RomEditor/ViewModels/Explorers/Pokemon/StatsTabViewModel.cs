@@ -1,23 +1,23 @@
 using Mimeo.DynamicUI;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class StatsTabViewModel : SectionViewModel
     {
-        private readonly PokemonFormViewModel _form;
-        private readonly bool _isEditable;
+        private readonly int _mdIndex;
+        private readonly MLevel _mLevel;
 
-        public StatsTabViewModel(PokemonFormViewModel form, bool isEditable)
+        public StatsTabViewModel(int mdIndex, MLevel mLevel)
         {
-            _form = form;
-            _isEditable = isEditable;
+            _mdIndex = mdIndex;
+            _mLevel = mLevel ?? throw new ArgumentNullException(nameof(mLevel));
 
-            var mLevel = form.Parent.Rom.MLevel;
-            int levelIdx = form.MdIndex - 1;
-            if (mLevel != null && levelIdx >= 0 && levelIdx < mLevel.Entries.Count)
+            int levelIdx = _mdIndex - 1; // MD entry 0 is an invalid entry
+            if (levelIdx >= 0 && levelIdx < _mLevel.Entries.Count)
             {
-                var levels = mLevel.Entries[levelIdx].Levels;
+                var levels = _mLevel.Entries[levelIdx].Levels;
                 for (int i = 0; i < levels.Count; i++)
                 {
                     var l = levels[i];
@@ -41,14 +41,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void CommitToModel()
         {
-            var rom = _form.Parent.Rom;
-            int levelIdx = _form.MdIndex - 1;
-            if (!_isEditable || rom.MLevel == null || levelIdx < 0 || levelIdx >= rom.MLevel.Entries.Count)
+            int levelIdx = _mdIndex - 1;
+            if (levelIdx < 0 || levelIdx >= _mLevel.Entries.Count)
             {
                 return;
             }
 
-            var levels = rom.MLevel.Entries[levelIdx].Levels;
+            var levels = _mLevel.Entries[levelIdx].Levels;
             for (int i = 0; i < Math.Min(Entries.Count, levels.Count); i++)
             {
                 var row = Entries[i];
@@ -64,9 +63,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return _isEditable
-                ? Table(() => Entries, TableEditMode.IndividualInline)
-                : TableFieldDefinition.Create(() => Entries);
+            yield return Table(() => Entries, TableEditMode.IndividualInline);
         }
 
         public class LevelStatRow : ViewModel

@@ -10,51 +10,66 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public sealed record SpriteArchiveInfo(string Kind, string DisplayName, string FileName, Wan? Wan);
         public sealed record SpriteAnimationEntry(int AnimIndex, string Name, string ArchiveKind, string ArchiveLabel, Wan Wan, int GroupIndex);
 
-        private readonly ExplorersSkyRomViewModel _rom;
-        private readonly PokemonFormViewModel? _form;
+        private readonly int _mdIndex;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly BinPack _monsterBin;
+        private readonly BinPack _mGroundBin;
+        private readonly BinPack _mAttackBin;
+        private readonly Dictionary<string, Dictionary<string, List<string>>> _sprConf;
+        private readonly Func<int> _getSpriteIndex;
+        private readonly Action<int> _setSpriteIndex;
+        private readonly SpriteCheckerTabViewModel _spriteChecker;
 
-        public PokemonFormSpritesViewModel(PokemonFormViewModel form)
-            : this(form?.Parent.Rom ?? throw new ArgumentNullException(nameof(form)), form)
+        public PokemonFormSpritesViewModel(
+            int mdIndex,
+            MonsterMDFile monsterMd,
+            BinPack monsterBin,
+            BinPack mGroundBin,
+            BinPack mAttackBin,
+            Dictionary<string, Dictionary<string, List<string>>> sprConf,
+            Func<int> getSpriteIndex,
+            Action<int> setSpriteIndex,
+            bool hasSpriteSizeInMonsterData)
         {
+            _mdIndex = mdIndex;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _monsterBin = monsterBin ?? throw new ArgumentNullException(nameof(monsterBin));
+            _mGroundBin = mGroundBin ?? throw new ArgumentNullException(nameof(mGroundBin));
+            _mAttackBin = mAttackBin ?? throw new ArgumentNullException(nameof(mAttackBin));
+            _sprConf = sprConf ?? throw new ArgumentNullException(nameof(sprConf));
+            _getSpriteIndex = getSpriteIndex ?? throw new ArgumentNullException(nameof(getSpriteIndex));
+            _setSpriteIndex = setSpriteIndex ?? throw new ArgumentNullException(nameof(setSpriteIndex));
+            _spriteChecker = new SpriteCheckerTabViewModel(_monsterMd, hasSpriteSizeInMonsterData, this);
         }
 
-        public PokemonFormSpritesViewModel(ExplorersSkyRomViewModel rom, PokemonFormViewModel? form = null)
-        {
-            _rom = rom ?? throw new ArgumentNullException(nameof(rom));
-            _form = form;
-        }
-
-        public PokemonFormViewModel Form => _form ?? throw new InvalidOperationException("No form is associated with this sprite view model.");
         public override string? HeaderName => "Sprites";
         public override bool HideFieldNames => true;
         public PokemonFormSpritesViewModel Self => this;
 
         public int SpriteIndex
         {
-            get => _form?.SpriteIndex ?? -1;
+            get => _getSpriteIndex();
             set
             {
-                if (_form != null && _form.SpriteIndex != value)
+                if (SpriteIndex != value)
                 {
-                    _form.SpriteIndex = value;
+                    _setSpriteIndex(value);
                     RaisePropertyChanged(nameof(SpriteIndex));
                 }
             }
         }
 
-        public string SpriteCheckerReport => _form?.Parent.MainPage.SpriteChecker.Report ?? string.Empty;
+        public string SpriteCheckerReport => _spriteChecker.Report;
 
         public void FixSpriteInfo()
         {
-            if (_form == null) return;
-            _form.Parent.MainPage.SpriteChecker.FixSpriteInfo();
+            _spriteChecker.FixSpriteInfo();
             RaisePropertyChanged(nameof(SpriteCheckerReport));
         }
 
         public void CheckBodySizes()
         {
-            if (_form == null) return;
-            _form.Parent.MainPage.SpriteChecker.CheckBodySizes();
+            _spriteChecker.CheckBodySizes();
             RaisePropertyChanged(nameof(SpriteCheckerReport));
         }
 
@@ -80,9 +95,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return [];
             }
 
-            if (!_rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
+            if (!_sprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
             {
-                _rom.SprConf.TryGetValue("0", out animMap);
+                _sprConf.TryGetValue("0", out animMap);
             }
             var entries = new List<SpriteAnimationEntry>();
 
@@ -109,42 +124,39 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             return entries;
         }
 
-        public Wan? LoadWanFromMonsterBin(int spriteIndex) => LoadCompressedSir0Wan(_rom.MonsterBin, spriteIndex);
-        public Wan? LoadWanFromMAttackBin(int spriteIndex) => LoadCompressedSir0Wan(_rom.MAttackBin, spriteIndex);
+        public Wan? LoadWanFromMonsterBin(int spriteIndex) => LoadCompressedSir0Wan(_monsterBin, spriteIndex);
+        public Wan? LoadWanFromMAttackBin(int spriteIndex) => LoadCompressedSir0Wan(_mAttackBin, spriteIndex);
 
         public Wan? LoadWanFromMGroundBin(int spriteIndex)
         {
-            if (_rom.MGroundBin == null || spriteIndex < 0 || spriteIndex >= _rom.MGroundBin.SubFiles.Count)
+            if (spriteIndex < 0 || spriteIndex >= _mGroundBin.SubFiles.Count)
             {
                 return null;
             }
-            return Wan.FromBytes(_rom.MGroundBin.SubFiles[spriteIndex]);
+            return Wan.FromBytes(_mGroundBin.SubFiles[spriteIndex]);
         }
 
         public void SaveWanToMonsterBin(int spriteIndex, Wan wan)
         {
-            if (_rom.MonsterBin == null) return;
             byte[] sir0 = wan.ToByteArray();
             byte[] compressed = Pkdpx.Compress(sir0);
-            EnsureSubFileSlot(_rom.MonsterBin, spriteIndex);
-            _rom.MonsterBin.SubFiles[spriteIndex] = compressed;
+            EnsureSubFileSlot(_monsterBin, spriteIndex);
+            _monsterBin.SubFiles[spriteIndex] = compressed;
         }
 
         public void SaveWanToMAttackBin(int spriteIndex, Wan wan)
         {
-            if (_rom.MAttackBin == null) return;
             byte[] sir0 = wan.ToByteArray();
             byte[] compressed = Pkdpx.Compress(sir0);
-            EnsureSubFileSlot(_rom.MAttackBin, spriteIndex);
-            _rom.MAttackBin.SubFiles[spriteIndex] = compressed;
+            EnsureSubFileSlot(_mAttackBin, spriteIndex);
+            _mAttackBin.SubFiles[spriteIndex] = compressed;
         }
 
         public void SaveWanToMGroundBin(int spriteIndex, Wan wan)
         {
-            if (_rom.MGroundBin == null) return;
             byte[] sir0 = wan.ToByteArray();
-            EnsureSubFileSlot(_rom.MGroundBin, spriteIndex);
-            _rom.MGroundBin.SubFiles[spriteIndex] = sir0;
+            EnsureSubFileSlot(_mGroundBin, spriteIndex);
+            _mGroundBin.SubFiles[spriteIndex] = sir0;
         }
 
         private static Wan? LoadCompressedSir0Wan(BinPack? pack, int spriteIndex)
@@ -207,11 +219,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         private IReadOnlyDictionary<string, List<string>>? GetEffectiveSprConf()
         {
-            if (_rom.SprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
+            if (_sprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
             {
                 return animMap;
             }
-            return _rom.SprConf.TryGetValue("0", out var fallback) ? fallback : null;
+            return _sprConf.TryGetValue("0", out var fallback) ? fallback : null;
         }
 
         public byte[]? ExportSpriteBotZip()
@@ -220,8 +232,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var dungeon = LoadWanFromMonsterBin(SpriteIndex);
             var ground = LoadWanFromMGroundBin(SpriteIndex);
             var attack = LoadWanFromMAttackBin(SpriteIndex);
-            var mdEntry = _rom.MonsterMd?.Entries[Form.MdIndex];
-            sbyte shadowSize = mdEntry != null ? (sbyte)mdEntry.ShadowSize : (sbyte)1;
+            var mdEntry = _monsterMd.Entries[_mdIndex];
+            sbyte shadowSize = (sbyte)mdEntry.ShadowSize;
             return SpriteBotZipConverter.ExportZip(dungeon, ground, attack, shadowSize, GetEffectiveSprConf());
         }
 
@@ -231,8 +243,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var dungeon = LoadWanFromMonsterBin(SpriteIndex);
             var ground = LoadWanFromMGroundBin(SpriteIndex);
             var attack = LoadWanFromMAttackBin(SpriteIndex);
-            var mdEntry = _rom.MonsterMd?.Entries[Form.MdIndex];
-            sbyte shadowSize = mdEntry != null ? (sbyte)mdEntry.ShadowSize : (sbyte)1;
+            var mdEntry = _monsterMd.Entries[_mdIndex];
+            sbyte shadowSize = (sbyte)mdEntry.ShadowSize;
             SpriteBotZipConverter.ExportToDirectory(directoryPath, dungeon, ground, attack, shadowSize, GetEffectiveSprConf());
         }
 
@@ -260,14 +272,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             SaveWanToMGroundBin(SpriteIndex, groundWan);
             SaveWanToMAttackBin(SpriteIndex, attackWan);
 
-            if (imported.ShadowSize.HasValue && _rom.MonsterMd != null)
+            if (imported.ShadowSize.HasValue)
             {
-                _rom.MonsterMd.Entries[Form.MdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)imported.ShadowSize.Value;
+                _monsterMd.Entries[_mdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)imported.ShadowSize.Value;
             }
 
             if (animNames.Count > 0)
             {
-                _rom.SprConf[SpriteIndex.ToString()] = animNames.ToDictionary(
+                _sprConf[SpriteIndex.ToString()] = animNames.ToDictionary(
                     kvp => kvp.Key.ToString(),
                     kvp => kvp.Value.ToList());
             }

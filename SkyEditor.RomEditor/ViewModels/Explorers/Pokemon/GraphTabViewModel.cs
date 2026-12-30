@@ -8,23 +8,36 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public sealed record StatPoint(int Level, int HP, int Atk, int SpAtk, int Def, int SpDef);
         public sealed record MovePoint(int Level, int Y, string MoveName);
 
-        public GraphTabViewModel(PokemonFormViewModel form)
+        private readonly int _mdIndex;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly MLevel _mLevel;
+        private readonly WazaP _wazaP;
+        private readonly LanguageString? _primaryLanguage;
+
+        public GraphTabViewModel(
+            int mdIndex,
+            MonsterMDFile monsterMd,
+            MLevel mLevel,
+            WazaP wazaP,
+            LanguageString? primaryLanguage)
         {
-            Form = form;
+            _mdIndex = mdIndex;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _mLevel = mLevel ?? throw new ArgumentNullException(nameof(mLevel));
+            _wazaP = wazaP ?? throw new ArgumentNullException(nameof(wazaP));
+            _primaryLanguage = primaryLanguage;
         }
 
-        public PokemonFormViewModel Form { get; }
         public override string? HeaderName => "Graph";
         public override bool HideFieldNames => true;
         public GraphTabViewModel Self => this;
 
         public IReadOnlyList<StatPoint> GetStatPoints()
         {
-            var rom = Form.Parent.Rom;
-            int levelIdx = Form.MdIndex - 1;
-            var mdEntry = rom.MonsterMd?.Entries.ElementAtOrDefault(Form.MdIndex);
-            var growth = rom.MLevel != null && levelIdx >= 0 && levelIdx < rom.MLevel.Entries.Count
-                ? rom.MLevel.Entries[levelIdx].Levels
+            int levelIdx = _mdIndex - 1;
+            var mdEntry = _monsterMd.Entries.ElementAtOrDefault(_mdIndex);
+            var growth = levelIdx >= 0 && levelIdx < _mLevel.Entries.Count
+                ? _mLevel.Entries[levelIdx].Levels
                 : null;
 
             if (mdEntry == null || growth == null || growth.Count == 0)
@@ -54,21 +67,19 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public IReadOnlyList<MovePoint> GetMovePoints()
         {
-            var rom = Form.Parent.Rom;
-            var wazaP = rom.WazaP;
-            if (wazaP == null || Form.MdIndex < 0 || Form.MdIndex >= wazaP.PokemonLearnsets.Count)
+            if (_mdIndex < 0 || _mdIndex >= _wazaP.PokemonLearnsets.Count)
             {
                 return [];
             }
 
-            var moveNames = rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.MoveNames);
+            var moveNames = _primaryLanguage?.GetStringBlock(LanguageStringBlock.MoveNames);
 
             string GetMoveName(ushort moveId)
             {
                 return moveNames != null && moveId < moveNames.Count ? moveNames[moveId] : $"Move {moveId}";
             }
 
-            return wazaP.PokemonLearnsets[Form.MdIndex].LevelUpMoves
+            return _wazaP.PokemonLearnsets[_mdIndex].LevelUpMoves
                 .GroupBy(m => m.Item1)
                 .OrderBy(g => g.Key)
                 .Select(g => new MovePoint(

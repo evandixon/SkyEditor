@@ -6,14 +6,17 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class EvolutionTabViewModel : SectionViewModel
     {
-        private readonly PokemonFormViewModel _form;
+        private readonly int _mdIndex;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly MdEvo? _mdEvo;
 
-        public EvolutionTabViewModel(PokemonFormViewModel form)
+        public EvolutionTabViewModel(int mdIndex, MonsterMDFile monsterMd, MdEvo? mdEvo)
         {
-            _form = form;
-            var rom = form.Parent.Rom;
-            var e = rom.MonsterMd?.Entries[form.MdIndex]
-                ?? throw new InvalidOperationException($"Could not load MonsterMd entry for form {form.MdIndex}");
+            _mdIndex = mdIndex;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _mdEvo = mdEvo;
+
+            var e = _monsterMd.Entries[mdIndex];
 
             BaseFormIndex = e.BaseFormIndex;
             PreEvolutionIndex = e.EvolveFrom;
@@ -21,17 +24,17 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Parameter = e.EvolveParam;
             AdditionalRequirement = ((ushort)e.EvolveItem).ToString();
 
-            if (rom.MdEvo != null && form.MdIndex < rom.MdEvo.Entries.Count)
+            if (_mdEvo != null && _mdIndex < _mdEvo.Entries.Count)
             {
                 HasMdEvo = true;
-                var evo = rom.MdEvo.Entries[form.MdIndex];
+                var evo = _mdEvo.Entries[_mdIndex];
                 EvolvesInto = evo.Evos.Select(id => new EvoTargetRow { PokemonId = id }).ToList();
                 Children = evo.Eggs.Select(id => new EvoTargetRow { PokemonId = id }).ToList();
             }
 
-            if (rom.MdEvo != null && form.MdIndex < rom.MdEvo.Stats.Count)
+            if (_mdEvo != null && _mdIndex < _mdEvo.Stats.Count)
             {
-                var stats = rom.MdEvo.Stats[form.MdIndex];
+                var stats = _mdEvo.Stats[_mdIndex];
                 HpBonus = stats.HpBonus;
                 AtkBonus = stats.AtkBonus;
                 SpAtkBonus = stats.SpAtkBonus;
@@ -59,8 +62,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public void CommitToModel()
         {
-            var rom = _form.Parent.Rom;
-            var e = rom.MonsterMd!.Entries[_form.MdIndex];
+            var e = _monsterMd.Entries[_mdIndex];
 
             e.BaseFormIndex = (short)Math.Clamp(BaseFormIndex, short.MinValue, short.MaxValue);
             e.EvolveFrom = (ushort)Math.Clamp(PreEvolutionIndex, 0, ushort.MaxValue);
@@ -77,16 +79,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 e.EvolveItem = (MonsterMDEntry.EvolutionaryItem)addReq;
             }
 
-            if (rom.MdEvo != null && _form.MdIndex < rom.MdEvo.Entries.Count)
+            if (_mdEvo != null && _mdIndex < _mdEvo.Entries.Count)
             {
-                var evo = rom.MdEvo.Entries[_form.MdIndex];
+                var evo = _mdEvo.Entries[_mdIndex];
                 evo.Evos = EvolvesInto.Take(MdEvo.MaxEvos).Select(x => (ushort)Math.Clamp(x.PokemonId, 0, ushort.MaxValue)).ToList();
                 evo.Eggs = Children.Take(MdEvo.MaxEggs).Select(x => (ushort)Math.Clamp(x.PokemonId, 0, ushort.MaxValue)).ToList();
             }
 
-            if (rom.MdEvo != null && _form.MdIndex < rom.MdEvo.Stats.Count)
+            if (_mdEvo != null && _mdIndex < _mdEvo.Stats.Count)
             {
-                var stats = rom.MdEvo.Stats[_form.MdIndex];
+                var stats = _mdEvo.Stats[_mdIndex];
                 stats.HpBonus = (short)Math.Clamp(HpBonus, short.MinValue, short.MaxValue);
                 stats.AtkBonus = (short)Math.Clamp(AtkBonus, short.MinValue, short.MaxValue);
                 stats.SpAtkBonus = (short)Math.Clamp(SpAtkBonus, short.MinValue, short.MaxValue);

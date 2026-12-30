@@ -30,24 +30,20 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         private const string MAttackBinPath = "/data/MONSTER/m_attack.bin";
         private const string SprConfPath = "/data/MONSTER/sprconf.json";
 
+        private readonly SkyEditorOptions? _options;
+
         private ExplorersSkyRomViewModel(NdsRom model, SkyEditorOptions? options = null) : base(model, options)
         {
+            _options = options;
             Backgrounds = new ExplorersSkyBackgroundsViewModel(model.FileSystem);
-            Pokemon = new ExplorersSkyPokemonViewModel(this);
-            TextStrings = new ExplorersTextStringsTabViewModel(this);
-            if (options?.DeveloperMode == true)
-            {
-                Tabs.Add(Backgrounds);
-                Tabs.Add(Pokemon);
-                Tabs.Add(Pokemon.MainPage.PersonalityGroups);
-                Tabs.Add(Pokemon.MainPage.SpecialPersonalities);
-                Tabs.Add(TextStrings);
-            }
         }
 
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
-        public ExplorersSkyPokemonViewModel Pokemon { get; }
-        public ExplorersTextStringsTabViewModel TextStrings { get; }
+        public ExplorersSkyPokemonViewModel Pokemon { get; private set; } = null!;
+        public PokemonDataTabViewModel PokemonData { get; private set; } = null!;
+        public PersonalityGroupsTabViewModel PersonalityGroups { get; private set; } = null!;
+        public SpecialPersonalitiesTabViewModel SpecialPersonalities { get; private set; } = null!;
+        public ExplorersTextStringsTabViewModel TextStrings { get; private set; } = null!;
 
         public ExplorersRomRegion RomRegion =>
             string.Equals(model.Header?.GameCode?.TrimEnd('\0').Trim(), ExpectedEuGameCode, StringComparison.OrdinalIgnoreCase)
@@ -122,8 +118,62 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 SprConf = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, List<string>>>>(json) ?? new();
             }
 
-            Pokemon.Initialize();
-            TextStrings.Initialize();
+            PersonalityGroups = new PersonalityGroupsTabViewModel(TblTalk, Languages);
+            PersonalityGroups.Initialize();
+            SpecialPersonalities = new SpecialPersonalitiesTabViewModel(TblTalk);
+            SpecialPersonalities.Initialize();
+            Pokemon = new ExplorersSkyPokemonViewModel(
+                Arm9,
+                Overlay11,
+                MonsterMd,
+                MLevel,
+                WazaP,
+                MdEvo,
+                TblTalk,
+                Kao,
+                MonsterBin,
+                MGroundBin,
+                MAttackBin,
+                SprConf,
+                Languages);
+            PokemonData = new PokemonDataTabViewModel(
+                GameVersionName,
+                MonsterMd,
+                Arm9.HasExpandPokeList,
+                Languages,
+                MLevel,
+                WazaP,
+                WazaP2,
+                Kao,
+                TblTalk,
+                Overlay11.GroundIdleAnims,
+                () =>
+                {
+                    Pokemon.CommitPendingEdits();
+                    PersonalityGroups.CommitToModel();
+                    SpecialPersonalities.CommitToModel();
+                },
+                () =>
+                {
+                    PersonalityGroups.Initialize();
+                    SpecialPersonalities.Initialize();
+                    Pokemon.RebuildTree();
+                    if (Pokemon.SelectedMdIndex is int selectedMdIndex)
+                    {
+                        Pokemon.SelectForm(selectedMdIndex);
+                    }
+                });
+            Pokemon.PokemonData = PokemonData;
+            TextStrings = new ExplorersTextStringsTabViewModel(Languages);
+
+            if (_options?.DeveloperMode == true)
+            {
+                Tabs.Add(Backgrounds);
+                Tabs.Add(Pokemon);
+                Tabs.Add(PersonalityGroups);
+                Tabs.Add(SpecialPersonalities);
+                Tabs.Add(TextStrings);
+            }
         }
 
         public LanguageString? PrimaryLanguage =>
@@ -167,6 +217,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public override NdsRom ToModel()
         {
             Pokemon.CommitPendingEdits();
+            PersonalityGroups.CommitToModel();
+            SpecialPersonalities.CommitToModel();
             SavePokemonFiles();
 
             return base.ToModel();

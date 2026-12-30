@@ -6,24 +6,45 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonFormGeneralTabViewModel : SectionViewModel
     {
-        private readonly PokemonFormViewModel _form;
+        private readonly int _mdIndex;
+        private readonly int _baseId;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly IReadOnlyDictionary<string, LanguageString> _languages;
+        private readonly LanguageString? _primaryLanguage;
+        private readonly TblTalk _tblTalk;
+        private readonly bool _hasChangePokemonGroundAnim;
+        private readonly Overlay11MonsterGroundIdleAnim? _groundIdleAnims;
 
-        public PokemonFormGeneralTabViewModel(PokemonFormViewModel form)
+        public PokemonFormGeneralTabViewModel(
+            int mdIndex,
+            int baseId,
+            MonsterMDFile monsterMd,
+            IReadOnlyDictionary<string, LanguageString> languages,
+            LanguageString? primaryLanguage,
+            TblTalk tblTalk,
+            bool hasChangePokemonGroundAnim,
+            Overlay11MonsterGroundIdleAnim? groundIdleAnims,
+            bool hasSpriteSizeInMonsterData)
         {
-            _form = form ?? throw new ArgumentNullException(nameof(form));
-            var rom = form.Parent.Rom;
-            var e = rom.MonsterMd?.Entries[form.MdIndex]
-                ?? throw new InvalidOperationException($"Could not load MonsterMd entry for form {form.MdIndex}");
+            _mdIndex = mdIndex;
+            _baseId = baseId;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _languages = languages ?? throw new ArgumentNullException(nameof(languages));
+            _primaryLanguage = primaryLanguage;
+            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
+            _hasChangePokemonGroundAnim = hasChangePokemonGroundAnim;
+            _groundIdleAnims = groundIdleAnims;
 
-            int idx = form.BaseId;
-            var languageOptions = rom.Languages.Keys.ToList();
-            foreach (var (langKey, langStr) in rom.Languages)
+            var e = _monsterMd.Entries[mdIndex];
+
+            var languageOptions = _languages.Keys.ToList();
+            foreach (var (langKey, langStr) in _languages)
             {
                 Names.Add(new LanguageNameRow(languageOptions)
                 {
                     Language = langKey,
-                    Name = langStr.GetString(LanguageStringBlock.PokemonNames, idx) ?? string.Empty,
-                    Category = langStr.GetString(LanguageStringBlock.PokemonCategories, idx) ?? string.Empty
+                    Name = langStr.GetString(LanguageStringBlock.PokemonNames, _baseId) ?? string.Empty,
+                    Category = langStr.GetString(LanguageStringBlock.PokemonCategories, _baseId) ?? string.Empty
                 });
             }
 
@@ -42,14 +63,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             RecruitRate1 = e.RecruitRate;
             RecruitRate2 = e.RecruitRate2;
 
-            if (rom.TblTalk != null && form.MdIndex < rom.TblTalk.MonsterPersonalities.Count)
+            if (_mdIndex < _tblTalk.MonsterPersonalities.Count)
             {
-                TalkGroup = rom.TblTalk.MonsterPersonalities[form.MdIndex];
+                TalkGroup = _tblTalk.MonsterPersonalities[_mdIndex];
             }
 
-            if (rom.HasChangePokemonGroundAnim && rom.GroundIdleAnims != null && form.MdIndex < rom.GroundIdleAnims.Entries.Count)
+            if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
             {
-                IdleAnimType = ((byte)rom.GroundIdleAnims.Entries[form.MdIndex]).ToString();
+                IdleAnimType = ((byte)_groundIdleAnims.Entries[_mdIndex]).ToString();
             }
             else
             {
@@ -65,8 +86,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Size = e.Size;
             BaseMovementSpeed = e.BaseMovementSpeed;
 
-            SpriteVramSize = rom.HasSpriteSizeInMonsterData ? e.Unk17 : 0;
-            SpriteFileSize = rom.HasSpriteSizeInMonsterData ? e.Unk18 : 0;
+            SpriteVramSize = hasSpriteSizeInMonsterData ? e.Unk17 : 0;
+            SpriteFileSize = hasSpriteSizeInMonsterData ? e.Unk18 : 0;
             BodySize = e.BodySize;
             ShadowSize = ((sbyte)e.ShadowSize).ToString();
         }
@@ -176,7 +197,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             if (val == 0xFF) return "NONE (0xFF)";
             if (val < MonsterConstants.AbilityNameCount)
             {
-                var name = _form.Parent.Rom.PrimaryLanguage?.GetString(LanguageStringBlock.AbilityNames, val);
+                var name = _primaryLanguage?.GetString(LanguageStringBlock.AbilityNames, val);
                 if (name != null)
                 {
                     return $"{val}: {name}";
@@ -203,27 +224,26 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var list = new List<ListItem>(19);
             for (int i = 0; i <= 18; i++)
             {
-                list.Add(new ListItem(_form.GetTypeName(i), i.ToString()));
+                string typeName = _primaryLanguage?.GetString(LanguageStringBlock.TypeNames, i) ?? $"Type {i}";
+                list.Add(new ListItem(typeName, i.ToString()));
             }
             return list;
         }
 
         public void CommitToModel()
         {
-            var rom = _form.Parent.Rom;
-            int idx = _form.BaseId;
             foreach (var row in Names)
             {
-                if (!rom.Languages.TryGetValue(row.Language, out var langStr))
+                if (!_languages.TryGetValue(row.Language, out var langStr))
                 {
                     continue;
                 }
 
-                langStr.SetString(LanguageStringBlock.PokemonNames, idx, row.Name);
-                langStr.SetString(LanguageStringBlock.PokemonCategories, idx, row.Category);
+                langStr.SetString(LanguageStringBlock.PokemonNames, _baseId, row.Name);
+                langStr.SetString(LanguageStringBlock.PokemonCategories, _baseId, row.Category);
             }
 
-            var e = rom.MonsterMd!.Entries[_form.MdIndex];
+            var e = _monsterMd.Entries[_mdIndex];
 
             void SetIfChanged<T>(T current, T next, Action<T> apply) where T : IEquatable<T>
             {
@@ -281,16 +301,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 SetIfChanged((sbyte)e.ShadowSize, shadow, v => e.ShadowSize = (MonsterMDEntry.PokemonShadowSize)v);
             }
 
-            if (rom.TblTalk != null && _form.MdIndex < rom.TblTalk.MonsterPersonalities.Count)
+            if (_mdIndex < _tblTalk.MonsterPersonalities.Count)
             {
-                rom.TblTalk.MonsterPersonalities[_form.MdIndex] = (byte)Math.Clamp(TalkGroup, 0, byte.MaxValue);
+                _tblTalk.MonsterPersonalities[_mdIndex] = (byte)Math.Clamp(TalkGroup, 0, byte.MaxValue);
             }
 
-            if (rom.HasChangePokemonGroundAnim && rom.GroundIdleAnims != null && _form.MdIndex < rom.GroundIdleAnims.Entries.Count)
+            if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
             {
                 if (byte.TryParse(IdleAnimType, out byte animVal))
                 {
-                    rom.GroundIdleAnims.Entries[_form.MdIndex] = (Overlay11MonsterGroundIdleAnim.GroundIdleAnimType)animVal;
+                    _groundIdleAnims.Entries[_mdIndex] = (Overlay11MonsterGroundIdleAnim.GroundIdleAnimType)animVal;
                 }
             }
         }
@@ -323,7 +343,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             yield return new SingleSelectDropDownFormFieldDefinition(() => IdleAnimType,
                 MonsterConstants.GroundIdleAnimNames.Select((n, i) => new ListItem(n, i.ToString())).ToList())
             {
-                IsVisible = _form.Parent.Rom.HasChangePokemonGroundAnim
+                IsVisible = _hasChangePokemonGroundAnim
             };
 
             yield return FormField(() => BaseHP);

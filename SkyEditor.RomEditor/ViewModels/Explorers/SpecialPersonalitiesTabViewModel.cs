@@ -1,16 +1,15 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class SpecialPersonalitiesTabViewModel : SectionViewModel
     {
-        private readonly PokemonMainPageViewModel _main;
+        private readonly TblTalk _tblTalk;
 
-        public SpecialPersonalitiesTabViewModel(PokemonMainPageViewModel main)
+        public SpecialPersonalitiesTabViewModel(TblTalk tblTalk)
         {
-            _main = main;
+            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
         }
 
         public override string? HeaderName => "Special Personalities";
@@ -21,19 +20,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public void Initialize()
         {
             Entries.Clear();
-            var tbl = _main.Parent.Rom.TblTalk;
-            if (tbl == null)
-            {
-                return;
-            }
-
             for (int i = 0; i < TblTalk.SpecialPersonalitiesCount; i++)
             {
                 Entries.Add(new SpecialPersonalityRowViewModel
                 {
                     Index = i,
                     Actor = i < MonsterConstants.UniqueActors.Count ? MonsterConstants.UniqueActors[i] : $"Actor {i}",
-                    Personality = tbl.SpecialPersonalities[i]
+                    Personality = _tblTalk.SpecialPersonalities[i]
                 });
             }
             RaisePropertyChanged(nameof(Entries));
@@ -41,15 +34,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public void CommitToModel()
         {
-            var tbl = _main.Parent.Rom.TblTalk;
-            if (tbl == null || Entries.Count == 0)
+            if (Entries.Count == 0)
             {
                 return;
             }
 
             for (int i = 0; i < Math.Min(Entries.Count, TblTalk.SpecialPersonalitiesCount); i++)
             {
-                tbl.SpecialPersonalities[i] = (byte)Math.Clamp(Entries[i].Personality, 0, byte.MaxValue);
+                _tblTalk.SpecialPersonalities[i] = (byte)Math.Clamp(Entries[i].Personality, 0, byte.MaxValue);
             }
         }
 

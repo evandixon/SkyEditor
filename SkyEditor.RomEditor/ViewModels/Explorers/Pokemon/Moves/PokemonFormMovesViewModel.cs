@@ -1,28 +1,23 @@
 using Mimeo.DynamicUI;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
     public class PokemonFormMovesViewModel : SectionViewModel
     {
-        public PokemonFormMovesViewModel(PokemonFormViewModel form, bool isEditable)
+        public PokemonFormMovesViewModel(int mdIndex, WazaP wazaP, LanguageString? primaryLanguage)
         {
-            Form = form ?? throw new ArgumentNullException(nameof(form));
-            IsEditable = isEditable;
-
-            var wazaP = form.Parent.Rom.WazaP;
-            var learnset = form.MdIndex >= 0 && form.MdIndex < wazaP.PokemonLearnsets.Count
-                ? wazaP.PokemonLearnsets[form.MdIndex]
+            var learnset = mdIndex >= 0 && mdIndex < wazaP.PokemonLearnsets.Count
+                ? wazaP.PokemonLearnsets[mdIndex]
                 : null;
 
-            LevelUpMoves = new LevelUpMovesTabViewModel(form, learnset?.LevelUpMoves, isEditable);
-            HmTmMoves = new MoveListTabViewModel(form, "HM/TM", learnset?.TMMoves, isEditable);
-            EggMoves = new MoveListTabViewModel(form, "Egg", learnset?.EggMoves, isEditable);
+            LevelUpMoves = new LevelUpMovesTabViewModel(learnset?.LevelUpMoves, primaryLanguage);
+            HmTmMoves = new MoveListTabViewModel("HM/TM", learnset?.TMMoves, primaryLanguage);
+            EggMoves = new MoveListTabViewModel("Egg", learnset?.EggMoves, primaryLanguage);
 
             Tabs = [LevelUpMoves, HmTmMoves, EggMoves];
         }
 
-        public PokemonFormViewModel Form { get; }
-        public bool IsEditable { get; }
         public override string? HeaderName => "Moves";
         public override bool HideFieldNames => true;
 
@@ -34,11 +29,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 
         public void CommitToModel()
         {
-            if (!IsEditable)
-            {
-                return;
-            }
-
             LevelUpMoves.CommitToModel();
             HmTmMoves.CommitToModel();
             EggMoves.CommitToModel();

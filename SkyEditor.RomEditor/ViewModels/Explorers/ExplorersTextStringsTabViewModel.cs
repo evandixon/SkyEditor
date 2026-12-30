@@ -6,11 +6,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class ExplorersTextStringsTabViewModel : SectionViewModel
     {
-        private readonly ExplorersSkyRomViewModel _rom;
+        private readonly IReadOnlyDictionary<string, LanguageString> _languages;
 
-        public ExplorersTextStringsTabViewModel(ExplorersSkyRomViewModel rom)
+        public ExplorersTextStringsTabViewModel(IReadOnlyDictionary<string, LanguageString> languages)
         {
-            _rom = rom ?? throw new ArgumentNullException(nameof(rom));
+            _languages = languages ?? throw new ArgumentNullException(nameof(languages));
+            Initialize();
         }
 
         public override string? HeaderName => "Text Strings";
@@ -21,7 +22,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public void Initialize()
         {
             Tabs.Clear();
-            foreach (var (langKey, langStr) in _rom.Languages)
+            foreach (var (langKey, langStr) in _languages)
             {
                 Tabs.Add(new LanguageStringViewModel(langStr, langKey));
             }

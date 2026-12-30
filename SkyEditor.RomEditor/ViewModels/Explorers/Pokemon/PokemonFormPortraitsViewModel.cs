@@ -6,26 +6,21 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
     public class PokemonFormPortraitsViewModel : SectionViewModel
     {
-        public PokemonFormPortraitsViewModel(PokemonFormViewModel form)
+        private readonly Kao _kao;
+
+        public PokemonFormPortraitsViewModel(int mdIndex, Kao kao)
         {
-            Form = form ?? throw new ArgumentNullException(nameof(form));
+            KaoEntryId = mdIndex - 1;
+            _kao = kao ?? throw new ArgumentNullException(nameof(kao));
         }
 
-        public PokemonFormViewModel Form { get; }
         public override string? HeaderName => "Portraits";
         public override bool HideFieldNames => true;
         public PokemonFormPortraitsViewModel Self => this;
 
-        public int KaoEntryId => Form.MdIndex - 1;
+        public int KaoEntryId { get; }
 
-        public bool IsValidEntry
-        {
-            get
-            {
-                var kao = Form.Parent.Rom.Kao;
-                return kao != null && KaoEntryId >= 0 && KaoEntryId < kao.Entries.Count;
-            }
-        }
+        public bool IsValidEntry => KaoEntryId >= 0 && KaoEntryId < _kao.Entries.Count;
 
         public byte[]? GetSlotPng(int subIndex, int scale = 2)
         {
@@ -34,7 +29,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return null;
             }
 
-            return Form.Parent.Rom.Kao!.Entries[KaoEntryId][subIndex]?.ToPngBytes(scale);
+            return _kao.Entries[KaoEntryId][subIndex]?.ToPngBytes(scale);
         }
 
         public void ImportSlotPng(int subIndex, byte[] pngBytes)
@@ -50,7 +45,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 throw new InvalidDataException("Could not decode PNG image.");
             }
 
-            Form.Parent.Rom.Kao!.Entries[KaoEntryId][subIndex] = KaoImage.FromSKBitmap(bmp);
+            _kao.Entries[KaoEntryId][subIndex] = KaoImage.FromSKBitmap(bmp);
         }
 
         public void ClearSlot(int subIndex)
@@ -60,7 +55,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return;
             }
 
-            Form.Parent.Rom.Kao!.Entries[KaoEntryId][subIndex] = null;
+            _kao.Entries[KaoEntryId][subIndex] = null;
         }
 
         public byte[]? ExportSheetPng()
@@ -70,7 +65,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return null;
             }
 
-            var slots = Form.Parent.Rom.Kao!.Entries[KaoEntryId];
+            var slots = _kao.Entries[KaoEntryId];
             int maxEvenSlot = 0;
             for (int i = 0; i < Kao.SubEntriesPerPokemon; i += 2)
             {
@@ -128,7 +123,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             int tileW = KaoImage.PortraitWidth;
             int tileH = KaoImage.PortraitHeight;
             int rows = sheet.Height / tileH;
-            var slots = Form.Parent.Rom.Kao!.Entries[KaoEntryId];
+            var slots = _kao.Entries[KaoEntryId];
 
             for (int r = 0; r < rows; r++)
             {
@@ -175,7 +170,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             Directory.CreateDirectory(directoryPath);
-            var slots = Form.Parent.Rom.Kao!.Entries[KaoEntryId];
+            var slots = _kao.Entries[KaoEntryId];
             for (int i = 0; i < Kao.SubEntriesPerPokemon; i++)
             {
                 var png = slots[i]?.ToPngBytes(1);
