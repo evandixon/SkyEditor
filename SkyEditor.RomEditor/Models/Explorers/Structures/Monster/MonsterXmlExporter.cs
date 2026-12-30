@@ -135,12 +135,12 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                         ExclusiveItems = [e.ExclusiveItem1, e.ExclusiveItem2, e.ExclusiveItem3, e.ExclusiveItem4],
                         Bitfield = new MonsterXmlBitfield
                         {
-                            Unk0 = e.Bitfield1_0,
-                            Unk1 = e.Bitfield1_1,
-                            Unk2 = e.Bitfield1_2,
-                            Unk3 = e.Bitfield1_3,
+                            Unk0 = e.Bitfield1Bit0,
+                            Unk1 = e.Bitfield1Bit1,
+                            Unk2 = e.Bitfield1Bit2,
+                            Unk3 = e.Bitfield1Bit3,
                             CanMove = e.CanMove,
-                            Unk5 = e.Bitfield1_5,
+                            Unk5 = e.Bitfield1Bit5,
                             CanEvolve = e.CanEvolve,
                             ItemRequiredForSpawning = e.ItemRequiredForSpawning
                         }

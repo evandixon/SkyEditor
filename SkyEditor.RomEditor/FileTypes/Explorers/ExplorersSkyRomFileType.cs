@@ -16,19 +16,11 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
 
         public override string Name => "Pokemon Mystery Dungeon: Explorers of Sky ROM";
 
-        public override bool ShouldConfirmClose(NdsRomViewModel file) =>
-            file is ExplorersSkyRomViewModel sky && sky.HasUnsavedPokemonChanges;
-
         public override Task<bool> CanLoad(BinaryFile file) => ExplorersSkyRomViewModel.IsOfType(file);
 
         public override async Task<NdsRomViewModel> Load(BinaryFile file)
         {
-            var vm = new ExplorersSkyRomViewModel(await NdsRom.LoadFromFile(file), Options);
-            if (Options?.DeveloperMode == true)
-            {
-                await vm.Pokemon.EnsureLoadedAsync().ConfigureAwait(false);
-            }
-            return vm;
+            return await ExplorersSkyRomViewModel.LoadAsync(await NdsRom.LoadFromFile(file), Options).ConfigureAwait(false);
         }
 
         public override Task<bool> CanLoadDirectory(string path, IFileSystem fileSystem)
@@ -38,12 +30,7 @@ namespace SkyEditor.RomEditor.FileTypes.Explorers
 
         public override async Task<NdsRomViewModel> LoadDirectory(string path, IFileSystem fileSystem)
         {
-            var vm = new ExplorersSkyRomViewModel(NdsRom.LoadFromDirectory(path, fileSystem), Options);
-            if (Options?.DeveloperMode == true)
-            {
-                await vm.Pokemon.EnsureLoadedAsync().ConfigureAwait(false);
-            }
-            return vm;
+            return await ExplorersSkyRomViewModel.LoadAsync(NdsRom.LoadFromDirectory(path, fileSystem), Options).ConfigureAwait(false);
         }
     }
 }

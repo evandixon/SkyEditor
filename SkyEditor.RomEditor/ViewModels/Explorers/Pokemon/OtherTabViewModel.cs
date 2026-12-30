@@ -13,12 +13,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var e = form.Parent.Rom.MonsterMd?.Entries[form.MdIndex]
                 ?? throw new InvalidOperationException($"Could not load MonsterMd entry for form {_form.MdIndex}");
 
-            Bitfield1_0 = e.Bitfield1_0;
-            Bitfield1_1 = e.Bitfield1_1;
-            Bitfield1_2 = e.Bitfield1_2;
-            Bitfield1_3 = e.Bitfield1_3;
+            Bitfield1_0 = e.Bitfield1Bit0;
+            Bitfield1_1 = e.Bitfield1Bit1;
+            Bitfield1_2 = e.Bitfield1Bit2;
+            Bitfield1_3 = e.Bitfield1Bit3;
             CanMove = e.CanMove;
-            CanThrowItems = e.Bitfield1_5;
+            CanThrowItems = e.Bitfield1Bit5;
             CanEvolve = e.CanEvolve;
             ItemRequiredForSpawning = e.ItemRequiredForSpawning;
 
@@ -67,30 +67,20 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public void CommitToModel()
         {
             var e = _form.Parent.Rom.MonsterMd!.Entries[_form.MdIndex];
-            bool changed = false;
 
-            void SetIfChanged<T>(T current, T next, Action<T> apply) where T : IEquatable<T>
-            {
-                if (!current.Equals(next))
-                {
-                    apply(next);
-                    changed = true;
-                }
-            }
+            e.Bitfield1Bit0 = Bitfield1_0;
+            e.Bitfield1Bit1 = Bitfield1_1;
+            e.Bitfield1Bit2 = Bitfield1_2;
+            e.Bitfield1Bit3 = Bitfield1_3;
+            e.CanMove = CanMove;
+            e.Bitfield1Bit5 = CanThrowItems;
+            e.CanEvolve = CanEvolve;
+            e.ItemRequiredForSpawning = ItemRequiredForSpawning;
 
-            SetIfChanged(e.Bitfield1_0, Bitfield1_0, v => e.Bitfield1_0 = v);
-            SetIfChanged(e.Bitfield1_1, Bitfield1_1, v => e.Bitfield1_1 = v);
-            SetIfChanged(e.Bitfield1_2, Bitfield1_2, v => e.Bitfield1_2 = v);
-            SetIfChanged(e.Bitfield1_3, Bitfield1_3, v => e.Bitfield1_3 = v);
-            SetIfChanged(e.CanMove, CanMove, v => e.CanMove = v);
-            SetIfChanged(e.Bitfield1_5, CanThrowItems, v => e.Bitfield1_5 = v);
-            SetIfChanged(e.CanEvolve, CanEvolve, v => e.CanEvolve = v);
-            SetIfChanged(e.ItemRequiredForSpawning, ItemRequiredForSpawning, v => e.ItemRequiredForSpawning = v);
-
-            SetIfChanged(e.Unk_02, (ushort)Math.Clamp(Unk31, 0, ushort.MaxValue), v => e.Unk_02 = v);
-            SetIfChanged(e.SpawnThreshold, (sbyte)Math.Clamp(SpawnThreshold, sbyte.MinValue, sbyte.MaxValue), v => e.SpawnThreshold = v);
-            SetIfChanged(e.ChanceSpawnAsleep, (sbyte)Math.Clamp(ChanceSpawnAsleep, sbyte.MinValue, sbyte.MaxValue), v => e.ChanceSpawnAsleep = v);
-            SetIfChanged(e.HpRegeneration, (byte)Math.Clamp(HpRegeneration, 0, byte.MaxValue), v => e.HpRegeneration = v);
+            e.Unk_02 = (ushort)Math.Clamp(Unk31, 0, ushort.MaxValue);
+            e.SpawnThreshold = (sbyte)Math.Clamp(SpawnThreshold, sbyte.MinValue, sbyte.MaxValue);
+            e.ChanceSpawnAsleep = (sbyte)Math.Clamp(ChanceSpawnAsleep, sbyte.MinValue, sbyte.MaxValue);
+            e.HpRegeneration = (byte)Math.Clamp(HpRegeneration, 0, byte.MaxValue);
 
             short w27 = (short)Math.Clamp(ChestNoDropWeight, short.MinValue, short.MaxValue);
             short w28 = (short)Math.Clamp(ChestNormalItemsWeight, short.MinValue, short.MaxValue);
@@ -99,15 +89,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             bool isDefaultZeroDrop = e.Unk27 == 0 && w27 == 1 && w28 == 0 && w29 == 0 && w30 == 0;
             if (!isDefaultZeroDrop)
             {
-                SetIfChanged(e.Unk27, w27, v => e.Unk27 = v);
-                SetIfChanged(e.Unk28, w28, v => e.Unk28 = v);
-                SetIfChanged(e.Unk29, w29, v => e.Unk29 = v);
-                SetIfChanged(e.Unk30, w30, v => e.Unk30 = v);
-            }
-
-            if (changed)
-            {
-                _form.Parent.Rom.IsMonsterMdDirty = true;
+                e.Unk27 = w27;
+                e.Unk28 = w28;
+                e.Unk29 = w29;
+                e.Unk30 = w30;
             }
         }
 

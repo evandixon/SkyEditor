@@ -1,27 +1,20 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Models.Explorers.Structures;
-using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
-    public class LevelUpMovesTabViewModel : SectionViewModel
+    public class LevelUpMovesTabViewModel : MoveListTabViewModel
     {
-        private readonly PokemonFormViewModel _form;
-        private readonly bool _isEditable;
-        private readonly List<ListItem> _moveOptions;
+        private readonly List<Tuple<byte, ushort>>? _moves;
 
-        public LevelUpMovesTabViewModel(PokemonFormViewModel form, bool isEditable)
+        public LevelUpMovesTabViewModel(PokemonFormViewModel form, List<Tuple<byte, ushort>>? moves, bool isEditable)
+            : base(form, "Level Up", isEditable)
         {
-            _form = form;
-            _isEditable = isEditable;
-            _moveOptions = BuildMoveOptions(form.Parent.Rom);
-
-            var wazaP = form.Parent.Rom.WazaP;
-            if (wazaP != null && form.MdIndex >= 0 && form.MdIndex < wazaP.PokemonLearnsets.Count)
+            _moves = moves;
+            if (_moves != null)
             {
-                foreach (var m in wazaP.PokemonLearnsets[form.MdIndex].LevelUpMoves)
+                foreach (var m in _moves)
                 {
-                    Entries.Add(new LevelUpMoveRow(_moveOptions)
+                    Entries.Add(new LevelUpMoveRow(MoveOptions)
                     {
                         Level = m.Item1,
                         MoveId = m.Item2.ToString()
@@ -30,66 +23,48 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
             }
         }
 
-        public override string? HeaderName => "Level Up";
-        public override bool HideFieldNames => true;
-        public List<LevelUpMoveRow> Entries { get; } = [];
+        public new List<LevelUpMoveRow> Entries { get; } = [];
 
-        internal static List<ListItem> BuildMoveOptions(ExplorersSkyRomViewModel rom)
+        public override void CommitToModel()
         {
-            var moveNames = rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.MoveNames);
-            int count = moveNames?.Count ?? 559;
-            var list = new List<ListItem>(count);
-            for (int i = 0; i < count; i++)
-            {
-                string name = moveNames != null && i < moveNames.Count ? moveNames[i] : $"Move {i}";
-                list.Add(new ListItem($"{i}: {name}", i.ToString()));
-            }
-            return list;
-        }
-
-        public void CommitToModel()
-        {
-            var rom = _form.Parent.Rom;
-            if (!_isEditable || rom.WazaP == null || _form.MdIndex < 0 || _form.MdIndex >= rom.WazaP.PokemonLearnsets.Count)
+            if (!IsEditable || _moves == null)
             {
                 return;
             }
 
-            rom.WazaP.PokemonLearnsets[_form.MdIndex].LevelUpMoves = Entries
+            _moves.Clear();
+            _moves.AddRange(Entries
                 .Select(r => Tuple.Create(
                     (byte)Math.Clamp(r.Level, 0, byte.MaxValue),
-                    ushort.TryParse(r.MoveId, out ushort id) ? id : (ushort)0))
-                .ToList();
-            rom.IsWazaPDirty = true;
+                    ushort.TryParse(r.MoveId, out ushort id) ? id : (ushort)0)));
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return _isEditable
+            yield return IsEditable
                 ? Table(() => Entries, TableEditMode.FullInline)
                 : TableFieldDefinition.Create(() => Entries);
         }
 
-        public class LevelUpMoveRow : ViewModel
+        public class LevelUpMoveRow : MoveRow
         {
-            private readonly List<ListItem> _moveOptions;
-
-            public LevelUpMoveRow() : this([])
+            public LevelUpMoveRow() : base([])
             {
             }
 
-            public LevelUpMoveRow(List<ListItem> moveOptions)
+            public LevelUpMoveRow(List<ListItem> moveOptions) : base(moveOptions)
             {
-                _moveOptions = moveOptions;
             }
 
             public int Level { get; set; }
-            [Display(Name = "Move")] public string MoveId { get; set; } = string.Empty;
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
             {
                 yield return FormField(() => Level);
-                yield return new SingleSelectDropDownFormFieldDefinition(() => MoveId, _moveOptions);
+                foreach (var field in base.GetEditFormFields())
+                {
+                    yield return field;
+                }
             }
         }
     }

@@ -76,7 +76,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
         public byte IqGroup { get; set; }
         public byte Ability1 { get; set; }
         public byte Ability2 { get; set; }
-        public ushort Bitflag1 { get; set; }
+        public ushort Bitfield1 { get; set; }
         public ushort ExpYield { get; set; }
         public short RecruitRate { get; set; }
         public ushort BaseHP { get; set; }
@@ -103,25 +103,25 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
         public short Unk29 { get; set; }
         public short Unk30 { get; set; }
 
-        public bool Bitfield1_0 { get => GetBit(0); set => SetBit(0, value); }
-        public bool Bitfield1_1 { get => GetBit(1); set => SetBit(1, value); }
-        public bool Bitfield1_2 { get => GetBit(2); set => SetBit(2, value); }
-        public bool Bitfield1_3 { get => GetBit(3); set => SetBit(3, value); }
+        public bool Bitfield1Bit0 { get => GetBit(0); set => SetBit(0, value); }
+        public bool Bitfield1Bit1 { get => GetBit(1); set => SetBit(1, value); }
+        public bool Bitfield1Bit2 { get => GetBit(2); set => SetBit(2, value); }
+        public bool Bitfield1Bit3 { get => GetBit(3); set => SetBit(3, value); }
         public bool CanMove { get => GetBit(4); set => SetBit(4, value); }
-        public bool Bitfield1_5 { get => GetBit(5); set => SetBit(5, value); }
+        public bool Bitfield1Bit5 { get => GetBit(5); set => SetBit(5, value); }
         public bool CanEvolve { get => GetBit(6); set => SetBit(6, value); }
         public bool ItemRequiredForSpawning { get => GetBit(7); set => SetBit(7, value); }
 
-        private bool GetBit(int bit) => (Bitflag1 & (1 << bit)) != 0;
+        private bool GetBit(int bit) => (Bitfield1 & (1 << bit)) != 0;
         private void SetBit(int bit, bool value)
         {
             if (value)
             {
-                Bitflag1 |= (ushort)(1 << bit);
+                Bitfield1 |= (ushort)(1 << bit);
             }
             else
             {
-                Bitflag1 &= (ushort)~(1 << bit);
+                Bitfield1 &= (ushort)~(1 << bit);
             }
         }
 
@@ -151,7 +151,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
                 IqGroup = rawData[0x17],
                 Ability1 = rawData[0x18],
                 Ability2 = rawData[0x19],
-                Bitflag1 = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x1A, 2)),
+                Bitfield1 = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x1A, 2)),
                 ExpYield = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x1C, 2)),
                 RecruitRate = BinaryPrimitives.ReadInt16LittleEndian(rawData.Slice(0x1E, 2)),
                 BaseHP = BinaryPrimitives.ReadUInt16LittleEndian(rawData.Slice(0x20, 2)),
@@ -206,7 +206,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
             destination[0x17] = IqGroup;
             destination[0x18] = Ability1;
             destination[0x19] = Ability2;
-            BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x1A, 2), Bitflag1);
+            BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x1A, 2), Bitfield1);
             BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x1C, 2), ExpYield);
             BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x1E, 2), RecruitRate);
             BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x20, 2), BaseHP);

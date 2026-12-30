@@ -30,7 +30,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         private const string MAttackBinPath = "/data/MONSTER/m_attack.bin";
         private const string SprConfPath = "/data/MONSTER/sprconf.json";
 
-        public ExplorersSkyRomViewModel(NdsRom model, SkyEditorOptions? options = null) : base(model, options)
+        private ExplorersSkyRomViewModel(NdsRom model, SkyEditorOptions? options = null) : base(model, options)
         {
             Backgrounds = new ExplorersSkyBackgroundsViewModel(model.FileSystem);
             Pokemon = new ExplorersSkyPokemonViewModel(this);
@@ -56,105 +56,73 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public string GameVersionName => RomRegion == ExplorersRomRegion.Europe ? "EoS_EU" : "EoS_NA";
 
-        public bool IsPokemonDataLoaded { get; private set; }
-        public bool HasExpandPokeList => Arm9?.HasExpandPokeList ?? false;
-        public bool HasSpriteSizeInMonsterData => Arm9?.HasSpriteSizeInMonsterData ?? false;
-        public bool HasChangePokemonGroundAnim => Overlay11?.HasChangePokemonGroundAnim ?? false;
+        public static async Task<ExplorersSkyRomViewModel> LoadAsync(NdsRom model, SkyEditorOptions? options = null)
+        {
+            var vm = new ExplorersSkyRomViewModel(model, options);
+            await vm.LoadPokemonDataAsync().ConfigureAwait(false);
+            return vm;
+        }
 
-        public ExplorersArm9? Arm9 { get; private set; }
-        public ExplorersOverlay11? Overlay11 { get; private set; }
-        public Overlay11MonsterGroundIdleAnim? GroundIdleAnims => Overlay11?.GroundIdleAnims;
-        public MonsterMDFile? MonsterMd { get; private set; }
-        public MLevel? MLevel { get; private set; }
-        public WazaP? WazaP { get; private set; }
-        public WazaP? WazaP2 { get; private set; }
+        public bool HasExpandPokeList => Arm9.HasExpandPokeList;
+        public bool HasSpriteSizeInMonsterData => Arm9.HasSpriteSizeInMonsterData;
+        public bool HasChangePokemonGroundAnim => Overlay11.HasChangePokemonGroundAnim;
+
+        public ExplorersArm9 Arm9 { get; private set; } = null!;
+        public ExplorersOverlay11 Overlay11 { get; private set; } = null!;
+        public Overlay11MonsterGroundIdleAnim? GroundIdleAnims => Overlay11.GroundIdleAnims;
+        public MonsterMDFile MonsterMd { get; private set; } = null!;
+        public MLevel MLevel { get; private set; } = null!;
+        public WazaP WazaP { get; private set; } = null!;
+        public WazaP WazaP2 { get; private set; } = null!;
         public MdEvo? MdEvo { get; private set; }
-        public TblTalk? TblTalk { get; private set; }
-        public Kao? Kao { get; private set; }
-        public BinPack? MonsterBin { get; private set; }
-        public BinPack? MGroundBin { get; private set; }
-        public BinPack? MAttackBin { get; private set; }
+        public TblTalk TblTalk { get; private set; } = null!;
+        public Kao Kao { get; private set; } = null!;
+        public BinPack MonsterBin { get; private set; } = null!;
+        public BinPack MGroundBin { get; private set; } = null!;
+        public BinPack MAttackBin { get; private set; } = null!;
         public Dictionary<string, Dictionary<string, List<string>>> SprConf { get; private set; } = new();
         public Dictionary<string, LanguageString> Languages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        public bool IsMonsterMdDirty { get; set; }
-        public bool IsMLevelDirty { get; set; }
-        public bool IsWazaPDirty { get; set; }
-        public bool IsWazaP2Dirty { get; set; }
-        public bool IsMdEvoDirty { get; set; }
-        public bool IsTblTalkDirty { get; set; }
-        public bool IsKaoDirty { get; set; }
-        public bool IsMonsterBinDirty { get; set; }
-        public bool IsMGroundBinDirty { get; set; }
-        public bool IsMAttackBinDirty { get; set; }
-        public bool IsSprConfDirty { get; set; }
-        public bool IsGroundIdleAnimsDirty { get; set; }
-        public HashSet<string> DirtyLanguages { get; } = new(StringComparer.OrdinalIgnoreCase);
-        public HashSet<string> DirtyNameLanguages { get; } = new(StringComparer.OrdinalIgnoreCase);
-
-        public bool HasPendingPokemonEdits { get; private set; }
-
-        public void MarkPokemonDataEdited()
+        private async Task LoadPokemonDataAsync()
         {
-            if (!HasPendingPokemonEdits)
-            {
-                HasPendingPokemonEdits = true;
-                RaisePropertyChanged(nameof(HasUnsavedPokemonChanges));
-            }
-        }
-
-        public bool HasUnsavedPokemonChanges =>
-            HasPendingPokemonEdits ||
-            IsMonsterMdDirty || IsMLevelDirty || IsWazaPDirty || IsWazaP2Dirty ||
-            IsMdEvoDirty || IsTblTalkDirty || IsKaoDirty || IsMonsterBinDirty ||
-            IsMGroundBinDirty || IsMAttackBinDirty || IsSprConfDirty ||
-            IsGroundIdleAnimsDirty || DirtyLanguages.Count > 0;
-
-        public async Task EnsurePokemonDataLoadedAsync()
-        {
-            if (IsPokemonDataLoaded)
-            {
-                return;
-            }
-
             var fs = model.FileSystem;
 
-            Arm9 ??= await ExplorersArm9.OpenFile(Arm9Path, fs, RomRegion).ConfigureAwait(false);
-            Overlay11 ??= await ExplorersOverlay11.OpenFile(Overlay11Path, fs, RomRegion).ConfigureAwait(false);
+            Arm9 = await ExplorersArm9.OpenFile(Arm9Path, fs, RomRegion).ConfigureAwait(false);
+            Overlay11 = await ExplorersOverlay11.OpenFile(Overlay11Path, fs, RomRegion).ConfigureAwait(false);
 
-            MonsterMd ??= await MonsterMDFile.OpenFile(MonsterMdPath, fs).ConfigureAwait(false);
-            MLevel ??= await MLevel.OpenFile(MLevelPath, fs).ConfigureAwait(false);
-            WazaP ??= await WazaP.OpenFile(WazaPPath, fs).ConfigureAwait(false);
-            WazaP2 ??= await WazaP.OpenFile(WazaP2Path, fs).ConfigureAwait(false);
+            MonsterMd = await MonsterMDFile.OpenFile(MonsterMdPath, fs).ConfigureAwait(false);
+            MLevel = await MLevel.OpenFile(MLevelPath, fs).ConfigureAwait(false);
+            WazaP = await WazaP.OpenFile(WazaPPath, fs).ConfigureAwait(false);
+            WazaP2 = await WazaP.OpenFile(WazaP2Path, fs).ConfigureAwait(false);
 
-            if (MdEvo == null && fs.FileExists(MdEvoPath))
+            if (fs.FileExists(MdEvoPath))
             {
                 MdEvo = await MdEvo.OpenFile(MdEvoPath, fs).ConfigureAwait(false);
             }
 
-            TblTalk ??= await TblTalk.OpenFile(TblTalkPath, fs).ConfigureAwait(false);
+            TblTalk = await TblTalk.OpenFile(TblTalkPath, fs).ConfigureAwait(false);
 
             foreach (var (langKey, fileName) in GetCandidateLanguageFiles())
             {
                 string langPath = $"/data/MESSAGE/{fileName}";
-                if (!Languages.ContainsKey(langKey) && fs.FileExists(langPath))
+                if (fs.FileExists(langPath))
                 {
                     Languages[langKey] = await LanguageString.OpenFile(langPath, fs).ConfigureAwait(false);
                 }
             }
 
-            Kao ??= await Kao.OpenFile(KaoPath, fs).ConfigureAwait(false);
-            MonsterBin ??= await BinPack.OpenFile(MonsterBinPath, fs).ConfigureAwait(false);
-            MGroundBin ??= await BinPack.OpenFile(MGroundBinPath, fs).ConfigureAwait(false);
-            MAttackBin ??= await BinPack.OpenFile(MAttackBinPath, fs).ConfigureAwait(false);
+            Kao = await Kao.OpenFile(KaoPath, fs).ConfigureAwait(false);
+            MonsterBin = await BinPack.OpenFile(MonsterBinPath, fs).ConfigureAwait(false);
+            MGroundBin = await BinPack.OpenFile(MGroundBinPath, fs).ConfigureAwait(false);
+            MAttackBin = await BinPack.OpenFile(MAttackBinPath, fs).ConfigureAwait(false);
 
-            if (SprConf.Count == 0 && fs.FileExists(SprConfPath))
+            if (fs.FileExists(SprConfPath))
             {
                 var json = System.Text.Encoding.UTF8.GetString(await fs.ReadAllBytesAsync(SprConfPath).ConfigureAwait(false));
                 SprConf = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, List<string>>>>(json) ?? new();
             }
 
-            IsPokemonDataLoaded = true;
+            Pokemon.Initialize();
             TextStrings.Initialize();
         }
 
@@ -198,116 +166,59 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public override NdsRom ToModel()
         {
-            if (IsPokemonDataLoaded)
-            {
-                Pokemon.CommitPendingEdits();
-                SaveModifiedPokemonFiles();
-                HasPendingPokemonEdits = false;
-            }
+            Pokemon.CommitPendingEdits();
+            SavePokemonFiles();
 
             return base.ToModel();
         }
 
-        private void SaveModifiedPokemonFiles()
+        private void SavePokemonFiles()
         {
             var fs = model.FileSystem;
 
-            if (IsMonsterMdDirty && MonsterMd != null)
-            {
-                fs.WriteAllBytes(MonsterMdPath, MonsterMd.ToByteArray());
-                IsMonsterMdDirty = false;
-            }
+            fs.WriteAllBytes(MonsterMdPath, MonsterMd.ToByteArray());
+            fs.WriteAllBytes(MLevelPath, MLevel.ToByteArray());
+            fs.WriteAllBytes(WazaPPath, WazaP.ToByteArray());
+            fs.WriteAllBytes(WazaP2Path, WazaP2.ToByteArray());
 
-            if (IsMLevelDirty && MLevel != null)
-            {
-                fs.WriteAllBytes(MLevelPath, MLevel.ToByteArray());
-                IsMLevelDirty = false;
-            }
-
-            if (IsWazaPDirty && WazaP != null)
-            {
-                fs.WriteAllBytes(WazaPPath, WazaP.ToByteArray());
-                IsWazaPDirty = false;
-            }
-
-            if (IsWazaP2Dirty && WazaP2 != null)
-            {
-                fs.WriteAllBytes(WazaP2Path, WazaP2.ToByteArray());
-                IsWazaP2Dirty = false;
-            }
-
-            if (IsMdEvoDirty && MdEvo != null)
+            if (MdEvo != null)
             {
                 fs.WriteAllBytes(MdEvoPath, MdEvo.ToByteArray());
-                IsMdEvoDirty = false;
             }
 
-            if (IsTblTalkDirty && TblTalk != null)
-            {
-                fs.WriteAllBytes(TblTalkPath, TblTalk.ToByteArray());
-                IsTblTalkDirty = false;
-            }
+            fs.WriteAllBytes(TblTalkPath, TblTalk.ToByteArray());
 
             foreach (var (langKey, fileName) in GetCandidateLanguageFiles())
             {
-                if (DirtyLanguages.Contains(langKey) && Languages.TryGetValue(langKey, out var langStr))
+                if (Languages.TryGetValue(langKey, out var langStr))
                 {
                     fs.WriteAllBytes($"/data/MESSAGE/{fileName}", langStr.ToByteArray());
 
-                    if (DirtyNameLanguages.Contains(langKey))
+                    var sortFiles = GetSortListFilenames(langKey);
+                    if (sortFiles != null)
                     {
-                        var sortFiles = GetSortListFilenames(langKey);
-                        if (sortFiles != null)
-                        {
-                            var names = langStr.GetStringBlock(LanguageStringBlock.PokemonNames)
-                                .Take(MonsterConstants.DefaultNumEntities)
-                                .ToList();
-                            var (m2n, n2m) = MonsterConstants.RegenerateSortLists(names);
-                            fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.M2N}", m2n.ToByteArray());
-                            fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.N2M}", n2m.ToByteArray());
-                        }
+                        var names = langStr.GetStringBlock(LanguageStringBlock.PokemonNames)
+                            .Take(MonsterConstants.DefaultNumEntities)
+                            .ToList();
+                        var (m2n, n2m) = MonsterConstants.RegenerateSortLists(names);
+                        fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.M2N}", m2n.ToByteArray());
+                        fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.N2M}", n2m.ToByteArray());
                     }
                 }
             }
-            DirtyLanguages.Clear();
-            DirtyNameLanguages.Clear();
 
-            if (IsKaoDirty && Kao != null)
-            {
-                fs.WriteAllBytes(KaoPath, Kao.ToByteArray());
-                IsKaoDirty = false;
-            }
+            fs.WriteAllBytes(KaoPath, Kao.ToByteArray());
+            fs.WriteAllBytes(MonsterBinPath, MonsterBin.ToByteArray());
+            fs.WriteAllBytes(MGroundBinPath, MGroundBin.ToByteArray());
+            fs.WriteAllBytes(MAttackBinPath, MAttackBin.ToByteArray());
 
-            if (IsMonsterBinDirty && MonsterBin != null)
-            {
-                fs.WriteAllBytes(MonsterBinPath, MonsterBin.ToByteArray());
-                IsMonsterBinDirty = false;
-            }
-
-            if (IsMGroundBinDirty && MGroundBin != null)
-            {
-                fs.WriteAllBytes(MGroundBinPath, MGroundBin.ToByteArray());
-                IsMGroundBinDirty = false;
-            }
-
-            if (IsMAttackBinDirty && MAttackBin != null)
-            {
-                fs.WriteAllBytes(MAttackBinPath, MAttackBin.ToByteArray());
-                IsMAttackBinDirty = false;
-            }
-
-            if (IsSprConfDirty)
+            if (fs.FileExists(SprConfPath) || SprConf.Count > 0)
             {
                 string json = JsonConvert.SerializeObject(SprConf, Formatting.Indented);
                 fs.WriteAllBytes(SprConfPath, System.Text.Encoding.UTF8.GetBytes(json));
-                IsSprConfDirty = false;
             }
 
-            if (IsGroundIdleAnimsDirty && Overlay11 != null)
-            {
-                fs.WriteAllBytes(Overlay11Path, Overlay11.ToByteArray());
-                IsGroundIdleAnimsDirty = false;
-            }
+            fs.WriteAllBytes(Overlay11Path, Overlay11.ToByteArray());
         }
 
         public static bool IsOfType(NdsRom rom)
@@ -363,14 +274,5 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 && string.Equals(gameTitle.TrimEnd('\0').Trim(), ExpectedGameTitle, StringComparison.OrdinalIgnoreCase);
         }
 
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing)
-            {
-                Pokemon.Dispose();
-            }
-
-            base.Dispose(disposing);
-        }
     }
 }

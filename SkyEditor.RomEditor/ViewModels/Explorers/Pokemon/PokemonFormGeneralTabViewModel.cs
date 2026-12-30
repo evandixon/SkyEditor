@@ -219,27 +219,17 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                     continue;
                 }
 
-                if (langStr.SetString(LanguageStringBlock.PokemonNames, idx, row.Name))
-                {
-                    rom.DirtyLanguages.Add(row.Language);
-                    rom.DirtyNameLanguages.Add(row.Language);
-                }
-
-                if (langStr.SetString(LanguageStringBlock.PokemonCategories, idx, row.Category))
-                {
-                    rom.DirtyLanguages.Add(row.Language);
-                }
+                langStr.SetString(LanguageStringBlock.PokemonNames, idx, row.Name);
+                langStr.SetString(LanguageStringBlock.PokemonCategories, idx, row.Category);
             }
 
             var e = rom.MonsterMd!.Entries[_form.MdIndex];
-            bool mdChanged = false;
 
             void SetIfChanged<T>(T current, T next, Action<T> apply) where T : IEquatable<T>
             {
                 if (!current.Equals(next))
                 {
                     apply(next);
-                    mdChanged = true;
                 }
             }
 
@@ -291,31 +281,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 SetIfChanged((sbyte)e.ShadowSize, shadow, v => e.ShadowSize = (MonsterMDEntry.PokemonShadowSize)v);
             }
 
-            if (mdChanged)
-            {
-                rom.IsMonsterMdDirty = true;
-            }
-
             if (rom.TblTalk != null && _form.MdIndex < rom.TblTalk.MonsterPersonalities.Count)
             {
-                byte tg = (byte)Math.Clamp(TalkGroup, 0, byte.MaxValue);
-                if (rom.TblTalk.MonsterPersonalities[_form.MdIndex] != tg)
-                {
-                    rom.TblTalk.MonsterPersonalities[_form.MdIndex] = tg;
-                    rom.IsTblTalkDirty = true;
-                }
+                rom.TblTalk.MonsterPersonalities[_form.MdIndex] = (byte)Math.Clamp(TalkGroup, 0, byte.MaxValue);
             }
 
             if (rom.HasChangePokemonGroundAnim && rom.GroundIdleAnims != null && _form.MdIndex < rom.GroundIdleAnims.Entries.Count)
             {
                 if (byte.TryParse(IdleAnimType, out byte animVal))
                 {
-                    var anim = (Overlay11MonsterGroundIdleAnim.GroundIdleAnimType)animVal;
-                    if (rom.GroundIdleAnims.Entries[_form.MdIndex] != anim)
-                    {
-                        rom.GroundIdleAnims.Entries[_form.MdIndex] = anim;
-                        rom.IsGroundIdleAnimsDirty = true;
-                    }
+                    rom.GroundIdleAnims.Entries[_form.MdIndex] = (Overlay11MonsterGroundIdleAnim.GroundIdleAnimType)animVal;
                 }
             }
         }

@@ -86,13 +86,13 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers
         }
 
         [Fact]
-        public void PokemonTab_IsGatedBehindDeveloperMode()
+        public async Task PokemonTab_IsGatedBehindDeveloperMode()
         {
             using var rom = CreateMinimalExplorersRom();
-            var nonDev = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = false });
+            var nonDev = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = false });
             Assert.DoesNotContain(nonDev.Pokemon, nonDev.Tabs);
 
-            var dev = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
+            var dev = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
             Assert.Contains(dev.Pokemon, dev.Tabs);
         }
 
@@ -106,14 +106,11 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers
         }
 
         [Fact]
-        public async Task LazyLoad_Edit_And_ToModel_SavesModifiedFilesAndSortLists()
+        public async Task Load_Edit_And_ToModel_SavesModifiedFilesAndSortLists()
         {
             using var rom = CreateMinimalExplorersRom("C2SE");
-            var vm = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
+            var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
 
-            Assert.False(vm.IsPokemonDataLoaded);
-            await vm.Pokemon.EnsureLoadedAsync();
-            Assert.True(vm.IsPokemonDataLoaded);
             Assert.Equal(2, vm.Pokemon.Forms.Count);
             Assert.Equal("001: Bulbasaur (Male)", vm.Pokemon.Forms[1].DisplayName);
 
@@ -159,8 +156,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers
         public async Task XmlExporter_GeneratesValidXml()
         {
             using var rom = CreateMinimalExplorersRom("C2SE");
-            var vm = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
-            await vm.Pokemon.EnsureLoadedAsync();
+            var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
 
             string xml = vm.Pokemon.MainPage.PokemonData.GenerateXmlExport();
             Assert.Contains("<Pokemon gameVersion=\"EoS_NA\">", xml);
@@ -171,30 +167,14 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers
         public async Task XmlImporter_RoundTripsModifiedXml()
         {
             using var rom = CreateMinimalExplorersRom("C2SE");
-            var vm = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
-            await vm.Pokemon.EnsureLoadedAsync();
+            var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
 
             string xml = vm.Pokemon.MainPage.PokemonData.GenerateXmlExport();
             string modifiedXml = xml.Replace("<Name>Bulbasaur</Name>", "<Name>BulbaTest</Name>");
 
             vm.Pokemon.MainPage.PokemonData.ImportXml(modifiedXml);
 
-            Assert.True(vm.HasUnsavedPokemonChanges);
             Assert.Equal("BulbaTest", vm.PrimaryLanguage!.Items[8734 + 1]);
-        }
-
-        [Fact]
-        public async Task EnsureLoadedAndSelectForm_WithoutEdits_DoesNotMarkDirty()
-        {
-            using var rom = CreateMinimalExplorersRom("C2SE");
-            var vm = new ExplorersSkyRomViewModel(rom, new SkyEditorOptions { DeveloperMode = true });
-
-            await vm.Pokemon.EnsureLoadedAsync();
-            Assert.False(vm.HasUnsavedPokemonChanges);
-
-            vm.Pokemon.SelectForm(1);
-            vm.Pokemon.CommitPendingEdits();
-            Assert.False(vm.HasUnsavedPokemonChanges);
         }
     }
 }

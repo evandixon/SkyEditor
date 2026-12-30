@@ -1,10 +1,9 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
-using System.ComponentModel;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {
-    public class ExplorersSkyPokemonViewModel : SectionViewModel, IDisposable
+    public class ExplorersSkyPokemonViewModel : SectionViewModel
     {
         public sealed class FormListItem
         {
@@ -16,41 +15,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         {
             Rom = rom ?? throw new ArgumentNullException(nameof(rom));
             MainPage = new PokemonMainPageViewModel(this);
-        }
-
-        private readonly List<INotifyPropertyChanged> _trackedFormObjects = [];
-        private bool _isInitializing;
-        private bool _disposed;
-
-        private void UntrackChanges(IEnumerable<object?> targets)
-        {
-            foreach (var target in targets)
-            {
-                if (target is INotifyPropertyChanged npc)
-                {
-                    npc.PropertyChanged -= OnSubViewModelPropertyChanged;
-                }
-            }
-        }
-
-        private void OnSubViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
-        {
-            if (_isInitializing)
-            {
-                return;
-            }
-
-            if (e.PropertyName is nameof(MainPage.PersonalityGroups.SelectedGroup)
-                or nameof(MainPage.PersonalityGroups.SelectedTalkType)
-                or nameof(MainPage.PersonalityGroups.SelectedLanguage)
-                or nameof(MainPage.PersonalityGroups.Entries)
-                or nameof(MainPage.PokemonData.LastExportedXml)
-                or nameof(MainPage.SpriteChecker.Report))
-            {
-                return;
-            }
-
-            Rom.MarkPokemonDataEdited();
         }
 
         public ExplorersSkyRomViewModel Rom { get; }
@@ -77,28 +41,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public int? SelectedMdIndex { get; private set; }
 
-        public async Task EnsureLoadedAsync()
+        internal void Initialize()
         {
-            if (Rom.IsPokemonDataLoaded)
-            {
-                if (Forms.Count == 0)
-                {
-                    RebuildTree();
-                }
-                return;
-            }
-
-            await Rom.EnsurePokemonDataLoadedAsync().ConfigureAwait(false);
-            _isInitializing = true;
-            try
-            {
-                MainPage.InitializeFromRom();
-                RebuildTree();
-            }
-            finally
-            {
-                _isInitializing = false;
-            }
+            MainPage.InitializeFromRom();
+            RebuildTree();
         }
 
         public void SelectForm(int mdIndex)
@@ -109,33 +55,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             CommitPendingEdits();
-            UntrackChanges(_trackedFormObjects);
-            _trackedFormObjects.Clear();
 
             SelectedMdIndex = mdIndex;
             SelectedForm = new PokemonFormViewModel(this, mdIndex);
-            var formTargets = new List<object>
-            {
-                SelectedForm,
-                SelectedForm.General,
-                SelectedForm.Sprites,
-                SelectedForm.Evolution,
-                SelectedForm.ExclusiveItems,
-                SelectedForm.Other,
-                SelectedForm.Stats,
-                SelectedForm.Moves.LevelUpMoves,
-                SelectedForm.Moves.HmTmMoves,
-                SelectedForm.Moves.EggMoves
-            };
-            formTargets.AddRange(SelectedForm.General.Names);
-            foreach (var t in formTargets)
-            {
-                if (t is INotifyPropertyChanged npc)
-                {
-                    npc.PropertyChanged += OnSubViewModelPropertyChanged;
-                    _trackedFormObjects.Add(npc);
-                }
-            }
         }
 
         public void CommitPendingEdits()
@@ -177,20 +99,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
             yield return new CustomFormFieldDefinition(() => Self, nameof(ExplorersSkyPokemonViewModel));
-        }
-
-        public void Dispose()
-        {
-            if (_disposed)
-            {
-                return;
-            }
-
-            _disposed = true;
-            UntrackChanges(MainPage.Tabs);
-            UntrackChanges(_trackedFormObjects);
-            _trackedFormObjects.Clear();
-            GC.SuppressFinalize(this);
         }
     }
 }

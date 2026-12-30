@@ -2,10 +2,7 @@ using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.RomEditor.Models.Common.Structures;
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Models.Explorers.Structures
 {
@@ -171,7 +168,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures
                 moveDataBlockPtr += MoveData.EntrySize;
             }
 
-            while (learnPtrTablePtr + 12 <= sir0.FooterOffset)
+            while (learnPtrTablePtr + 12 <= sir0.SubHeaderOffset)
             {
                 int currentLearnPtr = await sir0.Data.ReadInt32Async(learnPtrTablePtr).ConfigureAwait(false);
                 learnPtrTablePtr += 4;

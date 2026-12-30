@@ -143,7 +143,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             if (!list.SequenceEqual(nextIds))
             {
                 tbl.Groups[_selectedGroup][talkType] = nextIds;
-                rom.IsTblTalkDirty = true;
             }
 
             rom.Languages.TryGetValue(_selectedLanguage, out var lang);
@@ -152,11 +151,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             foreach (var row in Entries)
             {
                 ushort id = (ushort)Math.Clamp(row.StringId, 0, ushort.MaxValue);
-
-                if (lang != null && lang.SetString(block, id, row.Text))
-                {
-                    rom.DirtyLanguages.Add(_selectedLanguage);
-                }
+                lang?.SetString(block, id, row.Text);
             }
         }
 

@@ -76,7 +76,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 throw new InvalidOperationException("monster.md is not loaded.");
             }
 
-            var result = MonsterXmlImporter.ImportXml(
+            MonsterXmlImporter.ImportXml(
                 xml,
                 rom.MonsterMd,
                 rom.HasExpandPokeList,
@@ -88,23 +88,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 rom.Kao,
                 rom.TblTalk,
                 rom.GroundIdleAnims);
-
-            if (result.MonsterMdModified) rom.IsMonsterMdDirty = true;
-            if (result.MLevelModified) rom.IsMLevelDirty = true;
-            if (result.WazaPEosModified) rom.IsWazaPDirty = true;
-            if (result.WazaPEotModified) rom.IsWazaP2Dirty = true;
-            if (result.KaoModified) rom.IsKaoDirty = true;
-            if (result.TblTalkModified) rom.IsTblTalkDirty = true;
-            if (result.IdleAnimsModified) rom.IsGroundIdleAnimsDirty = true;
-
-            foreach (var lang in result.ModifiedLanguages)
-            {
-                rom.DirtyLanguages.Add(lang);
-            }
-            foreach (var lang in result.ModifiedNameLanguages)
-            {
-                rom.DirtyNameLanguages.Add(lang);
-            }
 
             _main.InitializeFromRom();
             _main.Parent.RebuildTree();

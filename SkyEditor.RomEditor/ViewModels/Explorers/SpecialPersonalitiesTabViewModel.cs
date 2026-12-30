@@ -49,12 +49,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
             for (int i = 0; i < Math.Min(Entries.Count, TblTalk.SpecialPersonalitiesCount); i++)
             {
-                byte val = (byte)Math.Clamp(Entries[i].Personality, 0, byte.MaxValue);
-                if (tbl.SpecialPersonalities[i] != val)
-                {
-                    tbl.SpecialPersonalities[i] = val;
-                    _main.Parent.Rom.IsTblTalkDirty = true;
-                }
+                tbl.SpecialPersonalities[i] = (byte)Math.Clamp(Entries[i].Personality, 0, byte.MaxValue);
             }
         }
 

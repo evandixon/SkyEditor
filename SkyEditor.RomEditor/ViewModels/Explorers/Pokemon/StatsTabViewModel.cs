@@ -60,7 +60,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 l.DefenseGrowth = (byte)Math.Clamp(row.DefenseGrowth, 0, byte.MaxValue);
                 l.SpecialDefenseGrowth = (byte)Math.Clamp(row.SpecialDefenseGrowth, 0, byte.MaxValue);
             }
-            rom.IsMLevelDirty = true;
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

@@ -9,13 +9,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
 
         private readonly LanguageString model;
         private readonly string? headerName;
-        private readonly Action<int>? onEntryChanged;
 
-        public LanguageStringViewModel(LanguageString model, string? headerName = null, Action<int>? onEntryChanged = null)
+        public LanguageStringViewModel(LanguageString model, string? headerName = null)
         {
             this.model = model ?? throw new ArgumentNullException(nameof(model));
             this.headerName = headerName;
-            this.onEntryChanged = onEntryChanged;
 
             var blocks = model.GetAllStringBlocks();
             int count = model.Items.Count;
@@ -103,7 +101,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
                 !string.Equals(model.Items[entry.Index], entry.Value, StringComparison.Ordinal))
             {
                 model.Items[entry.Index] = entry.Value;
-                onEntryChanged?.Invoke(entry.Index);
             }
         }
 

@@ -155,12 +155,12 @@ namespace SkyEditor.RomEditor.Models.Explorers.Structures.Monster
                     if (ge.ExclusiveItems.Count > 2) e.ExclusiveItem3 = ge.ExclusiveItems[2];
                     if (ge.ExclusiveItems.Count > 3) e.ExclusiveItem4 = ge.ExclusiveItems[3];
 
-                    e.Bitfield1_0 = ge.Bitfield.Unk0;
-                    e.Bitfield1_1 = ge.Bitfield.Unk1;
-                    e.Bitfield1_2 = ge.Bitfield.Unk2;
-                    e.Bitfield1_3 = ge.Bitfield.Unk3;
+                    e.Bitfield1Bit0 = ge.Bitfield.Unk0;
+                    e.Bitfield1Bit1 = ge.Bitfield.Unk1;
+                    e.Bitfield1Bit2 = ge.Bitfield.Unk2;
+                    e.Bitfield1Bit3 = ge.Bitfield.Unk3;
                     e.CanMove = ge.Bitfield.CanMove;
-                    e.Bitfield1_5 = ge.Bitfield.Unk5;
+                    e.Bitfield1Bit5 = ge.Bitfield.Unk5;
                     e.CanEvolve = ge.Bitfield.CanEvolve;
                     e.ItemRequiredForSpawning = ge.Bitfield.ItemRequiredForSpawning;
 

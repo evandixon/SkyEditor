@@ -67,7 +67,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                     entry.BodySize = minBodySize;
                 }
 
-                rom.IsMonsterMdDirty = true;
                 updated++;
             }
 

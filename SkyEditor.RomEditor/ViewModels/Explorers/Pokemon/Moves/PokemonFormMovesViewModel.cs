@@ -9,9 +9,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
             Form = form ?? throw new ArgumentNullException(nameof(form));
             IsEditable = isEditable;
 
-            LevelUpMoves = new LevelUpMovesTabViewModel(form, isEditable);
-            HmTmMoves = new MoveListTabViewModel(form, "HM/TM", isEgg: false, isEditable);
-            EggMoves = new MoveListTabViewModel(form, "Egg", isEgg: true, isEditable);
+            var wazaP = form.Parent.Rom.WazaP;
+            var learnset = form.MdIndex >= 0 && form.MdIndex < wazaP.PokemonLearnsets.Count
+                ? wazaP.PokemonLearnsets[form.MdIndex]
+                : null;
+
+            LevelUpMoves = new LevelUpMovesTabViewModel(form, learnset?.LevelUpMoves, isEditable);
+            HmTmMoves = new MoveListTabViewModel(form, "HM/TM", learnset?.TMMoves, isEditable);
+            EggMoves = new MoveListTabViewModel(form, "Egg", learnset?.EggMoves, isEditable);
 
             Tabs = [LevelUpMoves, HmTmMoves, EggMoves];
         }

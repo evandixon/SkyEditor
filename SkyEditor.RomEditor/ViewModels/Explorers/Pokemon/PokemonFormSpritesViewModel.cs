@@ -128,7 +128,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             byte[] compressed = Pkdpx.Compress(sir0);
             EnsureSubFileSlot(_rom.MonsterBin, spriteIndex);
             _rom.MonsterBin.SubFiles[spriteIndex] = compressed;
-            _rom.IsMonsterBinDirty = true;
         }
 
         public void SaveWanToMAttackBin(int spriteIndex, Wan wan)
@@ -138,7 +137,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             byte[] compressed = Pkdpx.Compress(sir0);
             EnsureSubFileSlot(_rom.MAttackBin, spriteIndex);
             _rom.MAttackBin.SubFiles[spriteIndex] = compressed;
-            _rom.IsMAttackBinDirty = true;
         }
 
         public void SaveWanToMGroundBin(int spriteIndex, Wan wan)
@@ -147,7 +145,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             byte[] sir0 = wan.ToByteArray();
             EnsureSubFileSlot(_rom.MGroundBin, spriteIndex);
             _rom.MGroundBin.SubFiles[spriteIndex] = sir0;
-            _rom.IsMGroundBinDirty = true;
         }
 
         private static Wan? LoadCompressedSir0Wan(BinPack? pack, int spriteIndex)
@@ -266,7 +263,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             if (imported.ShadowSize.HasValue && _rom.MonsterMd != null)
             {
                 _rom.MonsterMd.Entries[Form.MdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)imported.ShadowSize.Value;
-                _rom.IsMonsterMdDirty = true;
             }
 
             if (animNames.Count > 0)
@@ -274,7 +270,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 _rom.SprConf[SpriteIndex.ToString()] = animNames.ToDictionary(
                     kvp => kvp.Key.ToString(),
                     kvp => kvp.Value.ToList());
-                _rom.IsSprConfDirty = true;
             }
         }
 

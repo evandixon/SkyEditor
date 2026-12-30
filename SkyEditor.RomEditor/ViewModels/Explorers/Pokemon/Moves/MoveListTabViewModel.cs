@@ -1,31 +1,33 @@
 using Mimeo.DynamicUI;
+using SkyEditor.RomEditor.Models.Explorers.Structures;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
     public class MoveListTabViewModel : SectionViewModel
     {
-        private readonly PokemonFormViewModel _form;
-        private readonly bool _isEgg;
-        private readonly bool _isEditable;
-        private readonly List<ListItem> _moveOptions;
+        protected readonly PokemonFormViewModel Form;
+        protected readonly bool IsEditable;
+        protected readonly List<ListItem> MoveOptions;
+        private readonly List<ushort>? _moves;
 
-        public MoveListTabViewModel(PokemonFormViewModel form, string headerName, bool isEgg, bool isEditable)
+        protected MoveListTabViewModel(PokemonFormViewModel form, string headerName, bool isEditable)
         {
-            _form = form;
+            Form = form ?? throw new ArgumentNullException(nameof(form));
             HeaderName = headerName;
-            _isEgg = isEgg;
-            _isEditable = isEditable;
-            _moveOptions = LevelUpMovesTabViewModel.BuildMoveOptions(form.Parent.Rom);
+            IsEditable = isEditable;
+            MoveOptions = BuildMoveOptions(form.Parent.Rom);
+        }
 
-            var wazaP = form.Parent.Rom.WazaP;
-            if (wazaP != null && form.MdIndex >= 0 && form.MdIndex < wazaP.PokemonLearnsets.Count)
+        public MoveListTabViewModel(PokemonFormViewModel form, string headerName, List<ushort>? moves, bool isEditable)
+            : this(form, headerName, isEditable)
+        {
+            _moves = moves;
+            if (_moves != null)
             {
-                var ls = wazaP.PokemonLearnsets[form.MdIndex];
-                var ids = isEgg ? ls.EggMoves : ls.TMMoves;
-                foreach (ushort moveId in ids)
+                foreach (ushort moveId in _moves)
                 {
-                    Entries.Add(new MoveRow(_moveOptions)
+                    Entries.Add(new MoveRow(MoveOptions)
                     {
                         MoveId = moveId.ToString()
                     });
@@ -37,32 +39,34 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
         public override bool HideFieldNames => true;
         public List<MoveRow> Entries { get; } = [];
 
-        public void CommitToModel()
+        internal static List<ListItem> BuildMoveOptions(ExplorersSkyRomViewModel rom)
         {
-            var rom = _form.Parent.Rom;
-            if (!_isEditable || rom.WazaP == null || _form.MdIndex < 0 || _form.MdIndex >= rom.WazaP.PokemonLearnsets.Count)
+            var moveNames = rom.PrimaryLanguage?.GetStringBlock(LanguageStringBlock.MoveNames);
+            int count = moveNames?.Count ?? 559;
+            var list = new List<ListItem>(count);
+            for (int i = 0; i < count; i++)
+            {
+                string name = moveNames != null && i < moveNames.Count ? moveNames[i] : $"Move {i}";
+                list.Add(new ListItem($"{i}: {name}", i.ToString()));
+            }
+            return list;
+        }
+
+        public virtual void CommitToModel()
+        {
+            if (!IsEditable || _moves == null)
             {
                 return;
             }
 
-            var ls = rom.WazaP.PokemonLearnsets[_form.MdIndex];
-            var updated = Entries
-                .Select(r => ushort.TryParse(r.MoveId, out ushort id) ? id : (ushort)0)
-                .ToList();
-            if (_isEgg)
-            {
-                ls.EggMoves = updated;
-            }
-            else
-            {
-                ls.TMMoves = updated;
-            }
-            rom.IsWazaPDirty = true;
+            _moves.Clear();
+            _moves.AddRange(Entries
+                .Select(r => ushort.TryParse(r.MoveId, out ushort id) ? id : (ushort)0));
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return _isEditable
+            yield return IsEditable
                 ? Table(() => Entries, TableEditMode.FullInline)
                 : TableFieldDefinition.Create(() => Entries);
         }

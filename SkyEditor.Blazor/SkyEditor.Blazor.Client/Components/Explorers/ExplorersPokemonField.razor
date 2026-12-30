@@ -16,13 +16,6 @@
 {
     <RadzenText TextStyle="TextStyle.Body2">No Pokémon data available.</RadzenText>
 }
-else if (_isLoading)
-{
-    <RadzenStack AlignItems="AlignItems.Center" JustifyContent="JustifyContent.Center" Class="pokemon-loading">
-        <RadzenProgressBarCircular ShowValue="false" Mode="ProgressBarMode.Indeterminate" />
-        <RadzenText TextStyle="TextStyle.Body2">Loading Pokémon data...</RadzenText>
-    </RadzenStack>
-}
 else
 {
     <div class="pokemon-split-container">
@@ -74,29 +67,8 @@ else
 }
 
 @code {
-    private bool _isLoading;
-    private ExplorersSkyPokemonViewModel? _loadedVm;
     private string? _statusMessage;
     private AlertStyle _statusAlertStyle = AlertStyle.Info;
-
-    protected override async Task OnParametersSetAsync()
-    {
-        await base.OnParametersSetAsync();
-        var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
-        if (vm != null && !ReferenceEquals(_loadedVm, vm))
-        {
-            _loadedVm = vm;
-            _isLoading = true;
-            try
-            {
-                await vm.EnsureLoadedAsync();
-            }
-            finally
-            {
-                _isLoading = false;
-            }
-        }
-    }
 
     private async Task OpenExportModalAsync(ExplorersSkyPokemonViewModel vm)
     {

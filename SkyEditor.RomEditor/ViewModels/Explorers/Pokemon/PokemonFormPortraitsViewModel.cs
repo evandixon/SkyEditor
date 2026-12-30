@@ -51,7 +51,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             Form.Parent.Rom.Kao!.Entries[KaoEntryId][subIndex] = KaoImage.FromSKBitmap(bmp);
-            Form.Parent.Rom.IsKaoDirty = true;
         }
 
         public void ClearSlot(int subIndex)
@@ -62,7 +61,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
 
             Form.Parent.Rom.Kao!.Entries[KaoEntryId][subIndex] = null;
-            Form.Parent.Rom.IsKaoDirty = true;
         }
 
         public byte[]? ExportSheetPng()
@@ -167,8 +165,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                     slots[slot] = hasPixels ? KaoImage.FromSKBitmap(tile) : null;
                 }
             }
-
-            Form.Parent.Rom.IsKaoDirty = true;
         }
 
         public void ExportToDirectory(string directoryPath)
