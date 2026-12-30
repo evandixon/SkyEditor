@@ -132,7 +132,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return lang?.GetString(LanguageStringBlock.PokemonNames, idx) ?? $"Pokemon {idx}";
             }
 
-            for (int mdIndex = 1; mdIndex < _monsterMd.Entries.Count; mdIndex++)
+            for (int mdIndex = 0; mdIndex < _monsterMd.Entries.Count; mdIndex++)
             {
                 var entry = _monsterMd.Entries[mdIndex];
                 int nameIdx = expand ? mdIndex : (mdIndex % numEntities);

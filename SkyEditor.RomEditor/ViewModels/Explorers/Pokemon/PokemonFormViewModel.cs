@@ -71,7 +71,32 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                     }
                 });
 
-            Tabs = [General, Graph, Stats, Moves, Portraits, Sprites, Personality, Evolution, ExclusiveItems, Other];
+            bool hasLevelStats = (mdIndex - 1) >= 0 && (mdIndex - 1) < mLevel.Entries.Count;
+            bool hasMoves = mdIndex >= 0 && mdIndex < wazaP.PokemonLearnsets.Count;
+            bool hasPersonality = mdIndex >= 0 && mdIndex < tblTalk.MonsterPersonalities.Count;
+
+            Tabs = [General];
+            if (hasLevelStats)
+            {
+                Tabs.Add(Graph);
+                Tabs.Add(Stats);
+            }
+            if (hasMoves)
+            {
+                Tabs.Add(Moves);
+            }
+            if (Portraits.IsValidEntry)
+            {
+                Tabs.Add(Portraits);
+            }
+            Tabs.Add(Sprites);
+            if (hasPersonality)
+            {
+                Tabs.Add(Personality);
+            }
+            Tabs.Add(Evolution);
+            Tabs.Add(ExclusiveItems);
+            Tabs.Add(Other);
         }
 
         private readonly bool _hasExpandPokeList;

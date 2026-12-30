@@ -14,7 +14,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
 {
     public class ExplorersSkyPokemonViewModelTests
     {
-        private static NdsRom CreateMinimalExplorersRom(string gameCode = "C2SE")
+        private static NdsRom CreateMinimalExplorersRom(string gameCode = "C2SE", WazaP? wazaP = null, MLevel? mLevel = null)
         {
             var fs = new InMemoryFileSystem();
             var headerBytes = new byte[0x200];
@@ -74,10 +74,10 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             fs.WriteAllBytes("/data/BALANCE/st_m2n_j.bin", new byte[554 * 2]);
             fs.WriteAllBytes("/data/BALANCE/st_n2m_j.bin", new byte[600 * 2]);
 
-            fs.WriteAllBytes("/data/BALANCE/m_level.bin", new MLevel().ToByteArray());
-            var emptyWazaP = new WazaP();
-            fs.WriteAllBytes("/data/BALANCE/waza_p.bin", emptyWazaP.ToByteArray());
-            fs.WriteAllBytes("/data/BALANCE/waza_p2.bin", emptyWazaP.ToByteArray());
+            fs.WriteAllBytes("/data/BALANCE/m_level.bin", (mLevel ?? new MLevel()).ToByteArray());
+            var effectiveWazaP = wazaP ?? new WazaP();
+            fs.WriteAllBytes("/data/BALANCE/waza_p.bin", effectiveWazaP.ToByteArray());
+            fs.WriteAllBytes("/data/BALANCE/waza_p2.bin", effectiveWazaP.ToByteArray());
             var kao = new Kao();
             kao.Entries.Add(new KaoImage?[Kao.SubEntriesPerPokemon]);
             fs.WriteAllBytes("/data/FONT/kaomado.kao", kao.ToByteArray());
@@ -115,8 +115,9 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             using var rom = CreateMinimalExplorersRom("C2SE");
             var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
 
-            Assert.Single(vm.Pokemon.Forms);
-            Assert.Equal("001: Bulbasaur (Male)", vm.Pokemon.Forms[0].DisplayName);
+            Assert.Equal(2, vm.Pokemon.Forms.Count);
+            Assert.Equal("000: ?????????? (Invalid)", vm.Pokemon.Forms[0].DisplayName);
+            Assert.Equal("001: Bulbasaur (Male)", vm.Pokemon.Forms[1].DisplayName);
 
             vm.Pokemon.SelectForm(1);
             Assert.NotNull(vm.Pokemon.SelectedForm);
@@ -192,6 +193,46 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             Assert.NotNull(moves.LevelUpMoves.GetType().GetProperty("Entries"));
             Assert.NotNull(moves.HmTmMoves.GetType().GetProperty("Entries"));
             Assert.NotNull(moves.EggMoves.GetType().GetProperty("Entries"));
+        }
+
+        [Fact]
+        public async Task Index0_IsEditable_AndHidesUnsupportedTabs()
+        {
+            var wazaP = new WazaP();
+            wazaP.PokemonLearnsets.Add(new WazaP.PokemonMoves());
+            wazaP.PokemonLearnsets.Add(new WazaP.PokemonMoves());
+
+            var mLevel = new MLevel();
+            mLevel.Entries.Add(new MLevel.PokemonStatGrowth());
+
+            using var rom = CreateMinimalExplorersRom("C2SE", wazaP, mLevel);
+
+            var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
+
+            vm.Pokemon.SelectForm(0);
+            var form0 = vm.Pokemon.SelectedForm!;
+            Assert.Contains(form0.General, form0.Tabs);
+            Assert.Contains(form0.Moves, form0.Tabs);
+            Assert.Contains(form0.Sprites, form0.Tabs);
+            Assert.Contains(form0.Personality, form0.Tabs);
+            Assert.Contains(form0.Evolution, form0.Tabs);
+            Assert.Contains(form0.ExclusiveItems, form0.Tabs);
+            Assert.Contains(form0.Other, form0.Tabs);
+            Assert.DoesNotContain(form0.Graph, form0.Tabs);
+            Assert.DoesNotContain(form0.Stats, form0.Tabs);
+            Assert.DoesNotContain(form0.Portraits, form0.Tabs);
+
+            form0.General.BaseHP = 123;
+            vm.ToModel();
+
+            var reloadedMd = await MonsterMDFile.OpenFile("/data/BALANCE/monster.md", rom.FileSystem);
+            Assert.Equal((ushort)123, reloadedMd.Entries[0].BaseHP);
+
+            vm.Pokemon.SelectForm(1);
+            var form1 = vm.Pokemon.SelectedForm!;
+            Assert.Contains(form1.Graph, form1.Tabs);
+            Assert.Contains(form1.Stats, form1.Tabs);
+            Assert.Contains(form1.Portraits, form1.Tabs);
         }
     }
 }
