@@ -113,5 +113,48 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Monster
             Assert.NotNull(zip.GetEntry("Walk-Offsets.png"));
             Assert.NotNull(zip.GetEntry("Walk-Shadow.png"));
         }
+
+        [Fact]
+        public void GetDefaultAnimationName_ReturnsExpectedNamesFromDefaultSpriteAnims()
+        {
+            Assert.Equal("EventSleep", SpriteBotZipConverter.GetDefaultAnimationName(4, 13));
+            Assert.Equal("Kick", SpriteBotZipConverter.GetDefaultAnimationName(4, 2));
+            Assert.Equal("Walk", SpriteBotZipConverter.GetDefaultAnimationName(0, 0));
+            Assert.Equal("Shake", SpriteBotZipConverter.GetDefaultAnimationName(0, 4));
+            Assert.Equal("Anim37", SpriteBotZipConverter.GetDefaultAnimationName(4, 37));
+        }
+
+        [Fact]
+        public void ReadAnimNamesFromZip_ResolvesByIndexAndByDefaultNameFallback()
+        {
+            byte[] zipBytes;
+            using (var ms = new MemoryStream())
+            {
+                using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
+                {
+                    var xmlEntry = zip.CreateEntry("AnimData.xml");
+                    using var sw = new StreamWriter(xmlEntry.Open());
+                    sw.Write("""
+                        <?xml version="1.0" ?>
+                        <AnimData>
+                          <Anims>
+                            <Anim>
+                              <Name>CustomWalk</Name>
+                              <Index>0</Index>
+                            </Anim>
+                            <Anim>
+                              <Name>EventSleep</Name>
+                            </Anim>
+                          </Anims>
+                        </AnimData>
+                        """);
+                }
+                zipBytes = ms.ToArray();
+            }
+
+            var names = SpriteBotZipConverter.ReadAnimNamesFromZip(zipBytes, spriteIndex: 4);
+            Assert.Equal(["CustomWalk"], names[0]);
+            Assert.Equal(["EventSleep"], names[13]);
+        }
     }
 }

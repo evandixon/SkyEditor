@@ -5,6 +5,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
+using System.Reflection;
+using System.Text.Json;
 using System.Xml;
 using System.Xml.Serialization;
 
@@ -44,13 +46,60 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             public Bounds Shift(int dx, int dy) => new(X1 + dx, Y1 + dy, X2 + dx, Y2 + dy);
         }
 
+        private sealed class DefaultSpriteAnimsEntry
+        {
+            public int Index { get; set; }
+            public string Name { get; set; } = string.Empty;
+            public List<string?> Animations { get; set; } = [];
+        }
+
+        private static readonly Lazy<IReadOnlyList<DefaultSpriteAnimsEntry?>> DefaultSpriteAnims = new(LoadDefaultSpriteAnims);
+
+        private static readonly JsonSerializerOptions DefaultSpriteAnimsJsonOptions = new()
+        {
+            PropertyNameCaseInsensitive = true
+        };
+
+        private static IReadOnlyList<DefaultSpriteAnimsEntry?> LoadDefaultSpriteAnims()
+        {
+            var assembly = Assembly.GetExecutingAssembly();
+            const string resourceName = "SkyEditor.RomEditor.Models.Explorers.Monster.DefaultSpriteAnims.json";
+            using var stream = assembly.GetManifestResourceStream(resourceName);
+            if (stream == null)
+            {
+                return [];
+            }
+
+            return JsonSerializer.Deserialize<List<DefaultSpriteAnimsEntry?>>(stream, DefaultSpriteAnimsJsonOptions) ?? [];
+        }
+
+        public static string GetDefaultAnimationName(int spriteIndex, int animIndex)
+        {
+            var entries = DefaultSpriteAnims.Value;
+            if (spriteIndex >= 0 && spriteIndex < entries.Count)
+            {
+                var sprite = entries[spriteIndex];
+                if (sprite != null && animIndex >= 0 && animIndex < sprite.Animations.Count)
+                {
+                    string? raw = sprite.Animations[animIndex];
+                    if (!string.IsNullOrWhiteSpace(raw))
+                    {
+                        int slashIdx = raw.IndexOf('/');
+                        return slashIdx > 0 ? raw[..slashIdx] : raw;
+                    }
+                }
+            }
+
+            return GetDefaultAnimationName(animIndex);
+        }
+
         public static string GetDefaultAnimationName(int index) => index switch
         {
             0 => "Walk",
             1 => "Attack",
             2 => "Strike",
             3 => "Shoot",
-            4 => "Shake",
+            4 => "SpAttack",
             5 => "Sleep",
             6 => "Hurt",
             7 => "Idle",
@@ -59,28 +108,6 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             10 => "Hop",
             11 => "Charge",
             12 => "Rotate",
-            13 => "EventSleep",
-            14 => "Wake",
-            15 => "Eat",
-            16 => "Tumble",
-            17 => "Pose",
-            18 => "Pull",
-            19 => "Pain",
-            20 => "Float",
-            21 => "DeepBreath",
-            22 => "Nod",
-            23 => "Sit",
-            24 => "LookUp",
-            25 => "Sink",
-            26 => "Trip",
-            27 => "Laying",
-            28 => "LeapForth",
-            29 => "Head",
-            30 => "Cringe",
-            31 => "LostBalance",
-            32 => "TumbleBack",
-            33 => "Faint",
-            34 => "HitGround",
             _ => $"Anim{index}"
         };
 
@@ -288,12 +315,13 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             Wan? ground,
             Wan? attack,
             sbyte shadowSize,
-            IReadOnlyDictionary<string, List<string>>? sprConf)
+            IReadOnlyDictionary<string, List<string>>? sprConf,
+            int spriteIndex = -1)
         {
             using var ms = new MemoryStream();
             using (var zip = new ZipArchive(ms, ZipArchiveMode.Create, leaveOpen: true))
             {
-                ExportCore(dungeon, ground, attack, shadowSize, sprConf, (name, data) => AddZipEntry(zip, name, data));
+                ExportCore(dungeon, ground, attack, shadowSize, sprConf, spriteIndex, (name, data) => AddZipEntry(zip, name, data));
             }
             return ms.ToArray();
         }
@@ -304,10 +332,11 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             Wan? ground,
             Wan? attack,
             sbyte shadowSize,
-            IReadOnlyDictionary<string, List<string>>? sprConf)
+            IReadOnlyDictionary<string, List<string>>? sprConf,
+            int spriteIndex = -1)
         {
             Directory.CreateDirectory(directoryPath);
-            ExportCore(dungeon, ground, attack, shadowSize, sprConf,
+            ExportCore(dungeon, ground, attack, shadowSize, sprConf, spriteIndex,
                 (name, data) => File.WriteAllBytes(Path.Combine(directoryPath, name), data));
         }
 
@@ -317,6 +346,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             Wan? attack,
             sbyte shadowSize,
             IReadOnlyDictionary<string, List<string>>? sprConf,
+            int spriteIndex,
             Action<string, byte[]> writeEntry)
         {
             var merged = MergeWan(dungeon, ground, attack);
@@ -344,7 +374,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     sprConf?.TryGetValue(animIdx.ToString(), out confNames);
                     string primaryName = confNames != null && confNames.Count > 0
                         ? SanitizeAnimName(confNames[0], animIdx)
-                        : GetDefaultAnimationName(animIdx);
+                        : GetDefaultAnimationName(spriteIndex, animIdx);
 
                     var duplicate = exportedGroups.FirstOrDefault(eg => AreAnimGroupsEqual(eg.Group, group));
                     if (duplicate.Group != null)
@@ -558,7 +588,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             });
         }
 
-        public static IReadOnlyDictionary<int, List<string>> ReadAnimNamesFromZip(byte[] zipBytes)
+        public static IReadOnlyDictionary<int, List<string>> ReadAnimNamesFromZip(byte[] zipBytes, int spriteIndex = -1)
         {
             using var ms = new MemoryStream(zipBytes);
             using var zip = new ZipArchive(ms, ZipArchiveMode.Read);
@@ -566,18 +596,18 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                 string.Equals(Path.GetFileName(e.FullName), "AnimData.xml", StringComparison.OrdinalIgnoreCase));
             if (entry == null) return new Dictionary<int, List<string>>();
             using var s = entry.Open();
-            return DeserializeAnimNames(s);
+            return DeserializeAnimNames(s, spriteIndex);
         }
 
-        public static IReadOnlyDictionary<int, List<string>> ReadAnimNamesFromDirectory(string directoryPath)
+        public static IReadOnlyDictionary<int, List<string>> ReadAnimNamesFromDirectory(string directoryPath, int spriteIndex = -1)
         {
             string xmlPath = Path.Combine(directoryPath, "AnimData.xml");
             if (!File.Exists(xmlPath)) return new Dictionary<int, List<string>>();
             using var s = File.OpenRead(xmlPath);
-            return DeserializeAnimNames(s);
+            return DeserializeAnimNames(s, spriteIndex);
         }
 
-        private static IReadOnlyDictionary<int, List<string>> DeserializeAnimNames(Stream xmlStream)
+        private static IReadOnlyDictionary<int, List<string>> DeserializeAnimNames(Stream xmlStream, int spriteIndex = -1)
         {
             var serializer = new XmlSerializer(typeof(SpriteBotAnimDataXml));
             if (serializer.Deserialize(xmlStream) is not SpriteBotAnimDataXml animData)
@@ -590,13 +620,22 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
 
             foreach (var anim in animData.Anims)
             {
-                if (anim.Index >= 0 && !string.IsNullOrWhiteSpace(anim.Name))
+                if (string.IsNullOrWhiteSpace(anim.Name))
                 {
-                    nameToIndex[anim.Name] = anim.Index;
-                    if (!map.TryGetValue(anim.Index, out var list))
+                    continue;
+                }
+
+                int idx = anim.Index >= 0
+                    ? anim.Index
+                    : (string.IsNullOrWhiteSpace(anim.CopyOf) ? ResolveAnimationIndexByName(anim.Name, spriteIndex) : -1);
+
+                if (idx >= 0)
+                {
+                    nameToIndex[anim.Name] = idx;
+                    if (!map.TryGetValue(idx, out var list))
                     {
                         list = [];
-                        map[anim.Index] = list;
+                        map[idx] = list;
                     }
                     if (!list.Contains(anim.Name, StringComparer.OrdinalIgnoreCase))
                     {
@@ -618,6 +657,36 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             }
 
             return map;
+        }
+
+        private static int ResolveAnimationIndexByName(string animName, int spriteIndex)
+        {
+            var entries = DefaultSpriteAnims.Value;
+            if (spriteIndex >= 0 && spriteIndex < entries.Count && entries[spriteIndex] is { } sprite)
+            {
+                for (int i = 0; i < sprite.Animations.Count; i++)
+                {
+                    string? raw = sprite.Animations[i];
+                    if (string.IsNullOrWhiteSpace(raw)) continue;
+                    foreach (string part in raw.Split('/'))
+                    {
+                        if (string.Equals(part.Trim(), animName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            return i;
+                        }
+                    }
+                }
+            }
+
+            for (int i = 0; i < MaxAnims; i++)
+            {
+                if (string.Equals(GetDefaultAnimationName(i), animName, StringComparison.OrdinalIgnoreCase))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
         }
 
         private static (Wan Wan, sbyte? ShadowSize) ImportCore(Func<string, byte[]?> readEntry)

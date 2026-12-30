@@ -23,9 +23,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private readonly MdEvo? _mdEvo;
         private readonly TblTalk _tblTalk;
         private readonly Kao _kao;
-        private readonly BinPack _monsterBin;
-        private readonly BinPack _mGroundBin;
-        private readonly BinPack _mAttackBin;
+        private readonly WanPack _monsterBin;
+        private readonly WanPack _mGroundBin;
+        private readonly WanPack _mAttackBin;
         private readonly Dictionary<string, Dictionary<string, List<string>>> _sprConf;
         private readonly Dictionary<string, LanguageString> _languages;
 
@@ -38,9 +38,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MdEvo? mdEvo,
             TblTalk tblTalk,
             Kao kao,
-            BinPack monsterBin,
-            BinPack mGroundBin,
-            BinPack mAttackBin,
+            WanPack monsterBin,
+            WanPack mGroundBin,
+            WanPack mAttackBin,
             Dictionary<string, Dictionary<string, List<string>>> sprConf,
             Dictionary<string, LanguageString> languages)
         {

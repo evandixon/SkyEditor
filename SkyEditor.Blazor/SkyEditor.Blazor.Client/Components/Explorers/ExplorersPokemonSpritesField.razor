@@ -79,7 +79,7 @@ else
         {
             <RadzenTabs>
                 <Tabs>
-                    @foreach (var archive in vm.GetSpriteArchives())
+                    @foreach (var archive in _archives)
                     {
                         <RadzenTabsItem Text="@archive.DisplayName">
                             <RadzenStack Gap="0.75rem" Class="rz-pt-2">
@@ -98,26 +98,39 @@ else
                                                   Click="@(() => OnImportWanClickedAsync(vm, archive.Kind, archive.DisplayName))" />
                                 </RadzenStack>
 
-                                <RadzenRow Gap="0.75rem">
+                                <RadzenStack Gap="0.75rem">
                                     @foreach (var anim in _animations.Where(a => a.ArchiveKind == archive.Kind))
                                     {
-                                        <RadzenColumn Size="6" SizeSM="4" SizeMD="3" SizeLG="2">
-                                            <RadzenCard Class="sprite-anim-card">
-                                                <RadzenStack Gap="0.35rem" AlignItems="AlignItems.Center">
-                                                    <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 sprite-anim-title">@($"{anim.AnimIndex}: {anim.Name}")</RadzenText>
-                                                    @if (!string.IsNullOrEmpty(anim.CurrentFrameBase64))
+                                        <RadzenCard Class="sprite-anim-card">
+                                            <RadzenStack Gap="0.5rem">
+                                                <RadzenText TextStyle="TextStyle.Subtitle2" class="rz-m-0 sprite-anim-title">@($"{anim.AnimIndex}: {anim.Name}")</RadzenText>
+                                                <div class="sprite-dir-row">
+                                                    @foreach (var dir in anim.Directions)
                                                     {
-                                                        <div class="sprite-anim-frame-box" style="@($"width: {_maxFrameWidth}px; height: {_maxFrameHeight}px;")">
-                                                            <img src="data:image/png;base64,@anim.CurrentFrameBase64"
-                                                                 alt="@($"{anim.ArchiveLabel} {anim.Name}")"
-                                                                 class="sprite-anim-img" />
-                                                        </div>
+                                                        <RadzenStack Gap="0.25rem" AlignItems="AlignItems.Center" Class="sprite-dir-item">
+                                                            @if (GetDirectionIcon(dir.DirectionIndex) is string dirIcon)
+                                                            {
+                                                                <RadzenIcon Icon="@dirIcon" title="@GetDirectionName(dir.DirectionIndex)" class="sprite-dir-icon" />
+                                                            }
+                                                            else
+                                                            {
+                                                                <RadzenText TextStyle="TextStyle.Caption" class="rz-m-0 sprite-dir-label">@GetDirectionName(dir.DirectionIndex)</RadzenText>
+                                                            }
+                                                            @if (!string.IsNullOrEmpty(dir.CurrentFrameBase64))
+                                                            {
+                                                                <div class="sprite-anim-frame-box" style="@($"width: {_maxFrameWidth}px; height: {_maxFrameHeight}px;")">
+                                                                    <img src="data:image/png;base64,@dir.CurrentFrameBase64"
+                                                                         alt="@($"{anim.ArchiveLabel} {anim.Name} {GetDirectionName(dir.DirectionIndex)}")"
+                                                                         class="sprite-anim-img" />
+                                                                </div>
+                                                            }
+                                                        </RadzenStack>
                                                     }
-                                                </RadzenStack>
-                                            </RadzenCard>
-                                        </RadzenColumn>
+                                                </div>
+                                            </RadzenStack>
+                                        </RadzenCard>
                                     }
-                                </RadzenRow>
+                                </RadzenStack>
                             </RadzenStack>
                         </RadzenTabsItem>
                     }
@@ -128,19 +141,39 @@ else
 }
 
 @code {
-    private sealed class AnimPreviewState
+    private sealed class AnimDirectionState
     {
-        public required int AnimIndex { get; init; }
-        public required string Name { get; init; }
-        public required string ArchiveKind { get; init; }
-        public required string ArchiveLabel { get; init; }
+        public required int DirectionIndex { get; init; }
         public List<(string Base64, int DurationFrames)> Frames { get; } = [];
         public int Cursor { get; set; }
         public int Tick { get; set; }
         public string? CurrentFrameBase64 { get; set; }
     }
 
+    private sealed class AnimPreviewState
+    {
+        public required int AnimIndex { get; init; }
+        public required string Name { get; init; }
+        public required string ArchiveKind { get; init; }
+        public required string ArchiveLabel { get; init; }
+        public List<AnimDirectionState> Directions { get; } = [];
+    }
+
+    private static readonly string[] DirectionIcons = ["south", "south_east", "east", "north_east", "north", "north_west", "west", "south_west"];
+    private static readonly string[] DirectionNames = ["Down", "Down-Right", "Right", "Up-Right", "Up", "Up-Left", "Left", "Down-Left"];
+
+    private static string? GetDirectionIcon(int directionIndex) =>
+        directionIndex >= 0 && directionIndex < DirectionIcons.Length
+            ? DirectionIcons[directionIndex]
+            : null;
+
+    private static string GetDirectionName(int directionIndex) =>
+        directionIndex >= 0 && directionIndex < DirectionNames.Length
+            ? DirectionNames[directionIndex]
+            : $"Dir {directionIndex}";
+
     private string? _error;
+    private IReadOnlyList<PokemonFormSpritesViewModel.SpriteArchiveInfo> _archives = [];
     private readonly List<AnimPreviewState> _animations = [];
     private int _maxFrameWidth = 48;
     private int _maxFrameHeight = 48;
@@ -161,9 +194,12 @@ else
     private void LoadAnimations(PokemonFormSpritesViewModel vm)
     {
         _timer?.Dispose();
+        _archives = vm.GetSpriteArchives();
         _animations.Clear();
         int maxW = 1;
         int maxH = 1;
+
+        var frameCache = new Dictionary<(Wan Wan, int FrameIndex), (string Base64, int Width, int Height)?>();
 
         bool anyAnimated = false;
         foreach (var entry in vm.GetAllAnimatedSprites())
@@ -176,33 +212,52 @@ else
                 ArchiveLabel = entry.ArchiveLabel
             };
 
-            var seq = entry.Wan.AnimationGroups[entry.GroupIndex].Sequences.FirstOrDefault(s => s.Count > 0);
-            if (seq != null)
+            var sequences = entry.Wan.AnimationGroups[entry.GroupIndex].Sequences;
+            for (int dirIndex = 0; dirIndex < sequences.Count; dirIndex++)
             {
+                var seq = sequences[dirIndex];
+                if (seq.Count == 0)
+                {
+                    continue;
+                }
+
+                var dirState = new AnimDirectionState { DirectionIndex = dirIndex };
                 foreach (var sf in seq)
                 {
-                    var png = WanRenderer.RenderMetaFramePng(entry.Wan, sf.FrameIndex, 3);
-                    if (png != null)
+                    var key = (entry.Wan, sf.FrameIndex);
+                    if (!frameCache.TryGetValue(key, out var rendered))
                     {
-                        if (png.Length >= 24)
+                        var png = WanRenderer.RenderMetaFramePng(entry.Wan, sf.FrameIndex, 3);
+                        if (png != null)
                         {
-                            int w = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4));
-                            int h = BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4));
-                            if (w > maxW) maxW = w;
-                            if (h > maxH) maxH = h;
+                            int w = png.Length >= 24 ? BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)) : 0;
+                            int h = png.Length >= 24 ? BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(20, 4)) : 0;
+                            rendered = (Convert.ToBase64String(png), w, h);
                         }
-                        state.Frames.Add((Convert.ToBase64String(png), Math.Max(1, (int)sf.FrameDuration)));
+                        frameCache[key] = rendered;
                     }
+
+                    if (rendered.HasValue)
+                    {
+                        if (rendered.Value.Width > maxW) maxW = rendered.Value.Width;
+                        if (rendered.Value.Height > maxH) maxH = rendered.Value.Height;
+                        dirState.Frames.Add((rendered.Value.Base64, Math.Max(1, (int)sf.FrameDuration)));
+                    }
+                }
+
+                if (dirState.Frames.Count > 0)
+                {
+                    dirState.CurrentFrameBase64 = dirState.Frames[0].Base64;
+                    if (dirState.Frames.Count > 1)
+                    {
+                        anyAnimated = true;
+                    }
+                    state.Directions.Add(dirState);
                 }
             }
 
-            if (state.Frames.Count > 0)
+            if (state.Directions.Count > 0)
             {
-                state.CurrentFrameBase64 = state.Frames[0].Base64;
-                if (state.Frames.Count > 1)
-                {
-                    anyAnimated = true;
-                }
                 _animations.Add(state);
             }
         }
@@ -217,14 +272,17 @@ else
                 bool changed = false;
                 foreach (var state in _animations)
                 {
-                    if (state.Frames.Count <= 1) continue;
-                    state.Tick++;
-                    if (state.Tick >= state.Frames[state.Cursor].DurationFrames)
+                    foreach (var dir in state.Directions)
                     {
-                        state.Tick = 0;
-                        state.Cursor = (state.Cursor + 1) % state.Frames.Count;
-                        state.CurrentFrameBase64 = state.Frames[state.Cursor].Base64;
-                        changed = true;
+                        if (dir.Frames.Count <= 1) continue;
+                        dir.Tick++;
+                        if (dir.Tick >= dir.Frames[dir.Cursor].DurationFrames)
+                        {
+                            dir.Tick = 0;
+                            dir.Cursor = (dir.Cursor + 1) % dir.Frames.Count;
+                            dir.CurrentFrameBase64 = dir.Frames[dir.Cursor].Base64;
+                            changed = true;
+                        }
                     }
                 }
                 if (changed)

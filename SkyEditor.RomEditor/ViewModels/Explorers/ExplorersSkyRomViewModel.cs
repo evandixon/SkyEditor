@@ -76,9 +76,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public MdEvo? MdEvo { get; private set; }
         public TblTalk TblTalk { get; private set; } = null!;
         public Kao Kao { get; private set; } = null!;
-        public BinPack MonsterBin { get; private set; } = null!;
-        public BinPack MGroundBin { get; private set; } = null!;
-        public BinPack MAttackBin { get; private set; } = null!;
+        public WanPack MonsterBin { get; private set; } = null!;
+        public WanPack MGroundBin { get; private set; } = null!;
+        public WanPack MAttackBin { get; private set; } = null!;
         public Dictionary<string, Dictionary<string, List<string>>> SprConf { get; private set; } = new();
         public Dictionary<string, LanguageString> Languages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -111,9 +111,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             }
 
             Kao = await Kao.OpenFile(KaoPath, fs).ConfigureAwait(false);
-            MonsterBin = await BinPack.OpenFile(MonsterBinPath, fs).ConfigureAwait(false);
-            MGroundBin = await BinPack.OpenFile(MGroundBinPath, fs).ConfigureAwait(false);
-            MAttackBin = await BinPack.OpenFile(MAttackBinPath, fs).ConfigureAwait(false);
+            MonsterBin = await WanPack.OpenFile(MonsterBinPath, fs).ConfigureAwait(false);
+            MGroundBin = await WanPack.OpenFile(MGroundBinPath, fs).ConfigureAwait(false);
+            MAttackBin = await WanPack.OpenFile(MAttackBinPath, fs).ConfigureAwait(false);
 
             if (fs.FileExists(SprConfPath))
             {

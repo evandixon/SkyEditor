@@ -20,9 +20,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MdEvo? mdEvo,
             TblTalk tblTalk,
             Kao kao,
-            BinPack monsterBin,
-            BinPack mGroundBin,
-            BinPack mAttackBin,
+            WanPack monsterBin,
+            WanPack mGroundBin,
+            WanPack mAttackBin,
             Dictionary<string, Dictionary<string, List<string>>> sprConf,
             IReadOnlyDictionary<string, LanguageString> languages,
             LanguageString? primaryLanguage)

@@ -1,7 +1,6 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
-using SkyEditor.RomEditor.Models.Explorers.Compression;
 using SkyEditor.RomEditor.Models.Explorers.Monster;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
@@ -13,9 +12,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         private readonly int _mdIndex;
         private readonly MonsterMDFile _monsterMd;
-        private readonly BinPack _monsterBin;
-        private readonly BinPack _mGroundBin;
-        private readonly BinPack _mAttackBin;
+        private readonly WanPack _monsterBin;
+        private readonly WanPack _mGroundBin;
+        private readonly WanPack _mAttackBin;
         private readonly Dictionary<string, Dictionary<string, List<string>>> _sprConf;
         private readonly Func<int> _getSpriteIndex;
         private readonly Action<int> _setSpriteIndex;
@@ -24,9 +23,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public PokemonFormSpritesViewModel(
             int mdIndex,
             MonsterMDFile monsterMd,
-            BinPack monsterBin,
-            BinPack mGroundBin,
-            BinPack mAttackBin,
+            WanPack monsterBin,
+            WanPack mGroundBin,
+            WanPack mAttackBin,
             Dictionary<string, Dictionary<string, List<string>>> sprConf,
             Func<int> getSpriteIndex,
             Action<int> setSpriteIndex,
@@ -96,10 +95,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 return [];
             }
 
-            if (!_sprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
-            {
-                _sprConf.TryGetValue("0", out animMap);
-            }
+            _sprConf.TryGetValue(SpriteIndex.ToString(), out var animMap);
             var entries = new List<SpriteAnimationEntry>();
 
             void AddFromWan(string kind, string label, Wan? wan)
@@ -107,14 +103,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 if (wan == null) return;
                 for (int i = 0; i < wan.AnimationGroups.Count; i++)
                 {
-                    if (wan.AnimationGroups[i].Sequences.Count == 0 || wan.AnimationGroups[i].Sequences[0].Count == 0)
+                    if (wan.AnimationGroups[i].Sequences.Count == 0 || wan.AnimationGroups[i].Sequences.All(s => s.Count == 0))
                     {
                         continue;
                     }
 
                     string name = animMap != null && animMap.TryGetValue(i.ToString(), out var list) && list.Count > 0
                         ? string.Join(", ", list)
-                        : SpriteBotZipConverter.GetDefaultAnimationName(i);
+                        : SpriteBotZipConverter.GetDefaultAnimationName(SpriteIndex, i);
                     entries.Add(new SpriteAnimationEntry(i, name, kind, label, wan, i));
                 }
             }
@@ -125,67 +121,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             return entries;
         }
 
-        public Wan? LoadWanFromMonsterBin(int spriteIndex) => LoadCompressedSir0Wan(_monsterBin, spriteIndex);
-        public Wan? LoadWanFromMAttackBin(int spriteIndex) => LoadCompressedSir0Wan(_mAttackBin, spriteIndex);
+        public Wan? LoadWanFromMonsterBin(int spriteIndex) => _monsterBin.GetWan(spriteIndex);
+        public Wan? LoadWanFromMAttackBin(int spriteIndex) => _mAttackBin.GetWan(spriteIndex);
+        public Wan? LoadWanFromMGroundBin(int spriteIndex) => _mGroundBin.GetWan(spriteIndex);
 
-        public Wan? LoadWanFromMGroundBin(int spriteIndex)
-        {
-            if (spriteIndex < 0 || spriteIndex >= _mGroundBin.SubFiles.Count)
-            {
-                return null;
-            }
-            return Wan.FromBytes(_mGroundBin.SubFiles[spriteIndex]);
-        }
-
-        public void SaveWanToMonsterBin(int spriteIndex, Wan wan)
-        {
-            byte[] sir0 = wan.ToByteArray();
-            byte[] compressed = Pkdpx.Compress(sir0);
-            EnsureSubFileSlot(_monsterBin, spriteIndex);
-            _monsterBin.SubFiles[spriteIndex] = compressed;
-        }
-
-        public void SaveWanToMAttackBin(int spriteIndex, Wan wan)
-        {
-            byte[] sir0 = wan.ToByteArray();
-            byte[] compressed = Pkdpx.Compress(sir0);
-            EnsureSubFileSlot(_mAttackBin, spriteIndex);
-            _mAttackBin.SubFiles[spriteIndex] = compressed;
-        }
-
-        public void SaveWanToMGroundBin(int spriteIndex, Wan wan)
-        {
-            byte[] sir0 = wan.ToByteArray();
-            EnsureSubFileSlot(_mGroundBin, spriteIndex);
-            _mGroundBin.SubFiles[spriteIndex] = sir0;
-        }
-
-        private static Wan? LoadCompressedSir0Wan(BinPack? pack, int spriteIndex)
-        {
-            if (pack == null || spriteIndex < 0 || spriteIndex >= pack.SubFiles.Count)
-            {
-                return null;
-            }
-
-            byte[] raw = pack.SubFiles[spriteIndex];
-            if (raw.Length == 0)
-            {
-                return null;
-            }
-
-            byte[] decompressed = Pkdpx.IsOfType(raw) ? Pkdpx.Decompress(raw)
-                : At4px.IsOfType(raw) ? At4px.Decompress(raw)
-                : raw;
-            return Wan.FromBytes(decompressed);
-        }
-
-        private static void EnsureSubFileSlot(BinPack pack, int index)
-        {
-            while (pack.SubFiles.Count <= index)
-            {
-                pack.SubFiles.Add(Array.Empty<byte>());
-            }
-        }
+        public void SaveWanToMonsterBin(int spriteIndex, Wan wan) => _monsterBin.SetWan(spriteIndex, wan);
+        public void SaveWanToMAttackBin(int spriteIndex, Wan wan) => _mAttackBin.SetWan(spriteIndex, wan);
+        public void SaveWanToMGroundBin(int spriteIndex, Wan wan) => _mGroundBin.SetWan(spriteIndex, wan);
 
         public byte[]? ExportRawWan(string kind)
         {
@@ -220,11 +162,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         private IReadOnlyDictionary<string, List<string>>? GetEffectiveSprConf()
         {
-            if (_sprConf.TryGetValue(SpriteIndex.ToString(), out var animMap))
-            {
-                return animMap;
-            }
-            return _sprConf.TryGetValue("0", out var fallback) ? fallback : null;
+            return _sprConf.TryGetValue(SpriteIndex.ToString(), out var animMap) ? animMap : null;
         }
 
         public byte[]? ExportSpriteBotZip()
@@ -235,7 +173,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var attack = LoadWanFromMAttackBin(SpriteIndex);
             var mdEntry = _monsterMd.Entries[_mdIndex];
             sbyte shadowSize = (sbyte)mdEntry.ShadowSize;
-            return SpriteBotZipConverter.ExportZip(dungeon, ground, attack, shadowSize, GetEffectiveSprConf());
+            return SpriteBotZipConverter.ExportZip(dungeon, ground, attack, shadowSize, GetEffectiveSprConf(), SpriteIndex);
         }
 
         public void ExportSpriteBotToDirectory(string directoryPath)
@@ -246,20 +184,20 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             var attack = LoadWanFromMAttackBin(SpriteIndex);
             var mdEntry = _monsterMd.Entries[_mdIndex];
             sbyte shadowSize = (sbyte)mdEntry.ShadowSize;
-            SpriteBotZipConverter.ExportToDirectory(directoryPath, dungeon, ground, attack, shadowSize, GetEffectiveSprConf());
+            SpriteBotZipConverter.ExportToDirectory(directoryPath, dungeon, ground, attack, shadowSize, GetEffectiveSprConf(), SpriteIndex);
         }
 
         public void ImportSpriteBotZip(byte[] zipBytes)
         {
             if (SpriteIndex < 0) return;
-            var animNames = SpriteBotZipConverter.ReadAnimNamesFromZip(zipBytes);
+            var animNames = SpriteBotZipConverter.ReadAnimNamesFromZip(zipBytes, SpriteIndex);
             ApplyImportedSpriteBot(SpriteBotZipConverter.ImportZip(zipBytes), animNames);
         }
 
         public void ImportSpriteBotFromDirectory(string directoryPath)
         {
             if (SpriteIndex < 0) return;
-            var animNames = SpriteBotZipConverter.ReadAnimNamesFromDirectory(directoryPath);
+            var animNames = SpriteBotZipConverter.ReadAnimNamesFromDirectory(directoryPath, SpriteIndex);
             ApplyImportedSpriteBot(SpriteBotZipConverter.ImportFromDirectory(directoryPath), animNames);
         }
 
