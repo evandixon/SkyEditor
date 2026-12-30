@@ -1,5 +1,9 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.Models.Explorers;
+using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Font;
+using SkyEditor.RomEditor.Models.Explorers.Message;
+using SkyEditor.RomEditor.Models.Explorers.Overlay;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 {

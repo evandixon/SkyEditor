@@ -4,7 +4,11 @@ using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
 using SkyEditor.RomEditor.Infrastructure;
-using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.Models.Explorers;
+using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Font;
+using SkyEditor.RomEditor.Models.Explorers.Message;
+using SkyEditor.RomEditor.Models.Explorers.Overlay;
 using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 using SkyEditor.RomEditor.ViewModels.Nds;
 

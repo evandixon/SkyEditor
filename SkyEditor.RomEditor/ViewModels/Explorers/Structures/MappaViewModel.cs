@@ -1,6 +1,7 @@
-﻿using Mimeo.DynamicUI;
+using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Script;
-using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.Models.Explorers;
+using SkyEditor.RomEditor.Models.Explorers.Balance;
 using System.ComponentModel.DataAnnotations;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures

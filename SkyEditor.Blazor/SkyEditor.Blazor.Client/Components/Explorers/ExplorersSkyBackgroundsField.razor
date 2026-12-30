@@ -1,6 +1,7 @@
 @using Microsoft.AspNetCore.Components.Forms
 @using Mimeo.DynamicUI.Blazor.FormFields
 @using SkyEditor.Blazor.Client.Services
+@using SkyEditor.RomEditor.Models.Explorers
 @using SkyEditor.RomEditor.ViewModels.Explorers
 @inherits FormFieldBase<object?>
 @inject IFileDialogService FileDialogs
@@ -247,7 +248,7 @@ else
     {
         if (Value is ExplorersSkyBackgroundsViewModel vm
             && selectedEntry != null
-            && updated is SkyEditor.RomEditor.Models.Explorers.Structures.Bgp bgp)
+            && updated is Bgp bgp)
         {
             await vm.SaveBackgroundAsync(selectedEntry, bgp);
         }

@@ -1,5 +1,6 @@
 using Mimeo.DynamicUI;
-using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Message;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves
 {
