@@ -1,0 +1,43 @@
+@using Mimeo.DynamicUI.Blazor
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using Mimeo.DynamicUI.Blazor.Forms
+@using SkyEditor.RomEditor.ViewModels.Explorers
+@inherits FormFieldBase<object?>
+
+@{
+    var vm = Value as SpecialPersonalitiesTabViewModel ?? ViewModel as SpecialPersonalitiesTabViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No unique actor data available.</RadzenText>
+}
+else
+{
+    <div class="unique-actors-split-container">
+        <div class="unique-actors-tree-panel">
+            <RadzenListBox TValue="int?"
+                           Data="@vm.Actors"
+                           TextProperty="@nameof(SpecialPersonalitiesTabViewModel.ActorListItem.DisplayName)"
+                           ValueProperty="@nameof(SpecialPersonalitiesTabViewModel.ActorListItem.ActorIndex)"
+                           Value="@vm.SelectedActorIndex"
+                           ValueChanged="@((int? idx) => { if (idx.HasValue) vm.SelectActor(idx.Value); })"
+                           AllowFiltering="true"
+                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                           FilterPlaceholder="Filter actors..."
+                           Style="flex: 1 1 0; min-height: 0; width: 100%;"
+                           Class="unique-actors-listbox" />
+        </div>
+
+        <div class="unique-actors-detail-panel">
+            @if (vm.SelectedActor != null)
+            {
+                <DynamicEditForm ViewModel="@vm.SelectedActor" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+            else
+            {
+                <RadzenText TextStyle="TextStyle.Body2">Select an actor from the list.</RadzenText>
+            }
+        </div>
+    </div>
+}

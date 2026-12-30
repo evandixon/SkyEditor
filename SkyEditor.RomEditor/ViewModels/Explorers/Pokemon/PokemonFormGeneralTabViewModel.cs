@@ -11,7 +11,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private readonly MonsterMDFile _monsterMd;
         private readonly IReadOnlyDictionary<string, LanguageString> _languages;
         private readonly LanguageString? _primaryLanguage;
-        private readonly TblTalk _tblTalk;
         private readonly bool _hasChangePokemonGroundAnim;
         private readonly Overlay11MonsterGroundIdleAnim? _groundIdleAnims;
 
@@ -21,7 +20,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MonsterMDFile monsterMd,
             IReadOnlyDictionary<string, LanguageString> languages,
             LanguageString? primaryLanguage,
-            TblTalk tblTalk,
             bool hasChangePokemonGroundAnim,
             Overlay11MonsterGroundIdleAnim? groundIdleAnims,
             bool hasSpriteSizeInMonsterData)
@@ -31,7 +29,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
             _languages = languages ?? throw new ArgumentNullException(nameof(languages));
             _primaryLanguage = primaryLanguage;
-            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
             _hasChangePokemonGroundAnim = hasChangePokemonGroundAnim;
             _groundIdleAnims = groundIdleAnims;
 
@@ -62,11 +59,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             ExpYield = e.ExpYield;
             RecruitRate1 = e.RecruitRate;
             RecruitRate2 = e.RecruitRate2;
-
-            if (_mdIndex < _tblTalk.MonsterPersonalities.Count)
-            {
-                TalkGroup = _tblTalk.MonsterPersonalities[_mdIndex];
-            }
 
             if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
             {
@@ -134,9 +126,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         [Display(Name = "Recruit Rate 2 (0.1%)")]
         public int RecruitRate2 { get; set; }
-
-        [Display(Name = "Talk Group")]
-        public int TalkGroup { get; set; }
 
         [Display(Name = "Idle Animation Type")]
         public string IdleAnimType { get; set; } = string.Empty;
@@ -301,11 +290,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 SetIfChanged((sbyte)e.ShadowSize, shadow, v => e.ShadowSize = (MonsterMDEntry.PokemonShadowSize)v);
             }
 
-            if (_mdIndex < _tblTalk.MonsterPersonalities.Count)
-            {
-                _tblTalk.MonsterPersonalities[_mdIndex] = (byte)Math.Clamp(TalkGroup, 0, byte.MaxValue);
-            }
-
             if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
             {
                 if (byte.TryParse(IdleAnimType, out byte animVal))
@@ -339,7 +323,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             yield return FormField(() => ExpYield);
             yield return FormField(() => RecruitRate1);
             yield return FormField(() => RecruitRate2);
-            yield return FormField(() => TalkGroup);
             yield return new SingleSelectDropDownFormFieldDefinition(() => IdleAnimType,
                 MonsterConstants.GroundIdleAnimNames.Select((n, i) => new ListItem(n, i.ToString())).ToList())
             {

@@ -41,7 +41,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
         public ExplorersSkyPokemonViewModel Pokemon { get; private set; } = null!;
         public PokemonDataTabViewModel PokemonData { get; private set; } = null!;
-        public PersonalityGroupsTabViewModel PersonalityGroups { get; private set; } = null!;
         public SpecialPersonalitiesTabViewModel SpecialPersonalities { get; private set; } = null!;
         public ExplorersTextStringsTabViewModel TextStrings { get; private set; } = null!;
 
@@ -118,9 +117,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 SprConf = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, List<string>>>>(json) ?? new();
             }
 
-            PersonalityGroups = new PersonalityGroupsTabViewModel(TblTalk, Languages);
-            PersonalityGroups.Initialize();
-            SpecialPersonalities = new SpecialPersonalitiesTabViewModel(TblTalk);
+            SpecialPersonalities = new SpecialPersonalitiesTabViewModel(TblTalk, Languages);
             SpecialPersonalities.Initialize();
             Pokemon = new ExplorersSkyPokemonViewModel(
                 Arm9,
@@ -150,12 +147,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 () =>
                 {
                     Pokemon.CommitPendingEdits();
-                    PersonalityGroups.CommitToModel();
                     SpecialPersonalities.CommitToModel();
                 },
                 () =>
                 {
-                    PersonalityGroups.Initialize();
                     SpecialPersonalities.Initialize();
                     Pokemon.RebuildTree();
                     if (Pokemon.SelectedMdIndex is int selectedMdIndex)
@@ -170,7 +165,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             {
                 Tabs.Add(Backgrounds);
                 Tabs.Add(Pokemon);
-                Tabs.Add(PersonalityGroups);
                 Tabs.Add(SpecialPersonalities);
                 Tabs.Add(TextStrings);
             }
@@ -217,7 +211,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public override NdsRom ToModel()
         {
             Pokemon.CommitPendingEdits();
-            PersonalityGroups.CommitToModel();
             SpecialPersonalities.CommitToModel();
             SavePokemonFiles();
 

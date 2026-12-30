@@ -1,65 +1,135 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers.Structures;
+using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
     public class SpecialPersonalitiesTabViewModel : SectionViewModel
     {
-        private readonly TblTalk _tblTalk;
-
-        public SpecialPersonalitiesTabViewModel(TblTalk tblTalk)
+        public sealed class ActorListItem
         {
-            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
+            public int ActorIndex { get; init; }
+            public string DisplayName { get; init; } = string.Empty;
         }
 
-        public override string? HeaderName => "Special Personalities";
-        public override bool HideFieldNames => true;
+        private readonly TblTalk _tblTalk;
+        private readonly IReadOnlyDictionary<string, LanguageString> _languages;
+        private UniqueActorViewModel? _selectedActor;
 
-        public List<SpecialPersonalityRowViewModel> Entries { get; } = [];
+        public SpecialPersonalitiesTabViewModel(TblTalk tblTalk, IReadOnlyDictionary<string, LanguageString> languages)
+        {
+            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
+            _languages = languages ?? throw new ArgumentNullException(nameof(languages));
+        }
+
+        public override string? HeaderName => "Unique Actors";
+        public override bool HideFieldNames => true;
+        public SpecialPersonalitiesTabViewModel Self => this;
+
+        public List<ActorListItem> Actors { get; } = [];
+
+        public UniqueActorViewModel? SelectedActor
+        {
+            get => _selectedActor;
+            private set
+            {
+                if (_selectedActor != value)
+                {
+                    _selectedActor = value;
+                    RaisePropertyChanged(nameof(SelectedActor));
+                }
+            }
+        }
+
+        public int? SelectedActorIndex { get; private set; }
 
         public void Initialize()
         {
-            Entries.Clear();
+            Actors.Clear();
             for (int i = 0; i < TblTalk.SpecialPersonalitiesCount; i++)
             {
-                Entries.Add(new SpecialPersonalityRowViewModel
+                string actorName = i < MonsterConstants.UniqueActors.Count ? MonsterConstants.UniqueActors[i] : $"Actor {i}";
+                Actors.Add(new ActorListItem
                 {
-                    Index = i,
-                    Actor = i < MonsterConstants.UniqueActors.Count ? MonsterConstants.UniqueActors[i] : $"Actor {i}",
-                    Personality = _tblTalk.SpecialPersonalities[i]
+                    ActorIndex = i,
+                    DisplayName = $"{i:00}: {actorName}"
                 });
             }
-            RaisePropertyChanged(nameof(Entries));
+
+            if (SelectedActorIndex is int selectedIndex && selectedIndex >= 0 && selectedIndex < TblTalk.SpecialPersonalitiesCount)
+            {
+                SelectedActor = new UniqueActorViewModel(selectedIndex, _tblTalk, _languages);
+            }
+            else
+            {
+                SelectedActor = null;
+            }
+
+            RaisePropertyChanged(nameof(Actors));
         }
 
-        public void CommitToModel()
+        public void SelectActor(int actorIndex)
         {
-            if (Entries.Count == 0)
+            if (actorIndex < 0 || actorIndex >= TblTalk.SpecialPersonalitiesCount)
             {
                 return;
             }
 
-            for (int i = 0; i < Math.Min(Entries.Count, TblTalk.SpecialPersonalitiesCount); i++)
-            {
-                _tblTalk.SpecialPersonalities[i] = (byte)Math.Clamp(Entries[i].Personality, 0, byte.MaxValue);
-            }
+            CommitToModel();
+
+            SelectedActorIndex = actorIndex;
+            SelectedActor = new UniqueActorViewModel(actorIndex, _tblTalk, _languages);
+            RaisePropertyChanged(nameof(SelectedActorIndex));
+        }
+
+        public void CommitToModel()
+        {
+            SelectedActor?.CommitToModel();
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return Table(() => Entries, TableEditMode.IndividualInline);
+            yield return new CustomFormFieldDefinition(() => Self, nameof(SpecialPersonalitiesTabViewModel));
         }
 
-        public class SpecialPersonalityRowViewModel : ViewModel
+        public class UniqueActorViewModel : ViewModel
         {
-            public int Index { get; set; }
-            public string Actor { get; set; } = string.Empty;
-            public int Personality { get; set; }
+            public UniqueActorViewModel(
+                int actorIndex,
+                TblTalk tblTalk,
+                IReadOnlyDictionary<string, LanguageString> languages)
+            {
+                Personality = new PokemonFormPersonalityViewModel(
+                    tblTalk,
+                    languages,
+                    () => actorIndex >= 0 && actorIndex < tblTalk.SpecialPersonalities.Length ? tblTalk.SpecialPersonalities[actorIndex] : 0,
+                    v =>
+                    {
+                        if (actorIndex >= 0 && actorIndex < tblTalk.SpecialPersonalities.Length)
+                        {
+                            tblTalk.SpecialPersonalities[actorIndex] = v;
+                        }
+                    });
+                Tabs = [Personality];
+            }
+
+            public override bool HideFieldNames => true;
+
+            public PokemonFormPersonalityViewModel Personality { get; }
+
+            public List<ViewModel> Tabs { get; }
+
+            public void CommitToModel()
+            {
+                Personality.CommitToModel();
+            }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
             {
-                yield return FormField(() => Actor);
-                yield return FormField(() => Personality);
+                yield return new TabsFieldDefinition(() => Tabs)
+                {
+                    TabPosition = TabsFieldDefinition.TabPositionValue.Top
+                };
             }
         }
     }

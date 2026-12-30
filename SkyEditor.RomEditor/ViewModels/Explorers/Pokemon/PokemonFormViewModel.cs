@@ -35,7 +35,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 monsterMd,
                 languages,
                 primaryLanguage,
-                tblTalk,
                 overlay11.HasChangePokemonGroundAnim,
                 overlay11.GroundIdleAnims,
                 arm9.HasSpriteSizeInMonsterData);
@@ -56,8 +55,19 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Evolution = new EvolutionTabViewModel(mdIndex, monsterMd, mdEvo);
             ExclusiveItems = new ExclusiveItemsTabViewModel(mdIndex, monsterMd, primaryLanguage);
             Other = new OtherTabViewModel(mdIndex, monsterMd);
+            Personality = new PokemonFormPersonalityViewModel(
+                tblTalk,
+                languages,
+                () => mdIndex >= 0 && mdIndex < tblTalk.MonsterPersonalities.Count ? tblTalk.MonsterPersonalities[mdIndex] : 0,
+                v =>
+                {
+                    if (mdIndex >= 0 && mdIndex < tblTalk.MonsterPersonalities.Count)
+                    {
+                        tblTalk.MonsterPersonalities[mdIndex] = v;
+                    }
+                });
 
-            Tabs = [General, Graph, Stats, Moves, Portraits, Sprites, Evolution, ExclusiveItems, Other];
+            Tabs = [General, Graph, Stats, Moves, Portraits, Sprites, Personality, Evolution, ExclusiveItems, Other];
         }
 
         private readonly bool _hasExpandPokeList;
@@ -101,6 +111,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public EvolutionTabViewModel Evolution { get; }
         public ExclusiveItemsTabViewModel ExclusiveItems { get; }
         public OtherTabViewModel Other { get; }
+        public PokemonFormPersonalityViewModel Personality { get; }
 
         public List<ViewModel> Tabs { get; }
 
@@ -138,6 +149,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Evolution.CommitToModel();
             ExclusiveItems.CommitToModel();
             Other.CommitToModel();
+            Personality.CommitToModel();
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
