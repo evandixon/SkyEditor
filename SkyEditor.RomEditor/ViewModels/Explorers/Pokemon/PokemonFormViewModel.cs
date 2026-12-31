@@ -144,32 +144,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
         public List<ViewModel> Tabs { get; }
 
-        public byte[]? GetPortraitPreviewPng(int scale = 2)
-        {
-            int kaoIdx = MdIndex - 1;
-            if (kaoIdx < 0 || kaoIdx >= _kao.Entries.Count)
-            {
-                return null;
-            }
-            return _kao.Entries[kaoIdx][0]?.ToPngBytes(scale);
-        }
-
-        public byte[]? GetSpritePreviewPng(int scale = 4)
-        {
-            if (EntityId <= 0 || SpriteIndex < 0)
-            {
-                return null;
-            }
-            var wan = Sprites.LoadWanFromMonsterBin(SpriteIndex);
-            return wan != null ? WanRenderer.RenderFirstPreviewPng(wan, scale) : null;
-        }
-
-        public string GetTypeName(int typeId)
-        {
-            return _primaryLanguage?.GetString(LanguageStringBlock.TypeNames, typeId)
-                ?? $"Type {typeId}";
-        }
-
         public void CommitToModel()
         {
             General.CommitToModel();

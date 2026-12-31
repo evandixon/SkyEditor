@@ -128,7 +128,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             merged.Is256ColorSprite = first.Is256ColorSprite;
             merged.NbColorsPerRow = first.NbColorsPerRow;
             merged.Palette = first.Palette
-                .Select(c => new Wan.PaletteColor { R = c.R, G = c.G, B = c.B, X = c.X })
+                .Select(c => new WanPaletteColor { R = c.R, G = c.G, B = c.B, X = c.X })
                 .ToList();
 
             var imgDedupe = new Dictionary<string, int>(StringComparer.Ordinal);
@@ -136,7 +136,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             int maxGroups = sources.Max(w => w.AnimationGroups.Count);
             for (int i = 0; i < maxGroups; i++)
             {
-                merged.AnimationGroups.Add(new Wan.AnimationGroup());
+                merged.AnimationGroups.Add(new WanAnimationGroup());
             }
 
             foreach (var w in sources)
@@ -157,7 +157,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                 var frameMap = new int[w.MetaFrames.Count];
                 for (int f = 0; f < w.MetaFrames.Count; f++)
                 {
-                    var remappedPieces = w.MetaFrames[f].Select(p => new Wan.MetaFramePiece
+                    var remappedPieces = w.MetaFrames[f].Select(p => new WanMetaFramePiece
                     {
                         ImgIndex = p.ImgIndex >= 0 && p.ImgIndex < imgMap.Length ? (short)imgMap[p.ImgIndex] : p.ImgIndex,
                         Unk0 = p.Unk0,
@@ -174,7 +174,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                         merged.MetaFrames.Add(remappedPieces);
                         merged.ParticleOffsets.Add(f < w.ParticleOffsets.Count
                             ? CloneOffset(w.ParticleOffsets[f])
-                            : new Wan.ParticleOffset());
+                            : new WanParticleOffset());
                     }
                     frameMap[f] = newFrameIdx;
                 }
@@ -187,10 +187,10 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                         continue;
                     }
 
-                    var dstGroup = new Wan.AnimationGroup { Unk16 = srcGroup.Unk16 };
+                    var dstGroup = new WanAnimationGroup { Unk16 = srcGroup.Unk16 };
                     foreach (var seq in srcGroup.Sequences)
                     {
-                        dstGroup.Sequences.Add(seq.Select(sf => new Wan.SequenceFrame
+                        dstGroup.Sequences.Add(seq.Select(sf => new WanSequenceFrame
                         {
                             FrameDuration = sf.FrameDuration,
                             Flag = sf.Flag,
@@ -229,7 +229,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                 AnimUnk8 = merged.AnimUnk8,
                 AnimUnk9 = merged.AnimUnk9,
                 AnimUnk10 = merged.AnimUnk10,
-                Palette = merged.Palette.Select(c => new Wan.PaletteColor { R = c.R, G = c.G, B = c.B, X = c.X }).ToList()
+                Palette = merged.Palette.Select(c => new WanPaletteColor { R = c.R, G = c.G, B = c.B, X = c.X }).ToList()
             };
 
             var allowed = new HashSet<int>(animPresence);
@@ -244,14 +244,14 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                 var srcGroup = merged.AnimationGroups[g];
                 if (!allowed.Contains(g) || srcGroup.Sequences.Count == 0)
                 {
-                    split.AnimationGroups.Add(new Wan.AnimationGroup { Unk16 = srcGroup.Unk16 });
+                    split.AnimationGroups.Add(new WanAnimationGroup { Unk16 = srcGroup.Unk16 });
                     continue;
                 }
 
-                var dstGroup = new Wan.AnimationGroup { Unk16 = srcGroup.Unk16 };
+                var dstGroup = new WanAnimationGroup { Unk16 = srcGroup.Unk16 };
                 foreach (var srcSeq in srcGroup.Sequences)
                 {
-                    var dstSeq = new List<Wan.SequenceFrame>(srcSeq.Count);
+                    var dstSeq = new List<WanSequenceFrame>(srcSeq.Count);
                     foreach (var sf in srcSeq)
                     {
                         if (!frameMap.TryGetValue(sf.FrameIndex, out ushort newFrameIdx))
@@ -262,7 +262,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                             var srcPieces = sf.FrameIndex < merged.MetaFrames.Count
                                 ? merged.MetaFrames[sf.FrameIndex]
                                 : [];
-                            var dstPieces = new List<Wan.MetaFramePiece>(srcPieces.Count);
+                            var dstPieces = new List<WanMetaFramePiece>(srcPieces.Count);
                             foreach (var p in srcPieces)
                             {
                                 short newImgIdx = p.ImgIndex;
@@ -275,7 +275,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                                         split.Images.Add(CloneImage(merged.Images[p.ImgIndex]));
                                     }
                                 }
-                                dstPieces.Add(new Wan.MetaFramePiece
+                                dstPieces.Add(new WanMetaFramePiece
                                 {
                                     ImgIndex = newImgIdx,
                                     Unk0 = p.Unk0,
@@ -288,10 +288,10 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                             split.MetaFrames.Add(dstPieces);
                             split.ParticleOffsets.Add(sf.FrameIndex < merged.ParticleOffsets.Count
                                 ? CloneOffset(merged.ParticleOffsets[sf.FrameIndex])
-                                : new Wan.ParticleOffset());
+                                : new WanParticleOffset());
                         }
 
-                        dstSeq.Add(new Wan.SequenceFrame
+                        dstSeq.Add(new WanSequenceFrame
                         {
                             FrameDuration = sf.FrameDuration,
                             Flag = sf.Flag,
@@ -355,7 +355,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             var renderedCache = new Dictionary<int, (SKBitmap? Bitmap, Bounds TightBounds, int MinX, int MinY)>();
             try
             {
-                var exportedGroups = new List<(string Name, Wan.AnimationGroup Group)>();
+                var exportedGroups = new List<(string Name, WanAnimationGroup Group)>();
 
                 foreach (int animIdx in AnimExportOrder)
                 {
@@ -430,7 +430,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
 
         private static void ExportAnimationTriplet(
             Wan merged,
-            Wan.AnimationGroup group,
+            WanAnimationGroup group,
             int animIdx,
             string animName,
             Dictionary<int, (SKBitmap? Bitmap, Bounds TightBounds, int MinX, int MinY)> renderedCache,
@@ -453,7 +453,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                 {
                     if (!renderedCache.TryGetValue(sf.FrameIndex, out var cached))
                     {
-                        var (bmp, originX, originY) = WanRenderer.RenderMetaFrame(merged, sf.FrameIndex, 1);
+                        var (bmp, originX, originY) = merged.RenderMetaFrame(sf.FrameIndex, 1);
                         int minX = -originX;
                         int minY = -originY;
                         var tight = bmp != null
@@ -710,11 +710,11 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             int maxIndex = animData.Anims.Select(a => a.Index).DefaultIfEmpty(-1).Max();
             for (int i = 0; i <= maxIndex; i++)
             {
-                wan.AnimationGroups.Add(new Wan.AnimationGroup());
+                wan.AnimationGroups.Add(new WanAnimationGroup());
             }
 
             var imageDedupe = new Dictionary<string, int>(StringComparer.Ordinal);
-            var frameDedupe = new Dictionary<string, (int MetaFrameIdx, int BaseX, int BaseY, List<Wan.MetaFramePiece> Pieces)>(StringComparer.Ordinal);
+            var frameDedupe = new Dictionary<string, (int MetaFrameIdx, int BaseX, int BaseY, List<WanMetaFramePiece> Pieces)>(StringComparer.Ordinal);
             var animGroupsByName = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
 
             foreach (var animNode in animData.Anims)
@@ -763,7 +763,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
 
                 for (int r = 0; r < rows; r++)
                 {
-                    var seq = new List<Wan.SequenceFrame>(cols);
+                    var seq = new List<WanSequenceFrame>(cols);
                     for (int c = 0; c < cols; c++)
                     {
                         int cellX = c * frameW;
@@ -787,7 +787,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                         if (c == animNode.RushFrame || c == animNode.ReturnFrame) flag |= 0x01;
                         if (c == animNode.HitFrame) flag |= 0x02;
 
-                        seq.Add(new Wan.SequenceFrame
+                        seq.Add(new WanSequenceFrame
                         {
                             FrameDuration = dur,
                             Flag = flag,
@@ -816,7 +816,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     var dstGroup = wan.AnimationGroups[animNode.Index];
                     foreach (var seq in srcGroup.Sequences)
                     {
-                        dstGroup.Sequences.Add(seq.Select(f => new Wan.SequenceFrame
+                        dstGroup.Sequences.Add(seq.Select(f => new WanSequenceFrame
                         {
                             FrameDuration = f.FrameDuration,
                             Flag = f.Flag,
@@ -833,7 +833,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             while (wan.Palette.Count < palette.Count)
             {
                 var c = palette[wan.Palette.Count];
-                wan.Palette.Add(new Wan.PaletteColor { R = c.Red, G = c.Green, B = c.Blue, X = 0 });
+                wan.Palette.Add(new WanPaletteColor { R = c.Red, G = c.Green, B = c.Blue, X = 0 });
             }
 
             return (wan, shadowSize);
@@ -864,11 +864,11 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             int frameH,
             int relCenterX,
             int relCenterY,
-            Wan.ParticleOffset particleOffset,
+            WanParticleOffset particleOffset,
             List<SKColor> palette,
             Dictionary<uint, byte> colorMap,
             Dictionary<string, int> imageDedupe,
-            Dictionary<string, (int MetaFrameIdx, int BaseX, int BaseY, List<Wan.MetaFramePiece> Pieces)> frameDedupe)
+            Dictionary<string, (int MetaFrameIdx, int BaseX, int BaseY, List<WanMetaFramePiece> Pieces)> frameDedupe)
         {
             // Find tight non-transparent bounding box within the cell
             int minX = int.MaxValue, minY = int.MaxValue, maxX = int.MinValue, maxY = int.MinValue;
@@ -889,7 +889,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             if (minX == int.MaxValue)
             {
                 int emptyIdx = wan.MetaFrames.Count;
-                wan.MetaFrames.Add([new Wan.MetaFramePiece { ImgIndex = -1, Attr1 = 0x0800 }]);
+                wan.MetaFrames.Add([new WanMetaFramePiece { ImgIndex = -1, Attr1 = 0x0800 }]);
                 wan.ParticleOffsets.Add(particleOffset);
                 return (emptyIdx, 0, 0);
             }
@@ -928,14 +928,14 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             string mirrorKey = $"{cw}x{ch}:{Convert.ToBase64String(mirrored)}";
             if (frameDedupe.TryGetValue(mirrorKey, out var mirrorSrc))
             {
-                var mirroredPieces = new List<Wan.MetaFramePiece>(mirrorSrc.Pieces.Count);
+                var mirroredPieces = new List<WanMetaFramePiece>(mirrorSrc.Pieces.Count);
                 foreach (var sp in mirrorSrc.Pieces)
                 {
-                    var (pw, _) = WanRenderer.GetPieceDimensionsInTiles(sp);
-                    int oldX = WanRenderer.GetPieceXOffset(sp);
+                    var (pw, _) = sp.GetDimensionsInTiles();
+                    int oldX = sp.GetXOffset();
                     int newX = -(oldX + pw * 8) + mirrorSrc.BaseX * 2 + cw;
                     ushort newAttr1 = (ushort)((sp.Attr1 ^ 0x1000) & ~0x01FF | ((newX + 256) & 0x01FF));
-                    mirroredPieces.Add(new Wan.MetaFramePiece
+                    mirroredPieces.Add(new WanMetaFramePiece
                     {
                         ImgIndex = sp.ImgIndex,
                         Unk0 = sp.Unk0,
@@ -981,7 +981,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             }
 
             var covered = new bool[tw, th];
-            var pieces = new List<Wan.MetaFramePiece>();
+            var pieces = new List<WanMetaFramePiece>();
 
             for (int ty = 0; ty < th; ty++)
             {
@@ -1069,9 +1069,9 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     {
                         imgIdx = wan.Images.Count;
                         imageDedupe[key] = imgIdx;
-                        wan.Images.Add(new Wan.WanImage
+                        wan.Images.Add(new WanImage
                         {
-                            Strips = [new Wan.ImageStrip { Pixels = pieceBytes, Amount = (ushort)pieceBytes.Length }]
+                            Strips = [new WanImageStrip { Pixels = pieceBytes, Amount = (ushort)pieceBytes.Length }]
                         });
                     }
 
@@ -1079,7 +1079,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     int yOff = baseY + ty * 8;
                     ushort attr0 = (ushort)(((yOff + 512) & 0x03FF) | ((chosenRes & 0x0C) << 12));
                     ushort attr1 = (ushort)(((xOff + 256) & 0x01FF) | ((chosenRes & 0x03) << 14));
-                    pieces.Add(new Wan.MetaFramePiece
+                    pieces.Add(new WanMetaFramePiece
                     {
                         ImgIndex = (short)imgIdx,
                         Attr0 = attr0,
@@ -1091,7 +1091,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
 
             if (pieces.Count == 0)
             {
-                pieces.Add(new Wan.MetaFramePiece { ImgIndex = -1, Attr1 = 0x0800 });
+                pieces.Add(new WanMetaFramePiece { ImgIndex = -1, Attr1 = 0x0800 });
             }
             else
             {
@@ -1171,9 +1171,9 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             return (defX, defY, false);
         }
 
-        private static (Wan.ParticleOffset Offset, bool HasCenter) FindOffsets(SKBitmap? offsetsSheet, int cellX, int cellY, int w, int h, int relCenterX, int relCenterY)
+        private static (WanParticleOffset Offset, bool HasCenter) FindOffsets(SKBitmap? offsetsSheet, int cellX, int cellY, int w, int h, int relCenterX, int relCenterY)
         {
-            var po = new Wan.ParticleOffset();
+            var po = new WanParticleOffset();
             if (offsetsSheet == null) return (po, false);
 
             bool hasCenter = false;
@@ -1321,7 +1321,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             return string.IsNullOrEmpty(cleaned) ? $"Anim{fallbackIndex}" : cleaned;
         }
 
-        private static bool AreAnimGroupsEqual(Wan.AnimationGroup a, Wan.AnimationGroup b)
+        private static bool AreAnimGroupsEqual(WanAnimationGroup a, WanAnimationGroup b)
         {
             if (a.Sequences.Count != b.Sequences.Count) return false;
             for (int i = 0; i < a.Sequences.Count; i++)
@@ -1346,15 +1346,15 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             return true;
         }
 
-        private static string BuildImageKey(Wan.WanImage img)
+        private static string BuildImageKey(WanImage img)
             => string.Join("|", img.Strips.Select(s => $"{s.IsZeroFill}:{s.Amount}:{Convert.ToBase64String(s.Pixels)}"));
 
-        private static string BuildFrameKey(List<Wan.MetaFramePiece> pieces)
+        private static string BuildFrameKey(List<WanMetaFramePiece> pieces)
             => string.Join(";", pieces.Select(p => $"{p.ImgIndex},{p.Attr0},{p.Attr1},{p.Attr2}"));
 
-        private static Wan.WanImage CloneImage(Wan.WanImage src) => new()
+        private static WanImage CloneImage(WanImage src) => new()
         {
-            Strips = src.Strips.Select(s => new Wan.ImageStrip
+            Strips = src.Strips.Select(s => new WanImageStrip
             {
                 Pixels = s.Pixels.ToArray(),
                 IsZeroFill = s.IsZeroFill,
@@ -1364,7 +1364,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
             }).ToList()
         };
 
-        private static Wan.ParticleOffset CloneOffset(Wan.ParticleOffset o) => new()
+        private static WanParticleOffset CloneOffset(WanParticleOffset o) => new()
         {
             HeadX = o.HeadX,
             HeadY = o.HeadY,

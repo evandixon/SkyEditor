@@ -75,7 +75,7 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Monster
             var reloaded = Wan.FromBytes(decompressed);
 
             Assert.NotEmpty(reloaded.AnimationGroups[0].Sequences);
-            byte[]? renderedPng = WanRenderer.RenderMetaFramePng(reloaded, reloaded.AnimationGroups[0].Sequences[0][0].FrameIndex, 3);
+            byte[]? renderedPng = reloaded.RenderMetaFramePng(reloaded.AnimationGroups[0].Sequences[0][0].FrameIndex, 3);
             Assert.NotNull(renderedPng);
             Assert.NotEmpty(renderedPng);
         }
@@ -86,16 +86,16 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Monster
             static Wan CreateSingleAnimWan(int targetAnimIndex, byte duration)
             {
                 var w = new Wan();
-                w.Palette.Add(new Wan.PaletteColor { R = 0, G = 0, B = 0, X = 0 });
-                w.Palette.Add(new Wan.PaletteColor { R = 255, G = 0, B = 0, X = 0 });
+                w.Palette.Add(new WanPaletteColor { R = 0, G = 0, B = 0, X = 0 });
+                w.Palette.Add(new WanPaletteColor { R = 255, G = 0, B = 0, X = 0 });
                 byte[] pixels = Enumerable.Repeat((byte)0x11, 32).ToArray();
-                w.Images.Add(new Wan.WanImage { Strips = [new Wan.ImageStrip { Pixels = pixels, Amount = 32 }] });
-                w.MetaFrames.Add([new Wan.MetaFramePiece { ImgIndex = 0, Attr0 = 512, Attr1 = 256 | 0x0800 }]);
+                w.Images.Add(new WanImage { Strips = [new WanImageStrip { Pixels = pixels, Amount = 32 }] });
+                w.MetaFrames.Add([new WanMetaFramePiece { ImgIndex = 0, Attr0 = 512, Attr1 = 256 | 0x0800 }]);
                 for (int i = 0; i <= targetAnimIndex; i++)
                 {
-                    w.AnimationGroups.Add(new Wan.AnimationGroup());
+                    w.AnimationGroups.Add(new WanAnimationGroup());
                 }
-                w.AnimationGroups[targetAnimIndex].Sequences.Add([new Wan.SequenceFrame { FrameDuration = duration, FrameIndex = 0 }]);
+                w.AnimationGroups[targetAnimIndex].Sequences.Add([new WanSequenceFrame { FrameDuration = duration, FrameIndex = 0 }]);
                 return w;
             }
 

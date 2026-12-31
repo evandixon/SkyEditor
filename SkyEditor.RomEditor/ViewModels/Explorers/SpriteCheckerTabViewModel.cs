@@ -51,7 +51,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 }
 
                 byte[] decompressed = wan.ToByteArray();
-                int maxTileSlots = Math.Max(6, WanRenderer.GetMaxBlocks(wan));
+                int maxTileSlots = Math.Max(6, wan.GetMaxBlocks());
                 int maxFileSize = (int)Math.Ceiling(decompressed.Length / 512.0);
                 byte minBodySize = (byte)Math.Ceiling(maxTileSlots / 6.0);
 

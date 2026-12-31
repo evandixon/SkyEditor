@@ -11,27 +11,27 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers
         public void WanPack_Should_Roundtrip()
         {
             var wan = new Wan();
-            wan.Palette.Add(new Wan.PaletteColor { R = 10, G = 20, B = 30, X = 0 });
-            wan.Images.Add(new Wan.WanImage
+            wan.Palette.Add(new WanPaletteColor { R = 10, G = 20, B = 30, X = 0 });
+            wan.Images.Add(new WanImage
             {
                 Strips =
                 {
-                    new Wan.ImageStrip { Pixels = new byte[] { 0x12, 0x34, 0x56, 0x78 }, Amount = 4, ZSort = 1 },
-                    new Wan.ImageStrip { IsZeroFill = true, Amount = 8, ZSort = 2 }
+                    new WanImageStrip { Pixels = new byte[] { 0x12, 0x34, 0x56, 0x78 }, Amount = 4, ZSort = 1 },
+                    new WanImageStrip { IsZeroFill = true, Amount = 8, ZSort = 2 }
                 }
             });
-            wan.MetaFrames.Add(new List<Wan.MetaFramePiece>
+            wan.MetaFrames.Add(new List<WanMetaFramePiece>
             {
-                new Wan.MetaFramePiece { ImgIndex = 0, Attr0 = 0x100, Attr1 = 0x800, Attr2 = 0x200 }
+                new WanMetaFramePiece { ImgIndex = 0, Attr0 = 0x100, Attr1 = 0x800, Attr2 = 0x200 }
             });
-            wan.ParticleOffsets.Add(new Wan.ParticleOffset { HeadX = -4, HeadY = -12, CenterX = 1, CenterY = 2 });
-            wan.AnimationGroups.Add(new Wan.AnimationGroup
+            wan.ParticleOffsets.Add(new WanParticleOffset { HeadX = -4, HeadY = -12, CenterX = 1, CenterY = 2 });
+            wan.AnimationGroups.Add(new WanAnimationGroup
             {
                 Sequences =
                 {
-                    new List<Wan.SequenceFrame>
+                    new List<WanSequenceFrame>
                     {
-                        new Wan.SequenceFrame { FrameDuration = 4, Flag = 1, FrameIndex = 0, SpriteOffsetX = -2, SpriteOffsetY = 3 }
+                        new WanSequenceFrame { FrameDuration = 4, Flag = 1, FrameIndex = 0, SpriteOffsetX = -2, SpriteOffsetY = 3 }
                     }
                 }
             });

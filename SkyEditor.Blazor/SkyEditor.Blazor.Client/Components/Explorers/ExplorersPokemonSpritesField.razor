@@ -227,7 +227,7 @@ else
                     var key = (entry.Wan, sf.FrameIndex);
                     if (!frameCache.TryGetValue(key, out var rendered))
                     {
-                        var png = WanRenderer.RenderMetaFramePng(entry.Wan, sf.FrameIndex, 3);
+                        var png = entry.Wan.RenderMetaFramePng(sf.FrameIndex, 3);
                         if (png != null)
                         {
                             int w = png.Length >= 24 ? BinaryPrimitives.ReadInt32BigEndian(png.AsSpan(16, 4)) : 0;

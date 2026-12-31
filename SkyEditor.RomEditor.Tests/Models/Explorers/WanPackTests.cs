@@ -9,7 +9,7 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers
         public void GetWan_CachesParsedInstance_AndRoundTrips()
         {
             var wan = new Wan();
-            wan.Palette.Add(new Wan.PaletteColor { R = 10, G = 20, B = 30, X = 0x80 });
+            wan.Palette.Add(new WanPaletteColor { R = 10, G = 20, B = 30, X = 0x80 });
 
             var pack = new WanPack();
             pack.SetWan(1, wan);
@@ -32,9 +32,9 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers
         public void PreservesUntouchedEntries_WhenSavingModifiedEntry()
         {
             var wan0 = new Wan();
-            wan0.Palette.Add(new Wan.PaletteColor { R = 1, G = 2, B = 3, X = 0x80 });
+            wan0.Palette.Add(new WanPaletteColor { R = 1, G = 2, B = 3, X = 0x80 });
             var wan1 = new Wan();
-            wan1.Palette.Add(new Wan.PaletteColor { R = 4, G = 5, B = 6, X = 0x80 });
+            wan1.Palette.Add(new WanPaletteColor { R = 4, G = 5, B = 6, X = 0x80 });
 
             var pack = new WanPack();
             pack.SetWan(0, wan0);
@@ -43,7 +43,7 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers
 
             var reloaded = WanPack.FromBytes(initialBytes);
             var updatedWan1 = new Wan();
-            updatedWan1.Palette.Add(new Wan.PaletteColor { R = 99, G = 88, B = 77, X = 0x80 });
+            updatedWan1.Palette.Add(new WanPaletteColor { R = 99, G = 88, B = 77, X = 0x80 });
             reloaded.SetWan(1, updatedWan1);
 
             var finalPack = WanPack.FromBytes(reloaded.ToByteArray());
