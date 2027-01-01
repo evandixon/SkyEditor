@@ -1,6 +1,6 @@
 namespace SkyEditor.RomEditor.Models.Explorers
 {
-    public class WanParticleOffset
+    public record class WanParticleOffset
     {
         public short HeadX { get; set; }
         public short HeadY { get; set; }

@@ -1,6 +1,6 @@
 namespace SkyEditor.RomEditor.Models.Explorers
 {
-    public class WanPaletteColor
+    public record struct WanPaletteColor
     {
         public byte R { get; set; }
         public byte G { get; set; }

@@ -1,6 +1,6 @@
 namespace SkyEditor.RomEditor.Models.Explorers
 {
-    public class WanSequenceFrame
+    public record class WanSequenceFrame
     {
         public byte FrameDuration { get; set; }
         public byte Flag { get; set; }

@@ -1,12 +1,20 @@
-using System;
-using System.Collections.Generic;
-using System.Linq;
-
 namespace SkyEditor.RomEditor.Models.Explorers
 {
     public class WanImage
     {
         public List<WanImageStrip> Strips { get; set; } = new List<WanImageStrip>();
+
+        public WanImage Clone() => new()
+        {
+            Strips = Strips.Select(s => new WanImageStrip
+            {
+                Pixels = s.Pixels.ToArray(),
+                IsZeroFill = s.IsZeroFill,
+                Amount = s.Amount,
+                Unk14 = s.Unk14,
+                ZSort = s.ZSort
+            }).ToList()
+        };
 
         public byte[] UnpackBytes()
         {

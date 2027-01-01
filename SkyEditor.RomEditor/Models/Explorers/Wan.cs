@@ -3,6 +3,7 @@ using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.RomEditor.Models.Common.Structures;
 using SkyEditor.RomEditor.Models.Explorers.Compression;
+using SkyEditor.RomEditor.Models.Explorers.Graphics;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
@@ -50,6 +51,29 @@ namespace SkyEditor.RomEditor.Models.Explorers
         public List<List<WanMetaFramePiece>> MetaFrames { get; set; } = new List<List<WanMetaFramePiece>>();
         public List<WanParticleOffset> ParticleOffsets { get; set; } = new List<WanParticleOffset>();
         public List<WanAnimationGroup> AnimationGroups { get; set; } = new List<WanAnimationGroup>();
+
+        /// <summary>
+        /// Creates a new <see cref="Wan"/> with a copy of all header metadata and palette colors,
+        /// without copying images, metaframes, particle offsets, or animation groups.
+        /// </summary>
+        public Wan CloneMetadata() => new()
+        {
+            ImgType = ImgType,
+            Unk12 = Unk12,
+            Unk13 = Unk13,
+            Is256ColorSprite = Is256ColorSprite,
+            Unk11 = Unk11,
+            PaletteUnk3 = PaletteUnk3,
+            NbColorsPerRow = NbColorsPerRow,
+            PaletteUnk4 = PaletteUnk4,
+            PaletteUnk5 = PaletteUnk5,
+            AnimUnk6 = AnimUnk6,
+            AnimUnk7 = AnimUnk7,
+            AnimUnk8 = AnimUnk8,
+            AnimUnk9 = AnimUnk9,
+            AnimUnk10 = AnimUnk10,
+            Palette = new List<WanPaletteColor>(Palette)
+        };
 
         public static Wan FromBytes(byte[] rawSir0Data)
         {
@@ -186,7 +210,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                                 pieces.Add(piece);
                                 pOff += 10;
 
-                                if ((piece.Attr1 & 0x0800) != 0)
+                                if (piece.IsLastPiece)
                                 {
                                     break;
                                 }
@@ -279,15 +303,9 @@ namespace SkyEditor.RomEditor.Models.Explorers
                 for (int i = 0; i < mf.Count; i++)
                 {
                     var p = mf[i];
-                    ushort attr1 = p.Attr1;
-                    if (i == mf.Count - 1)
-                    {
-                        attr1 |= 0x0800;
-                    }
-                    else
-                    {
-                        attr1 = (ushort)(attr1 & ~0x0800);
-                    }
+                    ushort attr1 = i == mf.Count - 1
+                        ? (ushort)(p.Attr1 | WanMetaFramePiece.LastPieceFlag)
+                        : (ushort)(p.Attr1 & ~WanMetaFramePiece.LastPieceFlag);
 
                     sir0.WriteInt16(p.ImgIndex);
                     sir0.WriteUInt16(p.Unk0);
@@ -558,15 +576,24 @@ namespace SkyEditor.RomEditor.Models.Explorers
 
             int totalW = Math.Max(1, maxX - minX);
             int totalH = Math.Max(1, maxY - minY);
-            var baseBitmap = new SKBitmap(totalW, totalH, SKColorType.Bgra8888, SKAlphaType.Unpremul);
+            var baseBitmap = SkiaBitmapExtensions.CreateBgraBitmap(totalW, totalH);
             baseBitmap.Erase(SKColors.Transparent);
 
+            var skPalette = new SKColor[Palette.Count];
+            for (int p = 0; p < Palette.Count; p++)
+            {
+                var c = Palette[p];
+                skPalette[p] = new SKColor(c.R, c.G, c.B, 255);
+            }
+
             int colorsPerRow = NbColorsPerRow > 0 ? NbColorsPerRow : 16;
+            Span<byte> destPixels = baseBitmap.GetPixelSpan();
+            int rowBytes = baseBitmap.RowBytes;
 
             // Draw pieces in reverse list order
             for (int i = resolvedPieces.Count - 1; i >= 0; i--)
             {
-                var (piece, imgIndex, xOff, yOff, w, h) = resolvedPieces[i];
+                var (piece, imgIndex, xOff, yOff, _, _) = resolvedPieces[i];
                 if (imgIndex < 0 || imgIndex >= Images.Count)
                 {
                     continue;
@@ -577,72 +604,38 @@ namespace SkyEditor.RomEditor.Models.Explorers
                 bool hFlip = piece.GetHFlip();
                 bool vFlip = piece.GetVFlip();
                 bool is256 = piece.GetIs256Color() || Is256ColorSprite != 0;
-                int palBase = piece.GetPaletteIndex() * colorsPerRow;
+
+                ReadOnlySpan<SKColor> piecePalette;
+                if (is256)
+                {
+                    piecePalette = skPalette;
+                }
+                else
+                {
+                    int palBase = piece.GetPaletteIndex() * colorsPerRow;
+                    if (palBase >= skPalette.Length)
+                    {
+                        continue;
+                    }
+                    piecePalette = skPalette.AsSpan(palBase, Math.Min(colorsPerRow, skPalette.Length - palBase));
+                }
 
                 byte[] unpacked = img.UnpackBytes();
-                int dstBaseX = xOff - minX;
-                int dstBaseY = yOff - minY;
-
-                for (int ty = 0; ty < th; ty++)
-                {
-                    for (int tx = 0; tx < tw; tx++)
-                    {
-                        int tileIdx = ty * tw + tx;
-                        int bytesPerTile = is256 ? 64 : 32;
-                        int tileByteStart = tileIdx * bytesPerTile;
-
-                        for (int py = 0; py < 8; py++)
-                        {
-                            for (int px = 0; px < 8; px++)
-                            {
-                                int colorIdx = 0;
-                                if (is256)
-                                {
-                                    int byteIdx = tileByteStart + py * 8 + px;
-                                    if (byteIdx < unpacked.Length)
-                                    {
-                                        colorIdx = unpacked[byteIdx];
-                                    }
-                                }
-                                else
-                                {
-                                    int byteIdx = tileByteStart + py * 4 + (px / 2);
-                                    if (byteIdx < unpacked.Length)
-                                    {
-                                        byte b = unpacked[byteIdx];
-                                        colorIdx = (px & 1) == 0 ? (b & 0x0F) : ((b >> 4) & 0x0F);
-                                    }
-                                }
-
-                                if (colorIdx == 0)
-                                {
-                                    continue;
-                                }
-
-                                int palIndex = is256 ? colorIdx : palBase + colorIdx;
-                                if (palIndex < 0 || palIndex >= Palette.Count)
-                                {
-                                    continue;
-                                }
-
-                                var c = Palette[palIndex];
-                                var skColor = new SKColor(c.R, c.G, c.B, 255);
-
-                                int localX = tx * 8 + px;
-                                int localY = ty * 8 + py;
-                                if (hFlip) localX = w - 1 - localX;
-                                if (vFlip) localY = h - 1 - localY;
-
-                                int drawX = dstBaseX + localX;
-                                int drawY = dstBaseY + localY;
-                                if (drawX >= 0 && drawX < totalW && drawY >= 0 && drawY < totalH)
-                                {
-                                    baseBitmap.SetPixel(drawX, drawY, skColor);
-                                }
-                            }
-                        }
-                    }
-                }
+                TileCodec.BlitTiledToBgra(
+                    unpacked,
+                    tw,
+                    th,
+                    is8bpp: is256,
+                    piecePalette,
+                    destPixels,
+                    rowBytes,
+                    totalW,
+                    totalH,
+                    destX: xOff - minX,
+                    destY: yOff - minY,
+                    flipX: hFlip,
+                    flipY: vFlip,
+                    transparentIndex0: true);
             }
 
             if (scale <= 1)
@@ -650,9 +643,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                 return (baseBitmap, -minX, -minY);
             }
 
-            var scaled = baseBitmap.Resize(
-                new SKImageInfo(totalW * scale, totalH * scale, SKColorType.Bgra8888, SKAlphaType.Unpremul),
-                new SKSamplingOptions(SKFilterMode.Nearest, SKMipmapMode.None));
+            var scaled = baseBitmap.ScaleNearest(scale);
             baseBitmap.Dispose();
             return (scaled, -minX * scale, -minY * scale);
         }
@@ -664,11 +655,10 @@ namespace SkyEditor.RomEditor.Models.Explorers
             {
                 return null;
             }
+
             using (bmp)
-            using (var img = SKImage.FromBitmap(bmp))
-            using (var data = img.Encode(SKEncodedImageFormat.Png, 100))
             {
-                return data.ToArray();
+                return bmp.ToPngBytes();
             }
         }
     }

@@ -13,22 +13,6 @@ namespace SkyEditor.RomEditor.Models.Explorers.Font
         public const int SubEntriesPerPokemon = 40;
         public const int NullHeaderSize = SubEntriesPerPokemon * 4; // 160 bytes
 
-        private delegate bool CompressionPredicate(ReadOnlySpan<byte> data);
-        private delegate byte[] DecompressionHandler(ReadOnlySpan<byte> data);
-
-        private sealed record CompressionFormat(
-            string Name,
-            Func<Kao?, bool> IsAllowed,
-            Func<byte[], byte[]> Compress,
-            CompressionPredicate CanDecompress,
-            DecompressionHandler Decompress);
-
-        private static readonly IReadOnlyList<CompressionFormat> CompressionFormats =
-        [
-            new("AT4PX", _ => true, d => At4px.Compress(d), d => At4px.IsOfType(d), d => At4px.Decompress(d)),
-            new("PKDPX", _ => true, d => Pkdpx.Compress(d), d => Pkdpx.IsOfType(d), d => Pkdpx.Decompress(d))
-        ];
-
         /// <summary>
         /// Portraits indexed by [pokemonIndex][subSlotIndex (0..39)]. Null elements represent empty slots.
         /// </summary>
@@ -45,41 +29,20 @@ namespace SkyEditor.RomEditor.Models.Explorers.Font
             data.Slice(0, KaoImage.PaletteSize).CopyTo(image.Palette);
 
             var compressed = data.Slice(KaoImage.PaletteSize);
-            foreach (var format in CompressionFormats)
+            if (!PxContainer.TryDecompress(compressed, out var pixelData))
             {
-                if (format.CanDecompress(compressed))
-                {
-                    image.PixelData = format.Decompress(compressed);
-                    return image;
-                }
+                throw new InvalidDataException("Unknown compression format in KaoImage.");
             }
 
-            throw new InvalidDataException("Unknown compression format in KaoImage.");
+            image.PixelData = pixelData;
+            return image;
         }
 
         public byte[] CompressImage(KaoImage image) => CompressImage(image, this);
 
         public static byte[] CompressImage(KaoImage image, Kao? container = null)
         {
-            byte[]? smallest = null;
-            foreach (var format in CompressionFormats)
-            {
-                if (!format.IsAllowed(container))
-                {
-                    continue;
-                }
-
-                byte[] candidate = format.Compress(image.PixelData);
-                if (smallest == null || candidate.Length < smallest.Length)
-                {
-                    smallest = candidate;
-                }
-            }
-
-            if (smallest == null)
-            {
-                throw new InvalidOperationException("No compression formats are enabled for KaoImage.");
-            }
+            byte[] smallest = PxContainer.CompressSmallest(image.PixelData);
 
             var output = new byte[KaoImage.PaletteSize + smallest.Length];
             image.Palette.AsSpan(0, KaoImage.PaletteSize).CopyTo(output.AsSpan(0, KaoImage.PaletteSize));

@@ -60,9 +60,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                 return null;
             }
 
-            byte[] wanBytes = Pkdpx.IsOfType(raw) ? Pkdpx.Decompress(raw)
-                : At4px.IsOfType(raw) ? At4px.Decompress(raw)
-                : raw;
+            byte[] wanBytes = PxContainer.DecompressIfCompressed(raw);
 
             var wan = Wan.FromBytes(wanBytes);
             _cache[index] = wan;
