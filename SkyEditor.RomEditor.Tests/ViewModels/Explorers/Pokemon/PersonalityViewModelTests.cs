@@ -91,7 +91,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
         public void SpecialPersonalitiesTabViewModel_Exposes_Unique_Actors_And_Personality_Tab()
         {
             var (tblTalk, languages) = CreateSampleData();
-            var vm = new SpecialPersonalitiesTabViewModel(tblTalk, languages);
+            var vm = new UniqueActorsTabViewModel(tblTalk, languages);
             vm.Initialize();
 
             vm.HeaderName.Should().Be("Unique Actors");

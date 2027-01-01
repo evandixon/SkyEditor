@@ -69,30 +69,30 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
         public class MdEvoStats
         {
             public short HpBonus { get; set; }
-            public short AtkBonus { get; set; }
-            public short SpAtkBonus { get; set; }
-            public short DefBonus { get; set; }
-            public short SpDefBonus { get; set; }
+            public short AttackBonus { get; set; }
+            public short SpecialAttackBonus { get; set; }
+            public short DefenseBonus { get; set; }
+            public short SpecialDefenseBonus { get; set; }
 
             public static MdEvoStats FromBytes(ReadOnlySpan<byte> data)
             {
                 return new MdEvoStats
                 {
                     HpBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x00, 2)),
-                    AtkBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x02, 2)),
-                    SpAtkBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x04, 2)),
-                    DefBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x06, 2)),
-                    SpDefBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x08, 2))
+                    AttackBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x02, 2)),
+                    SpecialAttackBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x04, 2)),
+                    DefenseBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x06, 2)),
+                    SpecialDefenseBonus = BinaryPrimitives.ReadInt16LittleEndian(data.Slice(0x08, 2))
                 };
             }
 
             public void WriteTo(Span<byte> destination)
             {
                 BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x00, 2), HpBonus);
-                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x02, 2), AtkBonus);
-                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x04, 2), SpAtkBonus);
-                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x06, 2), DefBonus);
-                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x08, 2), SpDefBonus);
+                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x02, 2), AttackBonus);
+                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x04, 2), SpecialAttackBonus);
+                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x06, 2), DefenseBonus);
+                BinaryPrimitives.WriteInt16LittleEndian(destination.Slice(0x08, 2), SpecialDefenseBonus);
             }
         }
 

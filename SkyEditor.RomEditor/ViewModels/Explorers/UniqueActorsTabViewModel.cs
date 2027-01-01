@@ -5,7 +5,7 @@ using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers
 {
-    public class SpecialPersonalitiesTabViewModel : SectionViewModel
+    public class UniqueActorsTabViewModel : SectionViewModel
     {
         public sealed class ActorListItem
         {
@@ -17,7 +17,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         private readonly IReadOnlyDictionary<string, LanguageString> _languages;
         private UniqueActorViewModel? _selectedActor;
 
-        public SpecialPersonalitiesTabViewModel(TblTalk tblTalk, IReadOnlyDictionary<string, LanguageString> languages)
+        public UniqueActorsTabViewModel(TblTalk tblTalk, IReadOnlyDictionary<string, LanguageString> languages)
         {
             _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
             _languages = languages ?? throw new ArgumentNullException(nameof(languages));
@@ -25,9 +25,9 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public override string? HeaderName => "Unique Actors";
         public override bool HideFieldNames => true;
-        public SpecialPersonalitiesTabViewModel Self => this;
+        public UniqueActorsTabViewModel Self => this;
 
-        public List<ActorListItem> Actors { get; } = [];
+        public List<ActorListItem> Actors { get; private set; } = [];
 
         public UniqueActorViewModel? SelectedActor
         {
@@ -46,16 +46,17 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public void Initialize()
         {
-            Actors.Clear();
+            var actors = new List<ActorListItem>(TblTalk.SpecialPersonalitiesCount);
             for (int i = 0; i < TblTalk.SpecialPersonalitiesCount; i++)
             {
                 string actorName = i < MonsterConstants.UniqueActors.Count ? MonsterConstants.UniqueActors[i] : $"Actor {i}";
-                Actors.Add(new ActorListItem
+                actors.Add(new ActorListItem
                 {
                     ActorIndex = i,
                     DisplayName = $"{i:00}: {actorName}"
                 });
             }
+            Actors = actors;
 
             if (SelectedActorIndex is int selectedIndex && selectedIndex >= 0 && selectedIndex < TblTalk.SpecialPersonalitiesCount)
             {
@@ -90,7 +91,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return new CustomFormFieldDefinition(() => Self, nameof(SpecialPersonalitiesTabViewModel));
+            yield return new CustomFormFieldDefinition(() => Self, nameof(UniqueActorsTabViewModel));
         }
 
         public class UniqueActorViewModel : ViewModel

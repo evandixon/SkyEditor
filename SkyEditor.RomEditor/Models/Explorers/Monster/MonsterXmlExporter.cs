@@ -83,7 +83,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     xmlEntry.GenderedEntities.Add(new MonsterXmlGenderedEntity
                     {
                         PokeID = e.EntityID,
-                        Unk31 = e.Unk_02,
+                        Unk31 = e.Unk02,
                         PokedexNumber = e.DexNumber,
                         MovementSpeed = e.BaseMovementSpeed,
                         SpriteIndex = e.SpriteIndex,
@@ -100,17 +100,17 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                         RecruitRate2 = e.RecruitRate2,
                         Weight = e.Weight,
                         Size = e.Size,
-                        Unk17 = e.Unk17,
-                        Unk18 = e.Unk18,
+                        Unk17 = e.Unk2C,
+                        Unk18 = e.Unk2D,
                         ShadowSize = (sbyte)e.ShadowSize,
                         AsleepChance = e.ChanceSpawnAsleep,
                         HpRegen = e.HpRegeneration,
                         Unk21h = e.SpawnThreshold,
                         BasePokemonIndex = e.BaseFormIndex,
-                        Unk27 = e.Unk27,
-                        Unk28 = e.Unk28,
-                        Unk29 = e.Unk29,
-                        Unk30 = e.Unk30,
+                        Unk27 = e.Unk3C,
+                        Unk28 = e.Unk3E,
+                        Unk29 = e.Unk40,
+                        Unk30 = e.Unk42,
                         Personality = tblTalk != null && mdIdx < tblTalk.MonsterPersonalities.Count
                             ? tblTalk.MonsterPersonalities[mdIdx]
                             : null,
@@ -127,10 +127,10 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                         BaseStats = new MonsterXmlBaseStats
                         {
                             HP = e.BaseHP,
-                            Attack = e.BaseATK,
-                            SpAttack = e.BaseSPATK,
-                            Defense = e.BaseDEF,
-                            SpDefense = e.BaseSPDEF
+                            Attack = e.BaseAttack,
+                            SpAttack = e.BaseSpecialAttack,
+                            Defense = e.BaseDefense,
+                            SpDefense = e.BaseSpecialDefense
                         },
                         ExclusiveItems = [e.ExclusiveItem1, e.ExclusiveItem2, e.ExclusiveItem3, e.ExclusiveItem4],
                         Bitfield = new MonsterXmlBitfield
@@ -140,7 +140,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                             Unk2 = e.Bitfield1Bit2,
                             Unk3 = e.Bitfield1Bit3,
                             CanMove = e.CanMove,
-                            Unk5 = e.Bitfield1Bit5,
+                            Unk5 = e.CanThrowItems,
                             CanEvolve = e.CanEvolve,
                             ItemRequiredForSpawning = e.ItemRequiredForSpawning
                         }

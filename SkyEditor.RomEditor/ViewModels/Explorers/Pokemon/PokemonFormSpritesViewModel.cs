@@ -213,7 +213,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             if (imported.ShadowSize.HasValue)
             {
-                _monsterMd.Entries[_mdIndex].ShadowSize = (MonsterMDEntry.PokemonShadowSize)imported.ShadowSize.Value;
+                _monsterMd.Entries[_mdIndex].ShadowSize = (PokemonShadowSize)imported.ShadowSize.Value;
             }
 
             if (animNames.Count > 0)

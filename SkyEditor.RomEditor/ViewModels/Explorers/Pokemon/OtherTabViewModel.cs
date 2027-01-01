@@ -15,21 +15,21 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
             var e = _monsterMd.Entries[mdIndex];
 
-            Bitfield1_0 = e.Bitfield1Bit0;
-            Bitfield1_1 = e.Bitfield1Bit1;
-            Bitfield1_2 = e.Bitfield1Bit2;
-            Bitfield1_3 = e.Bitfield1Bit3;
+            Bitfield1Bit0 = e.Bitfield1Bit0;
+            Bitfield1Bit1 = e.Bitfield1Bit1;
+            Bitfield1Bit2 = e.Bitfield1Bit2;
+            Bitfield1Bit3 = e.Bitfield1Bit3;
             CanMove = e.CanMove;
-            CanThrowItems = e.Bitfield1Bit5;
+            CanThrowItems = e.CanThrowItems;
             CanEvolve = e.CanEvolve;
             ItemRequiredForSpawning = e.ItemRequiredForSpawning;
 
-            Unk31 = e.Unk_02;
+            Unk02 = e.Unk02;
             SpawnThreshold = e.SpawnThreshold;
             ChanceSpawnAsleep = e.ChanceSpawnAsleep;
             HpRegeneration = e.HpRegeneration;
 
-            if (e.Unk27 == 0)
+            if (e.Unk3C == 0)
             {
                 ChestNoDropWeight = 1;
                 ChestNormalItemsWeight = 0;
@@ -38,25 +38,25 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             }
             else
             {
-                ChestNoDropWeight = e.Unk27;
-                ChestNormalItemsWeight = e.Unk28;
-                ChestExclusive1Weight = e.Unk29;
-                ChestExclusive2Weight = e.Unk30;
+                ChestNoDropWeight = e.Unk3C;
+                ChestNormalItemsWeight = e.Unk3E;
+                ChestExclusive1Weight = e.Unk40;
+                ChestExclusive2Weight = e.Unk42;
             }
         }
 
         public override string? HeaderName => "Other";
 
-        public bool Bitfield1_0 { get; set; }
-        public bool Bitfield1_1 { get; set; }
-        public bool Bitfield1_2 { get; set; }
-        public bool Bitfield1_3 { get; set; }
+        public bool Bitfield1Bit0 { get; set; }
+        public bool Bitfield1Bit1 { get; set; }
+        public bool Bitfield1Bit2 { get; set; }
+        public bool Bitfield1Bit3 { get; set; }
         [Display(Name = "Can move")] public bool CanMove { get; set; }
         [Display(Name = "Can throw items")] public bool CanThrowItems { get; set; }
         [Display(Name = "Can evolve")] public bool CanEvolve { get; set; }
         [Display(Name = "Item req. for spawn")] public bool ItemRequiredForSpawning { get; set; }
 
-        [Display(Name = "Unk 31")] public int Unk31 { get; set; }
+        [Display(Name = "Unk 02")] public int Unk02 { get; set; }
         [Display(Name = "Spawn Threshold")] public int SpawnThreshold { get; set; }
         [Display(Name = "Chance to spawn asleep")] public int ChanceSpawnAsleep { get; set; }
         [Display(Name = "HP Regeneration")] public int HpRegeneration { get; set; }
@@ -70,16 +70,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         {
             var e = _monsterMd.Entries[_mdIndex];
 
-            e.Bitfield1Bit0 = Bitfield1_0;
-            e.Bitfield1Bit1 = Bitfield1_1;
-            e.Bitfield1Bit2 = Bitfield1_2;
-            e.Bitfield1Bit3 = Bitfield1_3;
+            e.Bitfield1Bit0 = Bitfield1Bit0;
+            e.Bitfield1Bit1 = Bitfield1Bit1;
+            e.Bitfield1Bit2 = Bitfield1Bit2;
+            e.Bitfield1Bit3 = Bitfield1Bit3;
             e.CanMove = CanMove;
-            e.Bitfield1Bit5 = CanThrowItems;
+            e.CanThrowItems = CanThrowItems;
             e.CanEvolve = CanEvolve;
             e.ItemRequiredForSpawning = ItemRequiredForSpawning;
 
-            e.Unk_02 = (ushort)Math.Clamp(Unk31, 0, ushort.MaxValue);
+            e.Unk02 = (ushort)Math.Clamp(Unk02, 0, ushort.MaxValue);
             e.SpawnThreshold = (sbyte)Math.Clamp(SpawnThreshold, sbyte.MinValue, sbyte.MaxValue);
             e.ChanceSpawnAsleep = (sbyte)Math.Clamp(ChanceSpawnAsleep, sbyte.MinValue, sbyte.MaxValue);
             e.HpRegeneration = (byte)Math.Clamp(HpRegeneration, 0, byte.MaxValue);
@@ -88,27 +88,27 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             short w28 = (short)Math.Clamp(ChestNormalItemsWeight, short.MinValue, short.MaxValue);
             short w29 = (short)Math.Clamp(ChestExclusive1Weight, short.MinValue, short.MaxValue);
             short w30 = (short)Math.Clamp(ChestExclusive2Weight, short.MinValue, short.MaxValue);
-            bool isDefaultZeroDrop = e.Unk27 == 0 && w27 == 1 && w28 == 0 && w29 == 0 && w30 == 0;
+            bool isDefaultZeroDrop = e.Unk3C == 0 && w27 == 1 && w28 == 0 && w29 == 0 && w30 == 0;
             if (!isDefaultZeroDrop)
             {
-                e.Unk27 = w27;
-                e.Unk28 = w28;
-                e.Unk29 = w29;
-                e.Unk30 = w30;
+                e.Unk3C = w27;
+                e.Unk3E = w28;
+                e.Unk40 = w29;
+                e.Unk42 = w30;
             }
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
         {
-            yield return FormField(() => Bitfield1_0);
-            yield return FormField(() => Bitfield1_1);
-            yield return FormField(() => Bitfield1_2);
-            yield return FormField(() => Bitfield1_3);
+            yield return FormField(() => Bitfield1Bit0);
+            yield return FormField(() => Bitfield1Bit1);
+            yield return FormField(() => Bitfield1Bit2);
+            yield return FormField(() => Bitfield1Bit3);
             yield return FormField(() => CanMove);
             yield return FormField(() => CanThrowItems);
             yield return FormField(() => CanEvolve);
             yield return FormField(() => ItemRequiredForSpawning);
-            yield return FormField(() => Unk31);
+            yield return FormField(() => Unk02);
             yield return FormField(() => SpawnThreshold);
             yield return FormField(() => ChanceSpawnAsleep);
             yield return FormField(() => HpRegeneration);

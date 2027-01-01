@@ -110,15 +110,15 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     var e = monsterMd.Entries[mdIdx];
 
                     e.EntityID = ge.PokeID;
-                    e.Unk_02 = ge.Unk31;
+                    e.Unk02 = ge.Unk31;
                     e.DexNumber = ge.PokedexNumber;
                     e.BaseMovementSpeed = ge.MovementSpeed;
                     e.SpriteIndex = ge.SpriteIndex;
-                    e.Gender = (MonsterMDEntry.PokemonGender)ge.Gender;
+                    e.Gender = (PokemonGender)ge.Gender;
                     e.BodySize = ge.BodySize;
                     e.MainType = ge.PrimaryType;
                     e.AltType = ge.SecondaryType;
-                    e.MovementType = (MonsterMDEntry.PokemonMovementType)ge.MovementType;
+                    e.MovementType = (PokemonMovementType)ge.MovementType;
                     e.IqGroup = ge.IQGroup;
                     e.Ability1 = ge.PrimaryAbility;
                     e.Ability2 = ge.SecondaryAbility;
@@ -127,28 +127,28 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     e.RecruitRate2 = ge.RecruitRate2;
                     e.Weight = ge.Weight;
                     e.Size = ge.Size;
-                    e.Unk17 = ge.Unk17;
-                    e.Unk18 = ge.Unk18;
-                    e.ShadowSize = (MonsterMDEntry.PokemonShadowSize)ge.ShadowSize;
+                    e.Unk2C = ge.Unk17;
+                    e.Unk2D = ge.Unk18;
+                    e.ShadowSize = (PokemonShadowSize)ge.ShadowSize;
                     e.ChanceSpawnAsleep = ge.AsleepChance;
                     e.HpRegeneration = ge.HpRegen;
                     e.SpawnThreshold = ge.Unk21h;
                     e.BaseFormIndex = ge.BasePokemonIndex;
-                    e.Unk27 = ge.Unk27;
-                    e.Unk28 = ge.Unk28;
-                    e.Unk29 = ge.Unk29;
-                    e.Unk30 = ge.Unk30;
+                    e.Unk3C = ge.Unk27;
+                    e.Unk3E = ge.Unk28;
+                    e.Unk40 = ge.Unk29;
+                    e.Unk42 = ge.Unk30;
 
                     e.EvolveFrom = ge.EvolutionReq.PreEvoIndex;
-                    e.EvolveMethod = (MonsterMDEntry.PokemonEvolutionMethod)ge.EvolutionReq.Method;
+                    e.EvolveMethod = (PokemonEvolutionMethod)ge.EvolutionReq.Method;
                     e.EvolveParam = ge.EvolutionReq.Param1;
-                    e.EvolveItem = (MonsterMDEntry.EvolutionaryItem)ge.EvolutionReq.Param2;
+                    e.EvolveItem = (EvolutionaryItem)ge.EvolutionReq.Param2;
 
                     e.BaseHP = ge.BaseStats.HP;
-                    e.BaseATK = ge.BaseStats.Attack;
-                    e.BaseSPATK = ge.BaseStats.SpAttack;
-                    e.BaseDEF = ge.BaseStats.Defense;
-                    e.BaseSPDEF = ge.BaseStats.SpDefense;
+                    e.BaseAttack = ge.BaseStats.Attack;
+                    e.BaseSpecialAttack = ge.BaseStats.SpAttack;
+                    e.BaseDefense = ge.BaseStats.Defense;
+                    e.BaseSpecialDefense = ge.BaseStats.SpDefense;
 
                     if (ge.ExclusiveItems.Count > 0) e.ExclusiveItem1 = ge.ExclusiveItems[0];
                     if (ge.ExclusiveItems.Count > 1) e.ExclusiveItem2 = ge.ExclusiveItems[1];
@@ -160,7 +160,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
                     e.Bitfield1Bit2 = ge.Bitfield.Unk2;
                     e.Bitfield1Bit3 = ge.Bitfield.Unk3;
                     e.CanMove = ge.Bitfield.CanMove;
-                    e.Bitfield1Bit5 = ge.Bitfield.Unk5;
+                    e.CanThrowItems = ge.Bitfield.Unk5;
                     e.CanEvolve = ge.Bitfield.CanEvolve;
                     e.ItemRequiredForSpawning = ge.Bitfield.ItemRequiredForSpawning;
 

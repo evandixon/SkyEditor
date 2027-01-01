@@ -15,10 +15,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
                 DexNumber = e.DexNumber,
                 Gender = e.Gender.ToString(),
                 BaseHP = e.BaseHP,
-                BaseATK = e.BaseATK,
-                BaseDEF = e.BaseDEF,
-                BaseSPATK = e.BaseSPATK,
-                BaseSPDEF = e.BaseSPDEF,
+                BaseAttack = e.BaseAttack,
+                BaseDefense = e.BaseDefense,
+                BaseSpecialAttack = e.BaseSpecialAttack,
+                BaseSpecialDefense = e.BaseSpecialDefense,
                 ExpYield = e.ExpYield
             }).ToList();
         }
@@ -37,10 +37,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
             [Display(Name = "Dex Number")] public int DexNumber { get; set; }
             public string Gender { get; set; } = string.Empty;
             [Display(Name = "Base HP")] public int BaseHP { get; set; }
-            [Display(Name = "Base ATK")] public int BaseATK { get; set; }
-            [Display(Name = "Base DEF")] public int BaseDEF { get; set; }
-            [Display(Name = "Base SpATK")] public int BaseSPATK { get; set; }
-            [Display(Name = "Base SpDEF")] public int BaseSPDEF { get; set; }
+            [Display(Name = "Base Attack")] public int BaseAttack { get; set; }
+            [Display(Name = "Base Defense")] public int BaseDefense { get; set; }
+            [Display(Name = "Base Special Attack")] public int BaseSpecialAttack { get; set; }
+            [Display(Name = "Base Special Defense")] public int BaseSpecialDefense { get; set; }
             [Display(Name = "Exp Yield")] public int ExpYield { get; set; }
 
             protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
@@ -48,12 +48,12 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Structures
                 yield return FormField(() => Index);
                 yield return FormField(() => EntityID);
                 yield return FormField(() => DexNumber);
-                yield return new SingleSelectDropDownFormFieldDefinition(() => Gender, Enum.GetNames<MonsterMDEntry.PokemonGender>());
+                yield return new SingleSelectDropDownFormFieldDefinition(() => Gender, Enum.GetNames<PokemonGender>());
                 yield return FormField(() => BaseHP);
-                yield return FormField(() => BaseATK);
-                yield return FormField(() => BaseDEF);
-                yield return FormField(() => BaseSPATK);
-                yield return FormField(() => BaseSPDEF);
+                yield return FormField(() => BaseAttack);
+                yield return FormField(() => BaseDefense);
+                yield return FormField(() => BaseSpecialAttack);
+                yield return FormField(() => BaseSpecialDefense);
                 yield return FormField(() => ExpYield);
             }
         }

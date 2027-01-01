@@ -49,10 +49,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             var points = new List<StatPoint>(growth.Count);
             int cHp = mdEntry.BaseHP;
-            int cAtk = mdEntry.BaseATK;
-            int cSpAtk = mdEntry.BaseSPATK;
-            int cDef = mdEntry.BaseDEF;
-            int cSpDef = mdEntry.BaseSPDEF;
+            int cAtk = mdEntry.BaseAttack;
+            int cSpAtk = mdEntry.BaseSpecialAttack;
+            int cDef = mdEntry.BaseDefense;
+            int cSpDef = mdEntry.BaseSpecialDefense;
 
             for (int i = 0; i < growth.Count; i++)
             {

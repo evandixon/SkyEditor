@@ -38,14 +38,14 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
 
             // monster.md (2 entries: 0=None, 1=Bulbasaur)
             var md = new MonsterMDFile();
-            md.Entries.Add(new MonsterMDEntry { EntityID = 0, Gender = MonsterMDEntry.PokemonGender.Invalid });
+            md.Entries.Add(new MonsterMDEntry { EntityID = 0, Gender = PokemonGender.Invalid });
             md.Entries.Add(new MonsterMDEntry
             {
                 EntityID = 1,
                 DexNumber = 1,
-                Gender = MonsterMDEntry.PokemonGender.Male,
+                Gender = PokemonGender.Male,
                 BaseHP = 45,
-                BaseATK = 49,
+                BaseAttack = 49,
                 SpriteIndex = -1
             });
             fs.WriteAllBytes("/data/BALANCE/monster.md", md.ToByteArray());

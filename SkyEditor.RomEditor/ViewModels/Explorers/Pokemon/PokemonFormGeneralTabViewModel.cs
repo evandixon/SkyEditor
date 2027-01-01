@@ -74,15 +74,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             BaseHP = e.BaseHP;
             Weight = e.Weight;
-            BaseATK = e.BaseATK;
-            BaseSPATK = e.BaseSPATK;
-            BaseDEF = e.BaseDEF;
-            BaseSPDEF = e.BaseSPDEF;
+            BaseAttack = e.BaseAttack;
+            BaseSpecialAttack = e.BaseSpecialAttack;
+            BaseDefense = e.BaseDefense;
+            BaseSpecialDefense = e.BaseSpecialDefense;
             Size = e.Size;
             BaseMovementSpeed = e.BaseMovementSpeed;
 
-            SpriteVramSize = hasSpriteSizeInMonsterData ? e.Unk17 : 0;
-            SpriteFileSize = hasSpriteSizeInMonsterData ? e.Unk18 : 0;
+            SpriteVramSize = hasSpriteSizeInMonsterData ? e.Unk2C : 0;
+            SpriteFileSize = hasSpriteSizeInMonsterData ? e.Unk2D : 0;
             BodySize = e.BodySize;
             ShadowSize = ((sbyte)e.ShadowSize).ToString();
         }
@@ -140,16 +140,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public int Weight { get; set; }
 
         [Display(Name = "Base Atk")]
-        public int BaseATK { get; set; }
+        public int BaseAttack { get; set; }
 
         [Display(Name = "Base Sp. Atk")]
-        public int BaseSPATK { get; set; }
+        public int BaseSpecialAttack { get; set; }
 
         [Display(Name = "Base Def")]
-        public int BaseDEF { get; set; }
+        public int BaseDefense { get; set; }
 
         [Display(Name = "Base Sp. Def")]
-        public int BaseSPDEF { get; set; }
+        public int BaseSpecialDefense { get; set; }
 
         [Display(Name = "Size")]
         public int Size { get; set; }
@@ -250,7 +250,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             SetIfChanged(e.DexNumber, (ushort)Math.Clamp(NationalPokedexNumber, 0, ushort.MaxValue), v => e.DexNumber = v);
             if (byte.TryParse(Gender, out byte genderVal))
             {
-                SetIfChanged((byte)e.Gender, genderVal, v => e.Gender = (MonsterMDEntry.PokemonGender)v);
+                SetIfChanged((byte)e.Gender, genderVal, v => e.Gender = (PokemonGender)v);
             }
             if (byte.TryParse(TypePrimary, out byte t1))
             {
@@ -263,7 +263,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             if (byte.TryParse(MovementType, out byte mv))
             {
-                SetIfChanged((byte)e.MovementType, mv, v => e.MovementType = (MonsterMDEntry.PokemonMovementType)v);
+                SetIfChanged((byte)e.MovementType, mv, v => e.MovementType = (PokemonMovementType)v);
             }
             SetIfChanged(e.IqGroup, ParseLeadingHexOrZero(IqGroup, MonsterConstants.IqGroupNames), v => e.IqGroup = v);
             if (byte.TryParse(Ability1, out byte a1))
@@ -280,17 +280,17 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             SetIfChanged(e.BaseHP, (ushort)Math.Clamp(BaseHP, 0, ushort.MaxValue), v => e.BaseHP = v);
             SetIfChanged(e.Weight, (short)Math.Clamp(Weight, short.MinValue, short.MaxValue), v => e.Weight = v);
-            SetIfChanged(e.BaseATK, (byte)Math.Clamp(BaseATK, 0, byte.MaxValue), v => e.BaseATK = v);
-            SetIfChanged(e.BaseSPATK, (byte)Math.Clamp(BaseSPATK, 0, byte.MaxValue), v => e.BaseSPATK = v);
-            SetIfChanged(e.BaseDEF, (byte)Math.Clamp(BaseDEF, 0, byte.MaxValue), v => e.BaseDEF = v);
-            SetIfChanged(e.BaseSPDEF, (byte)Math.Clamp(BaseSPDEF, 0, byte.MaxValue), v => e.BaseSPDEF = v);
+            SetIfChanged(e.BaseAttack, (byte)Math.Clamp(BaseAttack, 0, byte.MaxValue), v => e.BaseAttack = v);
+            SetIfChanged(e.BaseSpecialAttack, (byte)Math.Clamp(BaseSpecialAttack, 0, byte.MaxValue), v => e.BaseSpecialAttack = v);
+            SetIfChanged(e.BaseDefense, (byte)Math.Clamp(BaseDefense, 0, byte.MaxValue), v => e.BaseDefense = v);
+            SetIfChanged(e.BaseSpecialDefense, (byte)Math.Clamp(BaseSpecialDefense, 0, byte.MaxValue), v => e.BaseSpecialDefense = v);
             SetIfChanged(e.Size, (short)Math.Clamp(Size, short.MinValue, short.MaxValue), v => e.Size = v);
             SetIfChanged(e.BaseMovementSpeed, (ushort)Math.Clamp(BaseMovementSpeed, 0, ushort.MaxValue), v => e.BaseMovementSpeed = v);
 
             SetIfChanged(e.BodySize, (byte)Math.Clamp(BodySize, 0, byte.MaxValue), v => e.BodySize = v);
             if (sbyte.TryParse(ShadowSize, out sbyte shadow))
             {
-                SetIfChanged((sbyte)e.ShadowSize, shadow, v => e.ShadowSize = (MonsterMDEntry.PokemonShadowSize)v);
+                SetIfChanged((sbyte)e.ShadowSize, shadow, v => e.ShadowSize = (PokemonShadowSize)v);
             }
 
             if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
@@ -308,7 +308,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             yield return FormField(() => EntityId);
             yield return FormField(() => NationalPokedexNumber);
             yield return new SingleSelectDropDownFormFieldDefinition(() => Gender,
-                Enum.GetValues<MonsterMDEntry.PokemonGender>()
+                Enum.GetValues<PokemonGender>()
                     .Select(g => new ListItem(g.ToString(), ((byte)g).ToString()))
                     .ToList());
 
@@ -334,10 +334,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             yield return FormField(() => BaseHP);
             yield return FormField(() => Weight);
-            yield return FormField(() => BaseATK);
-            yield return FormField(() => BaseSPATK);
-            yield return FormField(() => BaseDEF);
-            yield return FormField(() => BaseSPDEF);
+            yield return FormField(() => BaseAttack);
+            yield return FormField(() => BaseSpecialAttack);
+            yield return FormField(() => BaseDefense);
+            yield return FormField(() => BaseSpecialDefense);
             yield return FormField(() => Size);
             yield return FormField(() => BaseMovementSpeed);
 

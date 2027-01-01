@@ -37,10 +37,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             {
                 var stats = _mdEvo.Stats[_mdIndex];
                 HpBonus = stats.HpBonus;
-                AtkBonus = stats.AtkBonus;
-                SpAtkBonus = stats.SpAtkBonus;
-                DefBonus = stats.DefBonus;
-                SpDefBonus = stats.SpDefBonus;
+                AttackBonus = stats.AttackBonus;
+                SpecialAttackBonus = stats.SpecialAttackBonus;
+                DefenseBonus = stats.DefenseBonus;
+                SpecialDefenseBonus = stats.SpecialDefenseBonus;
             }
         }
 
@@ -56,10 +56,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         [Display(Name = "Evolves Into (md_evo)")] public List<EvoTargetRow> EvolvesInto { get; } = [];
         [Display(Name = "Children (md_evo)")] public List<EvoTargetRow> Children { get; } = [];
         [Display(Name = "HP Bonus")] public int HpBonus { get; set; }
-        [Display(Name = "Atk Bonus")] public int AtkBonus { get; set; }
-        [Display(Name = "Sp. Atk Bonus")] public int SpAtkBonus { get; set; }
-        [Display(Name = "Def Bonus")] public int DefBonus { get; set; }
-        [Display(Name = "Sp. Def Bonus")] public int SpDefBonus { get; set; }
+        [Display(Name = "Atk Bonus")] public int AttackBonus { get; set; }
+        [Display(Name = "Sp. Atk Bonus")] public int SpecialAttackBonus { get; set; }
+        [Display(Name = "Def Bonus")] public int DefenseBonus { get; set; }
+        [Display(Name = "Sp. Def Bonus")] public int SpecialDefenseBonus { get; set; }
 
         public void CommitToModel()
         {
@@ -70,14 +70,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 
             if (ushort.TryParse(MainRequirement, out ushort method))
             {
-                e.EvolveMethod = (MonsterMDEntry.PokemonEvolutionMethod)method;
+                e.EvolveMethod = (PokemonEvolutionMethod)method;
             }
 
             e.EvolveParam = (ushort)Math.Clamp(Parameter, 0, ushort.MaxValue);
 
             if (ushort.TryParse(AdditionalRequirement, out ushort addReq))
             {
-                e.EvolveItem = (MonsterMDEntry.EvolutionaryItem)addReq;
+                e.EvolveItem = (EvolutionaryItem)addReq;
             }
 
             if (_mdEvo != null && _mdIndex < _mdEvo.Entries.Count)
@@ -91,10 +91,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             {
                 var stats = _mdEvo.Stats[_mdIndex];
                 stats.HpBonus = (short)Math.Clamp(HpBonus, short.MinValue, short.MaxValue);
-                stats.AtkBonus = (short)Math.Clamp(AtkBonus, short.MinValue, short.MaxValue);
-                stats.SpAtkBonus = (short)Math.Clamp(SpAtkBonus, short.MinValue, short.MaxValue);
-                stats.DefBonus = (short)Math.Clamp(DefBonus, short.MinValue, short.MaxValue);
-                stats.SpDefBonus = (short)Math.Clamp(SpDefBonus, short.MinValue, short.MaxValue);
+                stats.AttackBonus = (short)Math.Clamp(AttackBonus, short.MinValue, short.MaxValue);
+                stats.SpecialAttackBonus = (short)Math.Clamp(SpecialAttackBonus, short.MinValue, short.MaxValue);
+                stats.DefenseBonus = (short)Math.Clamp(DefenseBonus, short.MinValue, short.MaxValue);
+                stats.SpecialDefenseBonus = (short)Math.Clamp(SpecialDefenseBonus, short.MinValue, short.MaxValue);
             }
         }
 
@@ -103,7 +103,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             yield return FormField(() => BaseFormIndex);
             yield return FormField(() => PreEvolutionIndex);
             yield return new SingleSelectDropDownFormFieldDefinition(() => MainRequirement,
-                Enum.GetValues<MonsterMDEntry.PokemonEvolutionMethod>()
+                Enum.GetValues<PokemonEvolutionMethod>()
                     .Select(m => new ListItem(m.ToString(), ((ushort)m).ToString()))
                     .ToList());
             yield return FormField(() => Parameter);
@@ -122,19 +122,19 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             hpBonusField.IsVisible = HasMdEvo;
             yield return hpBonusField;
 
-            var atkBonusField = FormField(() => AtkBonus);
+            var atkBonusField = FormField(() => AttackBonus);
             atkBonusField.IsVisible = HasMdEvo;
             yield return atkBonusField;
 
-            var spAtkBonusField = FormField(() => SpAtkBonus);
+            var spAtkBonusField = FormField(() => SpecialAttackBonus);
             spAtkBonusField.IsVisible = HasMdEvo;
             yield return spAtkBonusField;
 
-            var defBonusField = FormField(() => DefBonus);
+            var defBonusField = FormField(() => DefenseBonus);
             defBonusField.IsVisible = HasMdEvo;
             yield return defBonusField;
 
-            var spDefBonusField = FormField(() => SpDefBonus);
+            var spDefBonusField = FormField(() => SpecialDefenseBonus);
             spDefBonusField.IsVisible = HasMdEvo;
             yield return spDefBonusField;
         }

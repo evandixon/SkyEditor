@@ -5,7 +5,7 @@
 @inherits FormFieldBase<object?>
 
 @{
-    var vm = Value as SpecialPersonalitiesTabViewModel ?? ViewModel as SpecialPersonalitiesTabViewModel;
+    var vm = Value as UniqueActorsTabViewModel ?? ViewModel as UniqueActorsTabViewModel;
 }
 
 @if (vm == null)
@@ -18,8 +18,8 @@ else
         <div class="unique-actors-tree-panel">
             <RadzenListBox TValue="int?"
                            Data="@vm.Actors"
-                           TextProperty="@nameof(SpecialPersonalitiesTabViewModel.ActorListItem.DisplayName)"
-                           ValueProperty="@nameof(SpecialPersonalitiesTabViewModel.ActorListItem.ActorIndex)"
+                           TextProperty="@nameof(UniqueActorsTabViewModel.ActorListItem.DisplayName)"
+                           ValueProperty="@nameof(UniqueActorsTabViewModel.ActorListItem.ActorIndex)"
                            Value="@vm.SelectedActorIndex"
                            ValueChanged="@((int? idx) => { if (idx.HasValue) vm.SelectActor(idx.Value); })"
                            AllowFiltering="true"

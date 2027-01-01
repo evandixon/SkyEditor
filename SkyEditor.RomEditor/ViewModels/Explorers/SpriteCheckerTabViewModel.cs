@@ -38,8 +38,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 {
                     if (_hasSpriteSizeInMonsterData)
                     {
-                        entry.Unk17 = 0;
-                        entry.Unk18 = 0;
+                        entry.Unk2C = 0;
+                        entry.Unk2D = 0;
                     }
                     continue;
                 }
@@ -57,8 +57,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
                 if (_hasSpriteSizeInMonsterData)
                 {
-                    entry.Unk17 = (byte)Math.Min(255, maxTileSlots);
-                    entry.Unk18 = (byte)Math.Min(255, maxFileSize);
+                    entry.Unk2C = (byte)Math.Min(255, maxTileSlots);
+                    entry.Unk2D = (byte)Math.Min(255, maxFileSize);
                 }
 
                 if (entry.BodySize * 6 < maxTileSlots)
@@ -91,10 +91,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             for (int i = 0; i < _monsterMd.Entries.Count; i++)
             {
                 var entry = _monsterMd.Entries[i];
-                int expected = (int)Math.Ceiling(entry.Unk17 / 6.0);
+                int expected = (int)Math.Ceiling(entry.Unk2C / 6.0);
                 if (entry.BodySize < expected)
                 {
-                    issues.Add($"#{i:0000} (Entity {entry.EntityID}): body_size={entry.BodySize}, expected >= {expected} (unk17={entry.Unk17})");
+                    issues.Add($"#{i:0000} (Entity {entry.EntityID}): body_size={entry.BodySize}, expected >= {expected} (unk17={entry.Unk2C})");
                 }
             }
 

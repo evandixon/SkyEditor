@@ -16,19 +16,19 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Balance
                 EntityID = 25,
                 DexNumber = 25,
                 SpriteIndex = -1,
-                Gender = MonsterMDEntry.PokemonGender.Female,
+                Gender = PokemonGender.Female,
                 RecruitRate = -120,
                 Weight = 60,
                 Size = 4,
-                Unk17 = 16,
-                Unk18 = 32,
-                ShadowSize = MonsterMDEntry.PokemonShadowSize.Large,
+                Unk2C = 16,
+                Unk2D = 32,
+                ShadowSize = PokemonShadowSize.Large,
                 ChanceSpawnAsleep = -5,
                 HpRegeneration = 150,
                 SpawnThreshold = -10,
                 BaseFormIndex = 25,
                 ExclusiveItem1 = -1,
-                Unk27 = 100,
+                Unk3C = 100,
                 CanMove = true,
                 CanEvolve = true
             });
@@ -38,9 +38,9 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Balance
             var e = parsed.Entries[0];
             e.SpriteIndex.Should().Be(-1);
             e.RecruitRate.Should().Be(-120);
-            e.Unk17.Should().Be(16);
-            e.Unk18.Should().Be(32);
-            e.ShadowSize.Should().Be(MonsterMDEntry.PokemonShadowSize.Large);
+            e.Unk2C.Should().Be(16);
+            e.Unk2D.Should().Be(32);
+            e.ShadowSize.Should().Be(PokemonShadowSize.Large);
             e.ChanceSpawnAsleep.Should().Be(-5);
             e.HpRegeneration.Should().Be(150);
             e.SpawnThreshold.Should().Be(-10);

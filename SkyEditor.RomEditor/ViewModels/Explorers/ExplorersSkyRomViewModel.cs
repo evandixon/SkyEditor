@@ -45,7 +45,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
         public ExplorersSkyPokemonViewModel Pokemon { get; private set; } = null!;
         public PokemonDataTabViewModel PokemonData { get; private set; } = null!;
-        public SpecialPersonalitiesTabViewModel SpecialPersonalities { get; private set; } = null!;
+        public UniqueActorsTabViewModel UniqueActors { get; private set; } = null!;
         public ExplorersTextStringsTabViewModel TextStrings { get; private set; } = null!;
 
         public ExplorersRomRegion RomRegion =>
@@ -121,8 +121,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 SprConf = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, List<string>>>>(json) ?? new();
             }
 
-            SpecialPersonalities = new SpecialPersonalitiesTabViewModel(TblTalk, Languages);
-            SpecialPersonalities.Initialize();
+            UniqueActors = new UniqueActorsTabViewModel(TblTalk, Languages);
+            UniqueActors.Initialize();
             Pokemon = new ExplorersSkyPokemonViewModel(
                 Arm9,
                 Overlay11,
@@ -151,11 +151,11 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 () =>
                 {
                     Pokemon.CommitPendingEdits();
-                    SpecialPersonalities.CommitToModel();
+                    UniqueActors.CommitToModel();
                 },
                 () =>
                 {
-                    SpecialPersonalities.Initialize();
+                    UniqueActors.Initialize();
                     Pokemon.RebuildTree();
                     if (Pokemon.SelectedMdIndex is int selectedMdIndex)
                     {
@@ -169,7 +169,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             {
                 Tabs.Add(Backgrounds);
                 Tabs.Add(Pokemon);
-                Tabs.Add(SpecialPersonalities);
+                Tabs.Add(UniqueActors);
                 Tabs.Add(TextStrings);
             }
         }
@@ -215,7 +215,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public override NdsRom ToModel()
         {
             Pokemon.CommitPendingEdits();
-            SpecialPersonalities.CommitToModel();
+            UniqueActors.CommitToModel();
             SavePokemonFiles();
 
             return base.ToModel();
