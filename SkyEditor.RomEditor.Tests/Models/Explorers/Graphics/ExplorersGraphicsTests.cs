@@ -93,13 +93,15 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Graphics
             }
 
             byte[] at4px = At4px.Compress(payload);
+            byte[] at4pn = At4pn.Compress(payload);
             byte[] pkdpx = Pkdpx.Compress(payload);
             byte[] smallest = PxContainer.CompressSmallest(payload);
 
             PxContainer.Decompress(at4px).Should().Equal(payload);
+            PxContainer.Decompress(at4pn).Should().Equal(payload);
             PxContainer.Decompress(pkdpx).Should().Equal(payload);
             PxContainer.Decompress(smallest).Should().Equal(payload);
-            smallest.Length.Should().Be(Math.Min(at4px.Length, pkdpx.Length));
+            smallest.Length.Should().Be(Math.Min(Math.Min(at4px.Length, at4pn.Length), pkdpx.Length));
             PxContainer.DecompressIfCompressed(payload).Should().BeSameAs(payload);
         }
     }

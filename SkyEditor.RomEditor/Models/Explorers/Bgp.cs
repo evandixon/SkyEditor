@@ -37,14 +37,14 @@ namespace SkyEditor.RomEditor.Models.Explorers
 
         public static async Task<bool> IsOfType(IBinaryDataAccessor file)
         {
-            if (file == null || !await At4px.IsOfType(file).ConfigureAwait(false))
+            if (file == null || !await PxContainer.IsCompressedAsync(file).ConfigureAwait(false))
             {
                 return false;
             }
 
             try
             {
-                var decompressed = await At4px.DecompressAsync(file).ConfigureAwait(false);
+                var decompressed = await PxContainer.DecompressAsync(file).ConfigureAwait(false);
                 return IsDecompressedBgp(decompressed);
             }
             catch

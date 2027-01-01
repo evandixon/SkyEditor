@@ -113,7 +113,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Monster
         };
 
         /// <summary>
-        /// Merges monster.bin, m_ground.bin, and m_attack.bin WANs preserving animation group indices (Spec Section 1.2).
+        /// Merges monster.bin, m_ground.bin, and m_attack.bin WANs preserving animation group indices
         /// </summary>
         public static Wan MergeWan(Wan? dungeon, Wan? ground, Wan? attack)
         {

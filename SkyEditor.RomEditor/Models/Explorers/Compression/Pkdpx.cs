@@ -88,53 +88,48 @@ namespace SkyEditor.RomEditor.Models.Explorers.Compression
 
     public static class Pkdpx
     {
-        public static bool IsOfType(ReadOnlySpan<byte> data)
-        {
-            return data.Length >= PkdpxHeader.HeaderSize
-                && data.Slice(0, PkdpxHeader.MagicLength).SequenceEqual(PkdpxHeader.MagicBytes);
-        }
+        public static IExplorersCompressionAlgorithm Algorithm { get; } = new PkdpxAlgorithm();
 
-        public static async Task<bool> IsOfType(IBinaryDataAccessor file)
-        {
-            if (file == null || file.Length < PkdpxHeader.HeaderSize)
-            {
-                return false;
-            }
+        public static bool IsOfType(ReadOnlySpan<byte> data) => Algorithm.CanDecompress(data);
 
-            var header = await file.ReadArrayAsync(0, PkdpxHeader.MagicLength).ConfigureAwait(false);
-            return header.AsSpan().SequenceEqual(PkdpxHeader.MagicBytes);
-        }
+        public static Task<bool> IsOfType(IBinaryDataAccessor file) => Algorithm.CanDecompressAsync(file);
 
-        public static byte[] Decompress(ReadOnlySpan<byte> compressedData)
-        {
-            var header = PkdpxHeader.Read(compressedData);
-            var pxInfo = header.ToPxInfo();
-            return PxCompression.DecompressPx(pxInfo, compressedData.Slice(PkdpxHeader.HeaderSize));
-        }
+        public static byte[] Decompress(ReadOnlySpan<byte> compressedData) => Algorithm.Decompress(compressedData);
 
-        public static async Task<byte[]> DecompressAsync(IBinaryDataAccessor file)
-        {
-            if (file == null)
-            {
-                throw new ArgumentNullException(nameof(file));
-            }
-
-            var data = await file.ReadArrayAsync(0, (int)file.Length).ConfigureAwait(false);
-            return Decompress(data);
-        }
+        public static Task<byte[]> DecompressAsync(IBinaryDataAccessor file) => Algorithm.DecompressAsync(file);
 
         public static byte[] Compress(
             ReadOnlySpan<byte> decompressedData,
             PxCompLevel compressionLevel = PxCompLevel.Level3,
             bool zealousSearch = true)
-        {
-            byte[] pxCompressed = PxCompression.CompressPx(decompressedData, out var pxInfo, compressionLevel, zealousSearch);
-            var header = PkdpxHeader.FromPxInfo(pxInfo);
+            => Algorithm.Compress(decompressedData, compressionLevel, zealousSearch);
 
-            var result = new byte[PkdpxHeader.HeaderSize + pxCompressed.Length];
-            header.Write(result.AsSpan(0, PkdpxHeader.HeaderSize));
-            pxCompressed.CopyTo(result, PkdpxHeader.HeaderSize);
-            return result;
+        private sealed class PkdpxAlgorithm : MagicHeaderCompressionAlgorithm
+        {
+            public override string Name => "PKDPX";
+            protected override ReadOnlySpan<byte> MagicBytes => PkdpxHeader.MagicBytes;
+            protected override int MinimumHeaderSize => PkdpxHeader.HeaderSize;
+
+            public override byte[] Decompress(ReadOnlySpan<byte> compressedData)
+            {
+                var header = PkdpxHeader.Read(compressedData);
+                var pxInfo = header.ToPxInfo();
+                return PxCompression.DecompressPx(pxInfo, compressedData.Slice(PkdpxHeader.HeaderSize));
+            }
+
+            public override byte[] Compress(
+                ReadOnlySpan<byte> decompressedData,
+                PxCompLevel compressionLevel = PxCompLevel.Level3,
+                bool zealousSearch = true)
+            {
+                byte[] pxCompressed = PxCompression.CompressPx(decompressedData, out var pxInfo, compressionLevel, zealousSearch);
+                var header = PkdpxHeader.FromPxInfo(pxInfo);
+
+                var result = new byte[PkdpxHeader.HeaderSize + pxCompressed.Length];
+                header.Write(result.AsSpan(0, PkdpxHeader.HeaderSize));
+                pxCompressed.CopyTo(result, PkdpxHeader.HeaderSize);
+                return result;
+            }
         }
     }
 }
