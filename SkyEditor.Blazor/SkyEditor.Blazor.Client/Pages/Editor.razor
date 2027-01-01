@@ -11,6 +11,10 @@
 @using SkyEditor.DsRomPatcher.ViewModels
 @using SkyEditor.IO.Binary
 @using SkyEditor.IO.FileSystem
+@using SkyEditor.RomEditor.Models.Explorers
+@using SkyEditor.RomEditor.ViewModels.Explorers
+@using SkyEditor.RomEditor.ViewModels.Psmd
+@using SkyEditor.RomEditor.ViewModels.Rtdx
 @using SkyEditor.Utilities.AsyncFor
 @rendermode AppRenderMode.Interactive
 @implements IDisposable
@@ -82,7 +86,7 @@
     {
         [typeof(DsPatchCreatorViewModel)] = typeof(DsPatchCreator),
         [typeof(XdeltaPatchViewModel)] = typeof(XdeltaPatchEditor),
-        [typeof(SkyEditor.RomEditor.Models.Explorers.Structures.Bgp)] = typeof(BgpEditor),
+        [typeof(Bgp)] = typeof(BgpEditor),
     };
     private static readonly Dictionary<string, Type> customFormFieldTypes = new()
     {
@@ -101,12 +105,12 @@
         [nameof(RBStoredPokemonViewModel)] = typeof(RBStoredPokemonSummaryField),
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Explorers.ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Psmd.PsmdBackgroundsViewModel)] = typeof(PsmdBackgroundsField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Psmd.PsmdScriptsViewModel)] = typeof(PsmdScriptsField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Nds.NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Ctr.ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
-        [nameof(SkyEditor.RomEditor.ViewModels.Rtdx.RtdxStarterCollectionViewModel)] = typeof(RtdxStarterCollectionField),
+        [nameof(ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(PsmdBackgroundsViewModel)] = typeof(PsmdBackgroundsField),
+        [nameof(PsmdScriptsViewModel)] = typeof(PsmdScriptsField),
+        [nameof(NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
+        [nameof(ThreeDsRomGeneralViewModel)] = typeof(ThreeDsRomGeneralField),
+        [nameof(RtdxStarterCollectionViewModel)] = typeof(RtdxStarterCollectionField),
         [nameof(ModFileGeneralViewModel)] = typeof(ModFileGeneralField),
         ["pathtree"] = typeof(PathTreeField),
         ["renametable"] = typeof(ModRenameTableField),
