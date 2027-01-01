@@ -11,6 +11,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         {
             public int ActorIndex { get; init; }
             public string DisplayName { get; init; } = string.Empty;
+            public string LocalizationKey { get; init; } = string.Empty;
+            public string FallbackName { get; init; } = string.Empty;
         }
 
         private readonly TblTalk _tblTalk;
@@ -49,11 +51,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             var actors = new List<ActorListItem>(TblTalk.SpecialPersonalitiesCount);
             for (int i = 0; i < TblTalk.SpecialPersonalitiesCount; i++)
             {
-                string actorName = i < MonsterConstants.UniqueActors.Count ? MonsterConstants.UniqueActors[i] : $"Actor {i}";
+                bool isDefined = Enum.IsDefined(typeof(UniqueActors), i);
+                string actorName = isDefined ? ((UniqueActors)i).ToString() : $"Actor {i}";
+                string localizationKey = isDefined ? $"uniqueactors_{actorName.ToLowerInvariant()}" : string.Empty;
                 actors.Add(new ActorListItem
                 {
                     ActorIndex = i,
-                    DisplayName = $"{i:00}: {actorName}"
+                    DisplayName = $"{i:00}: {actorName}",
+                    LocalizationKey = localizationKey,
+                    FallbackName = actorName
                 });
             }
             Actors = actors;

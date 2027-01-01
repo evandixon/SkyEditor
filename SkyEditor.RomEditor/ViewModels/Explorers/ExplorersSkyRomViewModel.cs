@@ -249,7 +249,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                         var names = langStr.GetStringBlock(LanguageStringBlock.PokemonNames)
                             .Take(MonsterConstants.DefaultNumEntities)
                             .ToList();
-                        var (m2n, n2m) = MonsterConstants.RegenerateSortLists(names);
+                        var (m2n, n2m) = ValList.RegenerateSortLists(names);
                         fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.M2N}", m2n.ToByteArray());
                         fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.N2M}", n2m.ToByteArray());
                     }

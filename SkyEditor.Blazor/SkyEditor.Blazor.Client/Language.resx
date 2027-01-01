@@ -852,5 +852,113 @@
   <data name="languagestringrange_englishpokemonnames" xml:space="preserve">
     <value>English Pokemon Names</value>
   </data>
+  <data name="uniqueactors_partner1" xml:space="preserve">
+    <value>Partner 1</value>
+  </data>
+  <data name="uniqueactors_partner2" xml:space="preserve">
+    <value>Partner 2</value>
+  </data>
+  <data name="uniqueactors_partner3" xml:space="preserve">
+    <value>Partner 3</value>
+  </data>
+  <data name="uniqueactors_grovyle" xml:space="preserve">
+    <value>Grovyle</value>
+  </data>
+  <data name="uniqueactors_chatot" xml:space="preserve">
+    <value>Chatot</value>
+  </data>
+  <data name="uniqueactors_bidoof" xml:space="preserve">
+    <value>Bidoof</value>
+  </data>
+  <data name="uniqueactors_celebi" xml:space="preserve">
+    <value>Celebi</value>
+  </data>
+  <data name="uniqueactors_cresselia" xml:space="preserve">
+    <value>Cresselia</value>
+  </data>
+  <data name="uniqueactors_unknownactor08" xml:space="preserve">
+    <value>Unknown Actor 08</value>
+  </data>
+  <data name="uniqueactors_unknownactor09" xml:space="preserve">
+    <value>Unknown Actor 09</value>
+  </data>
+  <data name="uniqueactors_unknownactor10" xml:space="preserve">
+    <value>Unknown Actor 10</value>
+  </data>
+  <data name="uniqueactors_unknownactor11" xml:space="preserve">
+    <value>Unknown Actor 11</value>
+  </data>
+  <data name="uniqueactors_unknownactor12" xml:space="preserve">
+    <value>Unknown Actor 12</value>
+  </data>
+  <data name="uniqueactors_shaymin" xml:space="preserve">
+    <value>Shaymin</value>
+  </data>
+  <data name="uniqueactors_snover" xml:space="preserve">
+    <value>Snover</value>
+  </data>
+  <data name="uniqueactors_armaldo" xml:space="preserve">
+    <value>Armaldo</value>
+  </data>
+  <data name="uniqueactors_banette" xml:space="preserve">
+    <value>Banette</value>
+  </data>
+  <data name="uniqueactors_skorupi" xml:space="preserve">
+    <value>Skorupi</value>
+  </data>
+  <data name="uniqueactors_medicham" xml:space="preserve">
+    <value>Medicham</value>
+  </data>
+  <data name="uniqueactors_gardevoir" xml:space="preserve">
+    <value>Gardevoir</value>
+  </data>
+  <data name="uniqueactors_unknownactor20" xml:space="preserve">
+    <value>Unknown Actor 20</value>
+  </data>
+  <data name="uniqueactors_celebi2" xml:space="preserve">
+    <value>Celebi</value>
+  </data>
+  <data name="uniqueactors_dusknoir1" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_dusknoir2" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_dusknoir3" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_dusknoir4" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_dusknoir5" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_dusknoir6" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_dusknoir7" xml:space="preserve">
+    <value>Dusknoir</value>
+  </data>
+  <data name="uniqueactors_unknownactor29" xml:space="preserve">
+    <value>Unknown Actor 29</value>
+  </data>
+  <data name="uniqueactors_unknownactor30" xml:space="preserve">
+    <value>Unknown Actor 30</value>
+  </data>
+  <data name="uniqueactors_unknownactor31" xml:space="preserve">
+    <value>Unknown Actor 31</value>
+  </data>
+  <data name="uniqueactors_unknownactor32" xml:space="preserve">
+    <value>Unknown Actor 32</value>
+  </data>
+  <data name="uniqueactors_unknownactor33" xml:space="preserve">
+    <value>Unknown Actor 33</value>
+  </data>
+  <data name="uniqueactors_loudred" xml:space="preserve">
+    <value>Loudred</value>
+  </data>
+  <data name="uniqueactors_unknownactor35" xml:space="preserve">
+    <value>Unknown Actor 35</value>
+  </data>
 
 </root>

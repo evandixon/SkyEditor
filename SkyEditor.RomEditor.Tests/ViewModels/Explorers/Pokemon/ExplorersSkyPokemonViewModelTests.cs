@@ -149,7 +149,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             names[1] = "Bulbasaur";
             names[2] = "Abra";
 
-            var (m2n, n2m) = MonsterConstants.RegenerateSortLists(names);
+            var (m2n, n2m) = ValList.RegenerateSortLists(names);
             Assert.Equal(600, n2m.Values.Count);
             Assert.Equal(554, m2n.Values.Count);
             Assert.Equal((ushort)0, n2m.Values[0]); // '?' < 'a'
