@@ -17,6 +17,7 @@ namespace SkyEditor.Core.MenuItems
         protected readonly List<IEditorMenuItem> menuItems = [];
 
         public ObservableCollection<FileViewModel> OpenFiles { get; set; } = [];
+        public bool HasUnsavedChanges => OpenFiles.Any(f => f.ShouldConfirmClose());
         public IReadOnlyList<IFileType> FileTypes => fileTypes;
         public IReadOnlyList<IEditorMenuItem> MenuItems => menuItems;
 

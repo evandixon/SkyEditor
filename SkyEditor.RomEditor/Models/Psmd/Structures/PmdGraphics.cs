@@ -28,7 +28,8 @@ namespace SkyEditor.RomEditor.Models.Psmd.Structures
             using var canvas = new SKCanvas(result);
             canvas.Scale(1, -1);
             canvas.Translate(0, -source.Height);
-            canvas.DrawBitmap(source, 0, 0);
+            using var sourceImage = SKImage.FromBitmap(source);
+            canvas.DrawImage(sourceImage, 0, 0, SKSamplingOptions.Default);
             canvas.Flush();
             return result;
         }
