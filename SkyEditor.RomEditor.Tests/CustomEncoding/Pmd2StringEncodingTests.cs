@@ -51,5 +51,16 @@ namespace SkyEditor.RomEditor.Tests.CustomEncoding
             Action act = () => myEncoding.GetBytes("あ");
             act.Should().Throw<EncoderFallbackException>();
         }
+
+        [Fact]
+        public void Instance_Should_Be_Initialized_Once()
+        {
+            var first = Pmd2StringEncoding.Instance;
+            var second = Pmd2StringEncoding.Instance;
+
+            first.Should().NotBeNull();
+            first.Should().BeSameAs(second);
+            first.FallbackCharacter.Should().Be('?');
+        }
     }
 }

@@ -1,0 +1,42 @@
+namespace SkyEditor.RomEditor.Models.Explorers
+{
+    public enum UniqueActors
+    {
+        Partner1 = 0,
+        Partner2 = 1,
+        Partner3 = 2,
+        Grovyle = 3,
+        Chatot = 4,
+        Bidoof = 5,
+        Celebi = 6,
+        Cresselia = 7,
+        UnknownActor08 = 8,
+        UnknownActor09 = 9,
+        UnknownActor10 = 10,
+        UnknownActor11 = 11,
+        UnknownActor12 = 12,
+        Shaymin = 13,
+        Snover = 14,
+        Armaldo = 15,
+        Banette = 16,
+        Skorupi = 17,
+        Medicham = 18,
+        Gardevoir = 19,
+        UnknownActor20 = 20,
+        Celebi2 = 21,
+        Dusknoir1 = 22,
+        Dusknoir2 = 23,
+        Dusknoir3 = 24,
+        Dusknoir4 = 25,
+        Dusknoir5 = 26,
+        Dusknoir6 = 27,
+        Dusknoir7 = 28,
+        UnknownActor29 = 29,
+        UnknownActor30 = 30,
+        UnknownActor31 = 31,
+        UnknownActor32 = 32,
+        UnknownActor33 = 33,
+        Loudred = 34,
+        UnknownActor35 = 35
+    }
+}

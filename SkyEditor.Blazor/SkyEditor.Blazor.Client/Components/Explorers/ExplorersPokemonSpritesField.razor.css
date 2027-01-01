@@ -1,0 +1,39 @@
+.sprite-anim-card {
+    padding: 0.5rem;
+}
+
+.sprite-anim-title {
+    font-weight: 500;
+}
+
+.sprite-dir-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-evenly;
+    gap: 0.25rem;
+    width: 100%;
+}
+
+.sprite-dir-icon {
+    font-size: 1rem;
+    color: var(--rz-text-secondary-color);
+}
+
+.sprite-dir-label {
+    color: var(--rz-text-secondary-color);
+}
+
+.sprite-anim-frame-box {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: 100%;
+    border: 1px solid var(--rz-border-color);
+}
+
+.sprite-anim-img {
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+}
