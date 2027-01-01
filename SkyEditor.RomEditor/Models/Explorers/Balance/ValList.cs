@@ -65,13 +65,10 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
         }
 
         public static (ValList M2N, ValList N2M) RegenerateSortLists(
-            IReadOnlyList<string> pokemonNames,
-            int numEntities = MonsterConstants.DefaultNumEntities,
-            int maxPossible = MonsterConstants.MaxPossibleSortEntries)
+            IReadOnlyList<string> pokemonNames)
         {
-            int count = Math.Min(numEntities, pokemonNames.Count);
-            var indexed = new List<(int Index, byte[] SortKey)>(count);
-            for (int i = 0; i < count; i++)
+            var indexed = new List<(int Index, byte[] SortKey)>(pokemonNames.Count);
+            for (int i = 0; i < pokemonNames.Count; i++)
             {
                 string normalized = (pokemonNames[i] ?? string.Empty).ToLowerInvariant().Normalize(NormalizationForm.FormKD);
                 var asciiBytes = new List<byte>(normalized.Length);
@@ -102,12 +99,11 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
                 }
             }
 
-            int m2nCount = Math.Min(maxPossible, count);
             var m2n = new ValList
             {
-                Values = new List<ushort>(m2nCount)
+                Values = new List<ushort>(pokemonNames.Count)
             };
-            for (int i = 0; i < m2nCount; i++)
+            for (int i = 0; i < pokemonNames.Count; i++)
             {
                 m2n.Values.Add(reverseLookup.TryGetValue(i, out ushort pos) ? pos : (ushort)0);
             }
