@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using AwesomeAssertions;
+using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
 using Xunit;
 
@@ -19,10 +20,10 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Balance
             evo.Stats.Add(new MdEvo.MdEvoStats
             {
                 HpBonus = 10,
-                AtkBonus = -2,
-                SpAtkBonus = 5,
-                DefBonus = 3,
-                SpDefBonus = 4
+                AttackBonus = -2,
+                SpecialAttackBonus = 5,
+                DefenseBonus = 3,
+                SpecialDefenseBonus = 4
             });
 
             var parsed = MdEvo.FromBytes(evo.ToByteArray());
@@ -31,7 +32,7 @@ namespace SkyEditor.RomEditor.Tests.Models.Explorers.Balance
             parsed.Entries[0].Eggs.Should().Equal(1);
             parsed.Stats.Should().HaveCount(1);
             parsed.Stats[0].HpBonus.Should().Be(10);
-            parsed.Stats[0].AtkBonus.Should().Be(-2);
+            parsed.Stats[0].AttackBonus.Should().Be(-2);
         }
     }
 }

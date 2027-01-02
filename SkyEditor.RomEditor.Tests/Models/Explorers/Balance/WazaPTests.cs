@@ -1,6 +1,7 @@
 using System;
 using System.Threading.Tasks;
 using AwesomeAssertions;
+using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
 using Xunit;
 

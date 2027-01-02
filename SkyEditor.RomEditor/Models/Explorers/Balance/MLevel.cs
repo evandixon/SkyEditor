@@ -76,16 +76,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
                 int compressedLength = (int)(sir0.FooterOffset - sir0.SubHeaderOffset);
                 var compressedSpan = subFile.AsSpan(compressedOffset, compressedLength);
 
-                byte[] decompressed;
-                if (At4px.IsOfType(compressedSpan))
-                {
-                    decompressed = At4px.Decompress(compressedSpan);
-                }
-                else if (Pkdpx.IsOfType(compressedSpan))
-                {
-                    decompressed = Pkdpx.Decompress(compressedSpan);
-                }
-                else
+                if (!PxContainer.TryDecompress(compressedSpan, out var decompressed))
                 {
                     throw new InvalidDataException("Unknown compression format inside m_level.bin SIR0 entry.");
                 }
