@@ -158,6 +158,31 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
         }
 
         [Fact]
+        public async Task XmlExporter_GeneratesValidXml()
+        {
+            using var rom = CreateMinimalExplorersRom("C2SE");
+            var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
+
+            string xml = vm.PokemonData.GenerateXmlExport();
+            Assert.Contains("<Pokemon gameVersion=\"EoS_NA\">", xml);
+            Assert.Contains("<Name>Bulbasaur</Name>", xml);
+        }
+
+        [Fact]
+        public async Task XmlImporter_RoundTripsModifiedXml()
+        {
+            using var rom = CreateMinimalExplorersRom("C2SE");
+            var vm = await ExplorersSkyRomViewModel.LoadAsync(rom, new SkyEditorOptions { DeveloperMode = true });
+
+            string xml = vm.PokemonData.GenerateXmlExport();
+            string modifiedXml = xml.Replace("<Name>Bulbasaur</Name>", "<Name>BulbaTest</Name>");
+
+            vm.PokemonData.ImportXml(modifiedXml);
+
+            Assert.Equal("BulbaTest", vm.PrimaryLanguage!.Items[8734 + 1]);
+        }
+
+        [Fact]
         public async Task MovesTabs_ExposeUnambiguousEntriesProperty()
         {
             using var rom = CreateMinimalExplorersRom("C2SE");

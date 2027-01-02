@@ -68,6 +68,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public override bool HideFieldNames => true;
         public ExplorersSkyPokemonViewModel Self => this;
 
+        public PokemonDataTabViewModel? PokemonData { get; internal set; }
         public List<FormListItem> Forms { get; } = [];
 
         private PokemonFormViewModel? _selectedForm;
