@@ -96,58 +96,54 @@ namespace SkyEditor.RomEditor.Models.Explorers.Compression
 
     public static class At4px
     {
-        public static bool IsOfType(ReadOnlySpan<byte> data)
-        {
-            return data.Length >= At4pxHeader.HeaderSize
-                && data.Slice(0, At4pxHeader.MagicLength).SequenceEqual(At4pxHeader.MagicBytes);
-        }
+        public static IExplorersCompressionAlgorithm Algorithm { get; } = new At4pxAlgorithm();
 
-        public static async Task<bool> IsOfType(IBinaryDataAccessor file)
-        {
-            if (file == null || file.Length < At4pxHeader.HeaderSize)
-            {
-                return false;
-            }
+        public static bool IsOfType(ReadOnlySpan<byte> data) => Algorithm.CanDecompress(data);
 
-            var header = await file.ReadArrayAsync(0, At4pxHeader.MagicLength).ConfigureAwait(false);
-            return header.AsSpan().SequenceEqual(At4pxHeader.MagicBytes);
-        }
+        public static Task<bool> IsOfType(IBinaryDataAccessor file) => Algorithm.CanDecompressAsync(file);
 
-        public static byte[] Decompress(ReadOnlySpan<byte> compressedData)
-        {
-            var header = At4pxHeader.Read(compressedData);
-            var pxInfo = header.ToPxInfo();
-            return PxCompression.DecompressPx(pxInfo, compressedData.Slice(At4pxHeader.HeaderSize));
-        }
+        public static byte[] Decompress(ReadOnlySpan<byte> compressedData) => Algorithm.Decompress(compressedData);
 
-        public static async Task<byte[]> DecompressAsync(IBinaryDataAccessor file)
-        {
-            if (file == null)
-            {
-                throw new ArgumentNullException(nameof(file));
-            }
-
-            var data = await file.ReadArrayAsync(0, (int)file.Length).ConfigureAwait(false);
-            return Decompress(data);
-        }
+        public static Task<byte[]> DecompressAsync(IBinaryDataAccessor file) => Algorithm.DecompressAsync(file);
 
         public static byte[] Compress(
             ReadOnlySpan<byte> decompressedData,
             PxCompLevel compressionLevel = PxCompLevel.Level3,
             bool zealousSearch = true)
+            => Algorithm.Compress(decompressedData, compressionLevel, zealousSearch);
+
+        private sealed class At4pxAlgorithm : MagicHeaderCompressionAlgorithm
         {
-            if (decompressedData.Length > ushort.MaxValue)
+            public override string Name => "AT4PX";
+            public override int MaxDecompressedSize => ushort.MaxValue;
+            protected override ReadOnlySpan<byte> MagicBytes => At4pxHeader.MagicBytes;
+            protected override int MinimumHeaderSize => At4pxHeader.HeaderSize;
+
+            public override byte[] Decompress(ReadOnlySpan<byte> compressedData)
             {
-                throw new OverflowException($"AT4PX Compression Error: Decompressed size ({decompressedData.Length}) exceeds UInt16.MaxValue ({ushort.MaxValue}).");
+                var header = At4pxHeader.Read(compressedData);
+                var pxInfo = header.ToPxInfo();
+                return PxCompression.DecompressPx(pxInfo, compressedData.Slice(At4pxHeader.HeaderSize));
             }
 
-            byte[] pxCompressed = PxCompression.CompressPx(decompressedData, out var pxInfo, compressionLevel, zealousSearch);
-            var header = At4pxHeader.FromPxInfo(pxInfo);
+            public override byte[] Compress(
+                ReadOnlySpan<byte> decompressedData,
+                PxCompLevel compressionLevel = PxCompLevel.Level3,
+                bool zealousSearch = true)
+            {
+                if (decompressedData.Length > ushort.MaxValue)
+                {
+                    throw new OverflowException($"AT4PX Compression Error: Decompressed size ({decompressedData.Length}) exceeds UInt16.MaxValue ({ushort.MaxValue}).");
+                }
 
-            var result = new byte[At4pxHeader.HeaderSize + pxCompressed.Length];
-            header.Write(result.AsSpan(0, At4pxHeader.HeaderSize));
-            pxCompressed.CopyTo(result, At4pxHeader.HeaderSize);
-            return result;
+                byte[] pxCompressed = PxCompression.CompressPx(decompressedData, out var pxInfo, compressionLevel, zealousSearch);
+                var header = At4pxHeader.FromPxInfo(pxInfo);
+
+                var result = new byte[At4pxHeader.HeaderSize + pxCompressed.Length];
+                header.Write(result.AsSpan(0, At4pxHeader.HeaderSize));
+                pxCompressed.CopyTo(result, At4pxHeader.HeaderSize);
+                return result;
+            }
         }
     }
 }

@@ -1,11 +1,14 @@
+using SkiaSharp;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.RomEditor.Models.Common.Structures;
 using SkyEditor.RomEditor.Models.Explorers.Compression;
+using SkyEditor.RomEditor.Models.Explorers.Graphics;
 using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Models.Explorers
@@ -15,69 +18,6 @@ namespace SkyEditor.RomEditor.Models.Explorers
     /// </summary>
     public class Wan
     {
-        public class PaletteColor
-        {
-            public byte R { get; set; }
-            public byte G { get; set; }
-            public byte B { get; set; }
-            public byte X { get; set; }
-        }
-
-        public class ImageStrip
-        {
-            /// <summary>
-            /// Pixel data (4bpp or 8bpp). If <see cref="IsZeroFill"/> is true, represents <see cref="Amount"/> zero bytes.
-            /// </summary>
-            public byte[] Pixels { get; set; } = Array.Empty<byte>();
-            public ushort Amount { get; set; }
-            public bool IsZeroFill { get; set; }
-            public ushort Unk14 { get; set; }
-            public uint ZSort { get; set; }
-        }
-
-        public class WanImage
-        {
-            public List<ImageStrip> Strips { get; set; } = new List<ImageStrip>();
-        }
-
-        public class MetaFramePiece
-        {
-            public short ImgIndex { get; set; }
-            public ushort Unk0 { get; set; }
-            public ushort Attr0 { get; set; }
-            public ushort Attr1 { get; set; }
-            public ushort Attr2 { get; set; }
-        }
-
-        public class ParticleOffset
-        {
-            public short HeadX { get; set; }
-            public short HeadY { get; set; }
-            public short LeftHandX { get; set; }
-            public short LeftHandY { get; set; }
-            public short RightHandX { get; set; }
-            public short RightHandY { get; set; }
-            public short CenterX { get; set; }
-            public short CenterY { get; set; }
-        }
-
-        public class SequenceFrame
-        {
-            public byte FrameDuration { get; set; }
-            public byte Flag { get; set; }
-            public ushort FrameIndex { get; set; }
-            public short SpriteOffsetX { get; set; }
-            public short SpriteOffsetY { get; set; }
-            public short ShadowOffsetX { get; set; }
-            public short ShadowOffsetY { get; set; }
-        }
-
-        public class AnimationGroup
-        {
-            public ushort Unk16 { get; set; }
-            public List<List<SequenceFrame>> Sequences { get; set; } = new List<List<SequenceFrame>>();
-        }
-
         // WAN Header
         public ushort ImgType { get; set; } = 1;
         public ushort Unk12 { get; set; }
@@ -100,11 +40,40 @@ namespace SkyEditor.RomEditor.Models.Explorers
         public ushort AnimUnk9 { get; set; }
         public ushort AnimUnk10 { get; set; }
 
-        public List<PaletteColor> Palette { get; set; } = new List<PaletteColor>();
+        public List<WanPaletteColor> Palette { get; set; } = new List<WanPaletteColor>();
         public List<WanImage> Images { get; set; } = new List<WanImage>();
-        public List<List<MetaFramePiece>> MetaFrames { get; set; } = new List<List<MetaFramePiece>>();
-        public List<ParticleOffset> ParticleOffsets { get; set; } = new List<ParticleOffset>();
-        public List<AnimationGroup> AnimationGroups { get; set; } = new List<AnimationGroup>();
+
+        /// <summary>
+        /// Composite sprite frames referenced by <see cref="WanSequenceFrame.FrameIndex"/>.
+        /// Each metaframe is a list of <see cref="WanMetaFramePiece"/> elements positioned relative to the sprite origin
+        /// and rendered in reverse list order.
+        /// </summary>
+        public List<List<WanMetaFramePiece>> MetaFrames { get; set; } = new List<List<WanMetaFramePiece>>();
+        public List<WanParticleOffset> ParticleOffsets { get; set; } = new List<WanParticleOffset>();
+        public List<WanAnimationGroup> AnimationGroups { get; set; } = new List<WanAnimationGroup>();
+
+        /// <summary>
+        /// Creates a new <see cref="Wan"/> with a copy of all header metadata and palette colors,
+        /// without copying images, metaframes, particle offsets, or animation groups.
+        /// </summary>
+        public Wan CloneMetadata() => new()
+        {
+            ImgType = ImgType,
+            Unk12 = Unk12,
+            Unk13 = Unk13,
+            Is256ColorSprite = Is256ColorSprite,
+            Unk11 = Unk11,
+            PaletteUnk3 = PaletteUnk3,
+            NbColorsPerRow = NbColorsPerRow,
+            PaletteUnk4 = PaletteUnk4,
+            PaletteUnk5 = PaletteUnk5,
+            AnimUnk6 = AnimUnk6,
+            AnimUnk7 = AnimUnk7,
+            AnimUnk8 = AnimUnk8,
+            AnimUnk9 = AnimUnk9,
+            AnimUnk10 = AnimUnk10,
+            Palette = new List<WanPaletteColor>(Palette)
+        };
 
         public static Wan FromBytes(byte[] rawSir0Data)
         {
@@ -151,7 +120,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                         for (int i = 0; i < numColors; i++)
                         {
                             int cOff = (int)ptrPaletteDataBlock + i * 4;
-                            wan.Palette.Add(new PaletteColor
+                            wan.Palette.Add(new WanPaletteColor
                             {
                                 R = span[cOff],
                                 G = span[cOff + 1],
@@ -182,7 +151,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                                 break;
                             }
 
-                            var strip = new ImageStrip
+                            var strip = new WanImageStrip
                             {
                                 Amount = amt,
                                 IsZeroFill = ptrPixSrc == 0,
@@ -226,11 +195,11 @@ namespace SkyEditor.RomEditor.Models.Explorers
                         for (int i = 0; i < count; i++)
                         {
                             uint ptrMeta = BinaryPrimitives.ReadUInt32LittleEndian(span.Slice((int)ptrMetaFramesRefTable + i * 4, 4));
-                            var pieces = new List<MetaFramePiece>();
+                            var pieces = new List<WanMetaFramePiece>();
                             int pOff = (int)ptrMeta;
                             while (pOff + 10 <= span.Length)
                             {
-                                var piece = new MetaFramePiece
+                                var piece = new WanMetaFramePiece
                                 {
                                     ImgIndex = BinaryPrimitives.ReadInt16LittleEndian(span.Slice(pOff + 0x00, 2)),
                                     Unk0 = BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(pOff + 0x02, 2)),
@@ -241,7 +210,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                                 pieces.Add(piece);
                                 pOff += 10;
 
-                                if ((piece.Attr1 & 0x0800) != 0)
+                                if (piece.IsLastPiece)
                                 {
                                     break;
                                 }
@@ -259,7 +228,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                     for (int i = 0; i < count; i++)
                     {
                         int oOff = (int)ptrOffsetsTable + i * 16;
-                        wan.ParticleOffsets.Add(new ParticleOffset
+                        wan.ParticleOffsets.Add(new WanParticleOffset
                         {
                             HeadX = BinaryPrimitives.ReadInt16LittleEndian(span.Slice(oOff + 0x00, 2)),
                             HeadY = BinaryPrimitives.ReadInt16LittleEndian(span.Slice(oOff + 0x02, 2)),
@@ -283,13 +252,13 @@ namespace SkyEditor.RomEditor.Models.Explorers
                         ushort animLength = BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(gOff + 0x04, 2));
                         ushort unk16 = BinaryPrimitives.ReadUInt16LittleEndian(span.Slice(gOff + 0x06, 2));
 
-                        var group = new AnimationGroup { Unk16 = unk16 };
+                        var group = new WanAnimationGroup { Unk16 = unk16 };
                         if (animLoc != 0 && animLength > 0)
                         {
                             for (int s = 0; s < animLength; s++)
                             {
                                 uint seqPtr = BinaryPrimitives.ReadUInt32LittleEndian(span.Slice((int)animLoc + s * 4, 4));
-                                var seq = new List<SequenceFrame>();
+                                var seq = new List<WanSequenceFrame>();
                                 int fOff = (int)seqPtr;
                                 while (fOff + 12 <= span.Length)
                                 {
@@ -299,7 +268,7 @@ namespace SkyEditor.RomEditor.Models.Explorers
                                         break;
                                     }
 
-                                    seq.Add(new SequenceFrame
+                                    seq.Add(new WanSequenceFrame
                                     {
                                         FrameDuration = dur,
                                         Flag = span[fOff + 1],
@@ -334,15 +303,9 @@ namespace SkyEditor.RomEditor.Models.Explorers
                 for (int i = 0; i < mf.Count; i++)
                 {
                     var p = mf[i];
-                    ushort attr1 = p.Attr1;
-                    if (i == mf.Count - 1)
-                    {
-                        attr1 |= 0x0800;
-                    }
-                    else
-                    {
-                        attr1 = (ushort)(attr1 & ~0x0800);
-                    }
+                    ushort attr1 = i == mf.Count - 1
+                        ? (ushort)(p.Attr1 | WanMetaFramePiece.LastPieceFlag)
+                        : (ushort)(p.Attr1 & ~WanMetaFramePiece.LastPieceFlag);
 
                     sir0.WriteInt16(p.ImgIndex);
                     sir0.WriteUInt16(p.Unk0);
@@ -527,61 +490,176 @@ namespace SkyEditor.RomEditor.Models.Explorers
 
             return sir0.ToByteArray();
         }
-    }
 
-    /// <summary>
-    /// Helper for loading and saving BinPack archives of WAN sprites
-    /// (MONSTER/monster.bin, MONSTER/m_ground.bin, MONSTER/m_attack.bin).
-    /// </summary>
-    public class WanPack
-    {
-        public List<Wan> Sprites { get; set; } = new List<Wan>();
-        public bool IsCompressed { get; set; }
-        public uint ForcedFirstFileOffset { get; set; }
-
-        public static WanPack FromBytes(byte[] rawData, bool isCompressed)
+        /// <summary>
+        /// Computes get_max_blocks() for Sprite Checker (Section 4.6):
+        /// max across all MetaFrames of sum(max(1, (twidth * theight) / 4)) over pieces with ImgIndex != -1.
+        /// </summary>
+        public int GetMaxBlocks()
         {
-            var pack = BinPack.FromBytes(rawData);
-            var result = new WanPack
+            if (MetaFrames.Count == 0)
             {
-                IsCompressed = isCompressed,
-                ForcedFirstFileOffset = pack.ForcedFirstFileOffset
-            };
-
-            foreach (var subFile in pack.SubFiles)
-            {
-                byte[] wanBytes = isCompressed ? Pkdpx.Decompress(subFile) : subFile;
-                result.Sprites.Add(Wan.FromBytes(wanBytes));
+                return 0;
             }
 
-            return result;
+            int maxBlocks = 0;
+            foreach (var frame in MetaFrames)
+            {
+                int frameBlocks = 0;
+                foreach (var piece in frame)
+                {
+                    if (piece.ImgIndex == -1)
+                    {
+                        continue;
+                    }
+
+                    var (tw, th) = piece.GetDimensionsInTiles();
+                    frameBlocks += Math.Max(1, (tw * th) / 4);
+                }
+                if (frameBlocks > maxBlocks)
+                {
+                    maxBlocks = frameBlocks;
+                }
+            }
+            return maxBlocks;
         }
 
-        public static async Task<WanPack> OpenFile(string filename, IFileSystem provider, bool isCompressed)
+        public (SKBitmap? Bitmap, int OriginX, int OriginY) RenderMetaFrame(int metaFrameIndex, int scale = 1)
         {
-            var rawData = await provider.ReadAllBytesAsync(filename).ConfigureAwait(false);
-            return FromBytes(rawData, isCompressed);
-        }
-
-        public byte[] ToByteArray()
-        {
-            var pack = new BinPack
+            if (metaFrameIndex < 0 || metaFrameIndex >= MetaFrames.Count)
             {
-                ForcedFirstFileOffset = ForcedFirstFileOffset
-            };
-
-            foreach (var sprite in Sprites)
-            {
-                byte[] wanBytes = sprite.ToByteArray();
-                pack.SubFiles.Add(IsCompressed ? Pkdpx.Compress(wanBytes) : wanBytes);
+                return (null, 0, 0);
             }
 
-            return pack.ToByteArray();
+            var pieces = MetaFrames[metaFrameIndex];
+            if (pieces.Count == 0)
+            {
+                return (null, 0, 0);
+            }
+
+            int minX = int.MaxValue;
+            int minY = int.MaxValue;
+            int maxX = int.MinValue;
+            int maxY = int.MinValue;
+
+            var resolvedPieces = new List<(WanMetaFramePiece Piece, int ImgIndex, int X, int Y, int Width, int Height)>(pieces.Count);
+            for (int i = 0; i < pieces.Count; i++)
+            {
+                var piece = pieces[i];
+                int imgIndex = piece.ImgIndex;
+                if (imgIndex == -1)
+                {
+                    int tileNum = piece.GetTileNum();
+                    for (int prev = i - 1; prev >= 0; prev--)
+                    {
+                        if (pieces[prev].ImgIndex != -1 && pieces[prev].GetTileNum() == tileNum)
+                        {
+                            imgIndex = pieces[prev].ImgIndex;
+                            break;
+                        }
+                    }
+                }
+
+                var (tw, th) = piece.GetDimensionsInTiles();
+                int w = tw * 8;
+                int h = th * 8;
+                int x = piece.GetXOffset();
+                int y = piece.GetYOffset();
+
+                minX = Math.Min(minX, x);
+                minY = Math.Min(minY, y);
+                maxX = Math.Max(maxX, x + w);
+                maxY = Math.Max(maxY, y + h);
+
+                resolvedPieces.Add((piece, imgIndex, x, y, w, h));
+            }
+
+            int totalW = Math.Max(1, maxX - minX);
+            int totalH = Math.Max(1, maxY - minY);
+            var baseBitmap = SkiaBitmapExtensions.CreateBgraBitmap(totalW, totalH);
+            baseBitmap.Erase(SKColors.Transparent);
+
+            var skPalette = new SKColor[Palette.Count];
+            for (int p = 0; p < Palette.Count; p++)
+            {
+                var c = Palette[p];
+                skPalette[p] = new SKColor(c.R, c.G, c.B, 255);
+            }
+
+            int colorsPerRow = NbColorsPerRow > 0 ? NbColorsPerRow : 16;
+            Span<byte> destPixels = baseBitmap.GetPixelSpan();
+            int rowBytes = baseBitmap.RowBytes;
+
+            // Draw pieces in reverse list order
+            for (int i = resolvedPieces.Count - 1; i >= 0; i--)
+            {
+                var (piece, imgIndex, xOff, yOff, _, _) = resolvedPieces[i];
+                if (imgIndex < 0 || imgIndex >= Images.Count)
+                {
+                    continue;
+                }
+
+                var img = Images[imgIndex];
+                var (tw, th) = piece.GetDimensionsInTiles();
+                bool hFlip = piece.GetHFlip();
+                bool vFlip = piece.GetVFlip();
+                bool is256 = piece.GetIs256Color() || Is256ColorSprite != 0;
+
+                ReadOnlySpan<SKColor> piecePalette;
+                if (is256)
+                {
+                    piecePalette = skPalette;
+                }
+                else
+                {
+                    int palBase = piece.GetPaletteIndex() * colorsPerRow;
+                    if (palBase >= skPalette.Length)
+                    {
+                        continue;
+                    }
+                    piecePalette = skPalette.AsSpan(palBase, Math.Min(colorsPerRow, skPalette.Length - palBase));
+                }
+
+                byte[] unpacked = img.UnpackBytes();
+                TileCodec.BlitTiledToBgra(
+                    unpacked,
+                    tw,
+                    th,
+                    is8bpp: is256,
+                    piecePalette,
+                    destPixels,
+                    rowBytes,
+                    totalW,
+                    totalH,
+                    destX: xOff - minX,
+                    destY: yOff - minY,
+                    flipX: hFlip,
+                    flipY: vFlip,
+                    transparentIndex0: true);
+            }
+
+            if (scale <= 1)
+            {
+                return (baseBitmap, -minX, -minY);
+            }
+
+            var scaled = baseBitmap.ScaleNearest(scale);
+            baseBitmap.Dispose();
+            return (scaled, -minX * scale, -minY * scale);
         }
 
-        public async Task Save(string destination, IFileSystem provider)
+        public byte[]? RenderMetaFramePng(int metaFrameIndex, int scale = 1)
         {
-            await provider.WriteAllBytesAsync(destination, ToByteArray()).ConfigureAwait(false);
+            var (bmp, _, _) = RenderMetaFrame(metaFrameIndex, scale);
+            if (bmp == null)
+            {
+                return null;
+            }
+
+            using (bmp)
+            {
+                return bmp.ToPngBytes();
+            }
         }
     }
 }
