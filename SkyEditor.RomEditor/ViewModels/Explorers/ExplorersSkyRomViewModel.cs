@@ -1,7 +1,9 @@
+using Newtonsoft.Json;
 using SkyEditor.Core;
 using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
+using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
 using SkyEditor.RomEditor.Models.Explorers.Font;
@@ -27,6 +29,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         private const string MdEvoPath = "/data/BALANCE/md_evo.bin";
         private const string TblTalkPath = "/data/MESSAGE/tbl_talk.tlk";
         private const string KaoPath = "/data/FONT/kaomado.kao";
+        private const string MonsterBinPath = "/data/MONSTER/monster.bin";
+        private const string MGroundBinPath = "/data/MONSTER/m_ground.bin";
+        private const string MAttackBinPath = "/data/MONSTER/m_attack.bin";
+        private const string SprConfPath = "/data/MONSTER/sprconf.json";
 
         private readonly SkyEditorOptions? _options;
 
@@ -69,6 +75,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public MdEvo? MdEvo { get; private set; }
         public TblTalk TblTalk { get; private set; } = null!;
         public Kao Kao { get; private set; } = null!;
+        public WanPack MonsterBin { get; private set; } = null!;
+        public WanPack MGroundBin { get; private set; } = null!;
+        public WanPack MAttackBin { get; private set; } = null!;
+        public Dictionary<string, Dictionary<string, List<string>>> SprConf { get; private set; } = new();
         public Dictionary<string, LanguageString> Languages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         private async Task LoadPokemonDataAsync()
@@ -100,6 +110,15 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             }
 
             Kao = await Kao.OpenFile(KaoPath, fs).ConfigureAwait(false);
+            MonsterBin = await WanPack.OpenFile(MonsterBinPath, fs).ConfigureAwait(false);
+            MGroundBin = await WanPack.OpenFile(MGroundBinPath, fs).ConfigureAwait(false);
+            MAttackBin = await WanPack.OpenFile(MAttackBinPath, fs).ConfigureAwait(false);
+
+            if (fs.FileExists(SprConfPath))
+            {
+                var json = System.Text.Encoding.UTF8.GetString(await fs.ReadAllBytesAsync(SprConfPath).ConfigureAwait(false));
+                SprConf = JsonConvert.DeserializeObject<Dictionary<string, Dictionary<string, List<string>>>>(json) ?? new();
+            }
 
             UniqueActors = new UniqueActorsTabViewModel(TblTalk, Languages);
             UniqueActors.Initialize();
@@ -112,6 +131,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 MdEvo,
                 TblTalk,
                 Kao,
+                MonsterBin,
+                MGroundBin,
+                MAttackBin,
+                SprConf,
                 Languages);
             TextStrings = new ExplorersTextStringsTabViewModel(Languages);
 
@@ -207,6 +230,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             }
 
             fs.WriteAllBytes(KaoPath, Kao.ToByteArray());
+            fs.WriteAllBytes(MonsterBinPath, MonsterBin.ToByteArray());
+            fs.WriteAllBytes(MGroundBinPath, MGroundBin.ToByteArray());
+            fs.WriteAllBytes(MAttackBinPath, MAttackBin.ToByteArray());
+
+            if (fs.FileExists(SprConfPath) || SprConf.Count > 0)
+            {
+                string json = JsonConvert.SerializeObject(SprConf, Formatting.Indented);
+                fs.WriteAllBytes(SprConfPath, System.Text.Encoding.UTF8.GetBytes(json));
+            }
+
             fs.WriteAllBytes(Overlay11Path, Overlay11.ToByteArray());
         }
 

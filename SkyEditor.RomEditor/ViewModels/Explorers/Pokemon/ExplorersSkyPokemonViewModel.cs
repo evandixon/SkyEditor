@@ -23,6 +23,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private readonly MdEvo? _mdEvo;
         private readonly TblTalk _tblTalk;
         private readonly Kao _kao;
+        private readonly WanPack _monsterBin;
+        private readonly WanPack _mGroundBin;
+        private readonly WanPack _mAttackBin;
+        private readonly Dictionary<string, Dictionary<string, List<string>>> _sprConf;
         private readonly Dictionary<string, LanguageString> _languages;
 
         public ExplorersSkyPokemonViewModel(
@@ -34,6 +38,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MdEvo? mdEvo,
             TblTalk tblTalk,
             Kao kao,
+            WanPack monsterBin,
+            WanPack mGroundBin,
+            WanPack mAttackBin,
+            Dictionary<string, Dictionary<string, List<string>>> sprConf,
             Dictionary<string, LanguageString> languages)
         {
             _arm9 = arm9 ?? throw new ArgumentNullException(nameof(arm9));
@@ -44,6 +52,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             _mdEvo = mdEvo;
             _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
             _kao = kao ?? throw new ArgumentNullException(nameof(kao));
+            _monsterBin = monsterBin ?? throw new ArgumentNullException(nameof(monsterBin));
+            _mGroundBin = mGroundBin ?? throw new ArgumentNullException(nameof(mGroundBin));
+            _mAttackBin = mAttackBin ?? throw new ArgumentNullException(nameof(mAttackBin));
+            _sprConf = sprConf ?? throw new ArgumentNullException(nameof(sprConf));
             _languages = languages ?? throw new ArgumentNullException(nameof(languages));
 
             RebuildTree();
@@ -94,6 +106,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 _mdEvo,
                 _tblTalk,
                 _kao,
+                _monsterBin,
+                _mGroundBin,
+                _mAttackBin,
+                _sprConf,
                 _languages,
                 PrimaryLanguage);
         }

@@ -20,6 +20,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MdEvo? mdEvo,
             TblTalk tblTalk,
             Kao kao,
+            WanPack monsterBin,
+            WanPack mGroundBin,
+            WanPack mAttackBin,
+            Dictionary<string, Dictionary<string, List<string>>> sprConf,
             IReadOnlyDictionary<string, LanguageString> languages,
             LanguageString? primaryLanguage)
         {
@@ -42,6 +46,16 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Stats = new StatsTabViewModel(mdIndex, mLevel);
             Moves = new PokemonFormMovesViewModel(mdIndex, wazaP, primaryLanguage);
             Portraits = new PokemonFormPortraitsViewModel(mdIndex, kao);
+            Sprites = new PokemonFormSpritesViewModel(
+                mdIndex,
+                monsterMd,
+                monsterBin,
+                mGroundBin,
+                mAttackBin,
+                sprConf,
+                () => SpriteIndex,
+                v => SpriteIndex = v,
+                arm9.HasSpriteSizeInMonsterData);
             Evolution = new EvolutionTabViewModel(mdIndex, monsterMd, mdEvo);
             ExclusiveItems = new ExclusiveItemsTabViewModel(mdIndex, monsterMd, primaryLanguage);
             Other = new OtherTabViewModel(mdIndex, monsterMd);
@@ -75,6 +89,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             {
                 Tabs.Add(Portraits);
             }
+            Tabs.Add(Sprites);
             if (hasPersonality)
             {
                 Tabs.Add(Personality);
@@ -121,6 +136,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public StatsTabViewModel Stats { get; }
         public PokemonFormMovesViewModel Moves { get; }
         public PokemonFormPortraitsViewModel Portraits { get; }
+        public PokemonFormSpritesViewModel Sprites { get; }
         public EvolutionTabViewModel Evolution { get; }
         public ExclusiveItemsTabViewModel ExclusiveItems { get; }
         public OtherTabViewModel Other { get; }
