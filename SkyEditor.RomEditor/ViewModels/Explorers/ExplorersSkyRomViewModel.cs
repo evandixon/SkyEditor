@@ -25,6 +25,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         private const string WazaPPath = "/data/BALANCE/waza_p.bin";
         private const string WazaP2Path = "/data/BALANCE/waza_p2.bin";
         private const string MdEvoPath = "/data/BALANCE/md_evo.bin";
+        private const string TblTalkPath = "/data/MESSAGE/tbl_talk.tlk";
         private const string KaoPath = "/data/FONT/kaomado.kao";
 
         private readonly SkyEditorOptions? _options;
@@ -37,6 +38,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
         public ExplorersSkyPokemonViewModel Pokemon { get; private set; } = null!;
+        public UniqueActorsTabViewModel UniqueActors { get; private set; } = null!;
         public ExplorersTextStringsTabViewModel TextStrings { get; private set; } = null!;
 
         public ExplorersRomRegion RomRegion =>
@@ -65,6 +67,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public WazaP WazaP { get; private set; } = null!;
         public WazaP WazaP2 { get; private set; } = null!;
         public MdEvo? MdEvo { get; private set; }
+        public TblTalk TblTalk { get; private set; } = null!;
         public Kao Kao { get; private set; } = null!;
         public Dictionary<string, LanguageString> Languages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -85,6 +88,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 MdEvo = await MdEvo.OpenFile(MdEvoPath, fs).ConfigureAwait(false);
             }
 
+            TblTalk = await TblTalk.OpenFile(TblTalkPath, fs).ConfigureAwait(false);
+
             foreach (var (langKey, fileName) in GetCandidateLanguageFiles())
             {
                 string langPath = $"/data/MESSAGE/{fileName}";
@@ -96,6 +101,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
             Kao = await Kao.OpenFile(KaoPath, fs).ConfigureAwait(false);
 
+            UniqueActors = new UniqueActorsTabViewModel(TblTalk, Languages);
+            UniqueActors.Initialize();
             Pokemon = new ExplorersSkyPokemonViewModel(
                 Arm9,
                 Overlay11,
@@ -103,6 +110,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 MLevel,
                 WazaP,
                 MdEvo,
+                TblTalk,
                 Kao,
                 Languages);
             TextStrings = new ExplorersTextStringsTabViewModel(Languages);
@@ -111,6 +119,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             {
                 Tabs.Add(Backgrounds);
                 Tabs.Add(Pokemon);
+                Tabs.Add(UniqueActors);
                 Tabs.Add(TextStrings);
             }
         }
@@ -156,6 +165,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public override NdsRom ToModel()
         {
             Pokemon.CommitPendingEdits();
+            UniqueActors.CommitToModel();
             SavePokemonFiles();
 
             return base.ToModel();
@@ -174,6 +184,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             {
                 fs.WriteAllBytes(MdEvoPath, MdEvo.ToByteArray());
             }
+
+            fs.WriteAllBytes(TblTalkPath, TblTalk.ToByteArray());
 
             foreach (var (langKey, fileName) in GetCandidateLanguageFiles())
             {

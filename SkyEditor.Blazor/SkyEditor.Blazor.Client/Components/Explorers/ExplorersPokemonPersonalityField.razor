@@ -1,0 +1,147 @@
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using Radzen
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
+@inherits FormFieldBase<object?>
+
+@{
+    var vm = Value as PokemonFormPersonalityViewModel ?? ViewModel as PokemonFormPersonalityViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No personality data available.</RadzenText>
+}
+else
+{
+    <RadzenStack Gap="0.75rem">
+        <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem" AlignItems="AlignItems.Center" Wrap="FlexWrap.Wrap">
+            <RadzenLabel Text="Talk Group:" Component="talkGroupInput" />
+            <RadzenNumeric TValue="int"
+                           Name="talkGroupInput"
+                           Min="0"
+                           Max="255"
+                           Value="@vm.TalkGroup"
+                           ValueChanged="@(val => OnTalkGroupChangedAsync(vm, val))"
+                           Style="width: 120px;" />
+        </RadzenStack>
+
+        <RadzenTabs TabPosition="TabPosition.Left">
+            <Tabs>
+                @foreach (var talkTypeTab in vm.TalkTypes)
+                {
+                    <RadzenTabsItem @key="talkTypeTab" Text="@talkTypeTab.HeaderName">
+                        <RadzenTabs TabPosition="TabPosition.Top">
+                            <Tabs>
+                                @foreach (var langTab in talkTypeTab.Languages)
+                                {
+                                    <RadzenTabsItem @key="langTab" Text="@langTab.LanguageKey">
+                                        <RadzenStack Gap="0.5rem" Class="rz-pt-2">
+                                            <RadzenStack Orientation="Orientation.Horizontal" Gap="0.5rem">
+                                                <RadzenButton Text="Add"
+                                                              Icon="add"
+                                                              Size="ButtonSize.Small"
+                                                              ButtonStyle="ButtonStyle.Light"
+                                                              Click="@(() => OnAddEntryAsync(langTab))" />
+                                            </RadzenStack>
+
+                                            <RadzenDataGrid TItem="PokemonFormPersonalityViewModel.DialogueRowViewModel"
+                                                            @ref="_grids[langTab]"
+                                                            Data="@langTab.Entries"
+                                                            Density="Density.Compact"
+                                                            Style="width: 100%;">
+                                                <Columns>
+                                                    <RadzenDataGridColumn TItem="PokemonFormPersonalityViewModel.DialogueRowViewModel"
+                                                                          Property="@nameof(PokemonFormPersonalityViewModel.DialogueRowViewModel.StringId)"
+                                                                          Title="ID"
+                                                                          Width="120px">
+                                                        <Template Context="row">
+                                                            <RadzenNumeric TValue="int"
+                                                                           @bind-Value="row.StringId"
+                                                                           Min="0"
+                                                                           Max="65535"
+                                                                           Style="width: 100%;" />
+                                                        </Template>
+                                                    </RadzenDataGridColumn>
+                                                    <RadzenDataGridColumn TItem="PokemonFormPersonalityViewModel.DialogueRowViewModel"
+                                                                          Property="@nameof(PokemonFormPersonalityViewModel.DialogueRowViewModel.Text)"
+                                                                          Title="Text">
+                                                        <Template Context="row">
+                                                            <RadzenTextArea Value="@row.Text"
+                                                                            ValueChanged="@(val => row.Text = val ?? string.Empty)"
+                                                                            Rows="@GetRowCount(row.Text)"
+                                                                            Style="width: 100%; min-height: unset; resize: none; overflow-y: hidden; field-sizing: content;" />
+                                                        </Template>
+                                                    </RadzenDataGridColumn>
+                                                    <RadzenDataGridColumn TItem="PokemonFormPersonalityViewModel.DialogueRowViewModel"
+                                                                          Width="56px"
+                                                                          Sortable="false"
+                                                                          Filterable="false">
+                                                        <Template Context="row">
+                                                            <RadzenButton Icon="delete"
+                                                                          Size="ButtonSize.ExtraSmall"
+                                                                          ButtonStyle="ButtonStyle.Danger"
+                                                                          Variant="Variant.Text"
+                                                                          title="Remove"
+                                                                          Click="@(() => OnRemoveEntryAsync(langTab, row))" />
+                                                        </Template>
+                                                    </RadzenDataGridColumn>
+                                                </Columns>
+                                            </RadzenDataGrid>
+                                        </RadzenStack>
+                                    </RadzenTabsItem>
+                                }
+                            </Tabs>
+                        </RadzenTabs>
+                    </RadzenTabsItem>
+                }
+            </Tabs>
+        </RadzenTabs>
+    </RadzenStack>
+}
+
+@code {
+    private readonly Dictionary<PokemonFormPersonalityViewModel.LanguageTabViewModel, RadzenDataGrid<PokemonFormPersonalityViewModel.DialogueRowViewModel>> _grids = new();
+
+    private async Task OnTalkGroupChangedAsync(PokemonFormPersonalityViewModel vm, int val)
+    {
+        vm.TalkGroup = val;
+        await ReloadAllGridsAsync();
+    }
+
+    private async Task OnAddEntryAsync(PokemonFormPersonalityViewModel.LanguageTabViewModel langTab)
+    {
+        langTab.AddEntry();
+        if (_grids.TryGetValue(langTab, out var grid))
+        {
+            await grid.Reload();
+        }
+    }
+
+    private async Task OnRemoveEntryAsync(
+        PokemonFormPersonalityViewModel.LanguageTabViewModel langTab,
+        PokemonFormPersonalityViewModel.DialogueRowViewModel row)
+    {
+        langTab.RemoveEntry(row);
+        if (_grids.TryGetValue(langTab, out var grid))
+        {
+            await grid.Reload();
+        }
+    }
+
+    private async Task ReloadAllGridsAsync()
+    {
+        foreach (var grid in _grids.Values)
+        {
+            await grid.Reload();
+        }
+    }
+
+    private static int GetRowCount(string? value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return 1;
+        }
+        return Math.Clamp(value.Split('\n').Length, 1, 10);
+    }
+}
