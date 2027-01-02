@@ -1,105 +1,38 @@
-using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.CustomEncoding;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using SkyEditor.RomEditor.Infrastructure;
 using System.Text.RegularExpressions;
-using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Models.Explorers.Message
 {
-    public class LanguageString
+    public partial class LanguageString
     {
-        public enum Region
-        {
-            Unknown,
-            US,
-            Europe
-        }
-
-        public enum StringBlock
-        {
-            ItemNames,
-            MoveNames,
-            PokemonNames,
-            PokemonCategories,
-            MoveDescriptions,
-            ItemLongDescriptions,
-            ItemShortDescriptions,
-            TypeNames,
-            AbilityNames,
-            AbilityDescriptions,
-            PortraitNames,
-            LocationNames
-        }
-
-        public LanguageString()
-        {
-            Items = new List<string>();
-        }
-
-        public static int ConvertEUToUS(int offset)
-        {
-            if (offset == 3938 || offset == 3939)
-            {
-                throw new IndexOutOfRangeException("Indexes 3938 and 3939 do not have a US equivalent.");
-            }
-            else if (offset < 3938)
-            {
-                return offset;
-            }
-            else if (3938 < offset && offset < 17600)
-            {
-                return offset - 2;
-            }
-            else if (17600 <= offset && offset < 17812)
-            {
-                throw new NotImplementedException("Conversion in the Staff Credits is currently not supported.");
-            }
-            else
-            {
-                return offset - 31;
-            }
-        }
-
-        public static int ConvertUSToEU(int offset)
-        {
-            if (offset < 3938)
-            {
-                return offset;
-            }
-            else if (3938 <= offset && offset < 17598)
-            {
-                return offset + 2;
-            }
-            else if (17598 <= offset && offset < 17781)
-            {
-                throw new NotImplementedException("Conversion in the Staff Credits is currently not supported.");
-            }
-            else
-            {
-                return offset + 31;
-            }
-        }
-
-        public Region FileRegion
+        public ExplorersRomRegion FileRegion
         {
             get
             {
-                if (Items.Count == 18451) return Region.US;
-                if (Items.Count == 18482) return Region.Europe;
-                return Region.Unknown;
+                if (Items.Count == 18451 // Base game
+                    || Items.Count == 22547) // Wii virtual console
+                { 
+                    return ExplorersRomRegion.US;
+                }
+
+                if (Items.Count == 18482 // Base game
+                    || Items.Count == 22578) // Wii virtual console
+                { 
+                    return ExplorersRomRegion.Europe; 
+                }
+
+                if (Items.Count == 19009) 
+                { 
+                    return ExplorersRomRegion.Japan; 
+                }
+
+                return ExplorersRomRegion.Unknown;
             }
         }
 
-        public List<string> Items { get; set; }
-
-        public string this[int index]
-        {
-            get => Items[index];
-            set => Items[index] = value;
-        }
+        public List<string> Items { get; set; } = [];
 
         public static async Task<LanguageString> OpenFile(string filename, IFileSystem provider)
         {
@@ -110,18 +43,18 @@ namespace SkyEditor.RomEditor.Models.Explorers.Message
         public static LanguageString OpenFile(byte[] bytes)
         {
             var result = new LanguageString();
-            uint offset1 = BitConverter.ToUInt32(bytes, 0);
-            var encoding = new Pmd2StringEncoding();
+            int offset1 = BitConverter.ToInt32(bytes, 0);
+            var encoding = Pmd2StringEncoding.Instance;
 
-            for (int count = 0; count <= (int)offset1 - 5; count += 4)
+            for (int count = 0; count <= offset1 - 5; count += 4)
             {
-                uint startOffset = BitConverter.ToUInt32(bytes, count);
-                uint endOffset = startOffset;
+                int startOffset = BitConverter.ToInt32(bytes, count);
+                int endOffset = startOffset;
                 while (endOffset < bytes.Length && bytes[endOffset] != 0)
                 {
                     endOffset++;
                 }
-                result.Items.Add(encoding.GetString(bytes, (int)startOffset, (int)(endOffset - startOffset)));
+                result.Items.Add(encoding.GetString(bytes, startOffset, endOffset - startOffset));
             }
 
             return result;
@@ -129,7 +62,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Message
 
         public byte[] ToByteArray()
         {
-            var encoding = new Pmd2StringEncoding();
+            var encoding = Pmd2StringEncoding.Instance;
             var offsets = new uint[Items.Count + 1];
             var stringDataBytes = new List<byte>();
 
@@ -158,95 +91,84 @@ namespace SkyEditor.RomEditor.Models.Explorers.Message
             await provider.WriteAllBytesAsync(destination, ToByteArray()).ConfigureAwait(false);
         }
 
-        public (int Begin, int End) GetStringBlockRange(StringBlock block)
+        private static readonly Dictionary<ExplorersRomRegion, Dictionary<LanguageStringBlock, (int Start, int Count)>> StringBlockRanges = new()
         {
-            bool isUs = FileRegion == Region.US;
-            return block switch
+            [ExplorersRomRegion.US] = GetUSStringBlockRanges(),
+            [ExplorersRomRegion.Europe] = GetEuropeStringBlockRanges(),
+            [ExplorersRomRegion.Japan] = GetJapanStringBlockRanges(),
+        };
+
+        public (int Start, int Count) GetStringBlockRange(LanguageStringBlock block)
+        {
+            if (!StringBlockRanges.TryGetValue(FileRegion, out var map))
             {
-                StringBlock.ItemNames => isUs ? (6773, 8173) : (6775, 8175),
-                StringBlock.MoveNames => isUs ? (8173, 8734) : (8175, 8736),
-                StringBlock.PokemonNames => isUs ? (8734, 9334) : (8736, 9336),
-                StringBlock.PokemonCategories => isUs ? (9334, 9934) : (9336, 9936),
-                StringBlock.MoveDescriptions => isUs ? (10145, 10704) : (10147, 10706),
-                StringBlock.ItemLongDescriptions => isUs ? (10704, 12104) : (10706, 12106),
-                StringBlock.ItemShortDescriptions => isUs ? (12104, 13504) : (12106, 13506),
-                StringBlock.TypeNames => isUs ? (13770, 13789) : (13772, 13791),
-                StringBlock.AbilityNames => isUs ? (13789, 13913) : (13791, 13915),
-                StringBlock.AbilityDescriptions => isUs ? (13913, 14037) : (13915, 14039),
-                StringBlock.PortraitNames => isUs ? (16076, 16108) : (16078, 16110),
-                StringBlock.LocationNames => isUs ? (16564, Items.Count) : (16566, Items.Count),
-                _ => throw new ArgumentOutOfRangeException(nameof(block), block, null)
-            };
-        }
-
-        public string GetPokemonName(int pokemonId)
-        {
-            return FileRegion == Region.US ? Items[8734 + pokemonId] : Items[8736 + pokemonId];
-        }
-
-        public string GetPokemonCategory(int pokemonId)
-        {
-            return FileRegion == Region.US ? Items[9334 + pokemonId] : Items[9336 + pokemonId];
-        }
-
-        public string GetItemName(int itemId)
-        {
-            return FileRegion == Region.US ? Items[6773 + itemId] : Items[6775 + itemId];
-        }
-
-        public string GetItemLongDescription(int itemId)
-        {
-            return FileRegion == Region.US ? Items[10704 + itemId] : Items[10706 + itemId];
-        }
-
-        public string GetItemShortDescription(int itemId)
-        {
-            return FileRegion == Region.US ? Items[12104 + itemId] : Items[12106 + itemId];
-        }
-
-        public string GetLocationName(int locationId)
-        {
-            return FileRegion == Region.US ? Items[16564 + locationId] : Items[16566 + locationId];
-        }
-
-        public string GetMoveName(int moveId)
-        {
-            return FileRegion == Region.US ? Items[8173 + moveId] : Items[8175 + moveId];
-        }
-
-        public string GetMoveDescription(int moveId)
-        {
-            return FileRegion == Region.US ? Items[10145 + moveId] : Items[10147 + moveId];
-        }
-
-        public string GetTypeName(int typeId)
-        {
-            return FileRegion == Region.US ? Items[13770 + typeId] : Items[13772 + typeId];
-        }
-
-        public string GetAbilityName(int abilityId)
-        {
-            return FileRegion == Region.US ? Items[13789 + abilityId] : Items[13791 + abilityId];
-        }
-
-        public string GetAbilityDescription(int abilityId)
-        {
-            return FileRegion == Region.US ? Items[13913 + abilityId] : Items[13915 + abilityId];
-        }
-
-        public string GetPortraitName(int portraitId)
-        {
-            return FileRegion == Region.US ? Items[16076 + portraitId] : Items[16078 + portraitId];
-        }
-
-        public void UpdatePersonalityTestResult(int resultIndex, int pokemonId)
-        {
-            var r = new Regex(@"(\[CS\:K\])(.*)(\[CR\])");
-            if (pokemonId > 600)
-            {
-                pokemonId -= 600;
+                throw new InvalidOperationException($"Unsupported or unknown language string region: {FileRegion}");
             }
-            Items[resultIndex] = r.Replace(Items[resultIndex], "[CS:K]" + GetPokemonName(pokemonId) + "[CR]");
+
+            if (map.TryGetValue(block, out var range))
+            {
+                return range;
+            }
+
+            throw new ArgumentOutOfRangeException(nameof(block), block, null);
+        }
+
+        public List<string> GetStringBlock(LanguageStringBlock block)
+        {
+            var (start, count) = GetStringBlockRange(block);
+            int clampedCount = Math.Min(Items.Count - start, count);
+            if (clampedCount <= 0)
+            {
+                return [];
+            }
+            return Items.GetRange(start, clampedCount);
+        }
+
+        public string? GetString(LanguageStringBlock block, int index)
+        {
+            var (start, count) = GetStringBlockRange(block);
+            if (index < 0 || index >= count)
+            {
+                return null;
+            }
+            int itemIndex = start + index;
+            if (itemIndex < 0 || itemIndex >= Items.Count)
+            {
+                return null;
+            }
+            return Items[itemIndex];
+        }
+
+        public bool SetString(LanguageStringBlock block, int index, string value)
+        {
+            var (start, count) = GetStringBlockRange(block);
+            if (index < 0 || index >= count)
+            {
+                return false;
+            }
+            int itemIndex = start + index;
+            if (itemIndex < 0 || itemIndex >= Items.Count || string.Equals(Items[itemIndex], value, StringComparison.Ordinal))
+            {
+                return false;
+            }
+            Items[itemIndex] = value;
+            return true;
+        }
+
+        public IReadOnlyList<(LanguageStringBlock Block, int Start, int Count)> GetAllStringBlocks()
+        {
+            var effectiveRegion = FileRegion switch
+            {
+                ExplorersRomRegion.Europe => ExplorersRomRegion.Europe,
+                ExplorersRomRegion.Japan => ExplorersRomRegion.Japan,
+                _ => ExplorersRomRegion.US
+            };
+
+            return StringBlockRanges[effectiveRegion]
+                .Select(kvp => (Block: kvp.Key, kvp.Value.Start, kvp.Value.Count))
+                .OrderBy(x => x.Start)
+                .ThenBy(x => x.Count)
+                .ToList();
         }
     }
 }
