@@ -62,6 +62,15 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             lang.Items[4628 + 0] = "Healthy line 0";
             fs.WriteAllBytes("/data/MESSAGE/text_e.str", lang.ToByteArray());
 
+            // tbl_talk.tlk
+            var tbl = new TblTalk();
+            var group0 = new TblTalk.PersonalityGroup();
+            group0[TblTalk.TalkType.Healthy].Add(0);
+            tbl.Groups.Add(group0);
+            tbl.MonsterPersonalities.Add(0);
+            tbl.MonsterPersonalities.Add(0);
+            fs.WriteAllBytes("/data/MESSAGE/tbl_talk.tlk", tbl.ToByteArray());
+
             fs.WriteAllBytes("/data/BALANCE/st_m2n_j.bin", new byte[600 * 2]);
             fs.WriteAllBytes("/data/BALANCE/st_n2m_j.bin", new byte[600 * 2]);
 
@@ -175,6 +184,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             var form0 = vm.Pokemon.SelectedForm!;
             Assert.Contains(form0.General, form0.Tabs);
             Assert.Contains(form0.Moves, form0.Tabs);
+            Assert.Contains(form0.Personality, form0.Tabs);
             Assert.Contains(form0.Evolution, form0.Tabs);
             Assert.Contains(form0.ExclusiveItems, form0.Tabs);
             Assert.Contains(form0.Other, form0.Tabs);

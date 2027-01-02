@@ -18,6 +18,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MLevel mLevel,
             WazaP wazaP,
             MdEvo? mdEvo,
+            TblTalk tblTalk,
             Kao kao,
             IReadOnlyDictionary<string, LanguageString> languages,
             LanguageString? primaryLanguage)
@@ -44,9 +45,21 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Evolution = new EvolutionTabViewModel(mdIndex, monsterMd, mdEvo);
             ExclusiveItems = new ExclusiveItemsTabViewModel(mdIndex, monsterMd, primaryLanguage);
             Other = new OtherTabViewModel(mdIndex, monsterMd);
+            Personality = new PokemonFormPersonalityViewModel(
+                tblTalk,
+                languages,
+                () => mdIndex >= 0 && mdIndex < tblTalk.MonsterPersonalities.Count ? tblTalk.MonsterPersonalities[mdIndex] : 0,
+                v =>
+                {
+                    if (mdIndex >= 0 && mdIndex < tblTalk.MonsterPersonalities.Count)
+                    {
+                        tblTalk.MonsterPersonalities[mdIndex] = v;
+                    }
+                });
 
             bool hasLevelStats = (mdIndex - 1) >= 0 && (mdIndex - 1) < mLevel.Entries.Count;
             bool hasMoves = mdIndex >= 0 && mdIndex < wazaP.PokemonLearnsets.Count;
+            bool hasPersonality = mdIndex >= 0 && mdIndex < tblTalk.MonsterPersonalities.Count;
 
             Tabs = [General];
             if (hasLevelStats)
@@ -61,6 +74,10 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             if (Portraits.IsValidEntry)
             {
                 Tabs.Add(Portraits);
+            }
+            if (hasPersonality)
+            {
+                Tabs.Add(Personality);
             }
             Tabs.Add(Evolution);
             Tabs.Add(ExclusiveItems);
@@ -107,6 +124,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public EvolutionTabViewModel Evolution { get; }
         public ExclusiveItemsTabViewModel ExclusiveItems { get; }
         public OtherTabViewModel Other { get; }
+        public PokemonFormPersonalityViewModel Personality { get; }
 
         public List<ViewModel> Tabs { get; }
 
@@ -118,6 +136,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Evolution.CommitToModel();
             ExclusiveItems.CommitToModel();
             Other.CommitToModel();
+            Personality.CommitToModel();
         }
 
         protected override IEnumerable<FormFieldDefinition> GetEditFormFields()

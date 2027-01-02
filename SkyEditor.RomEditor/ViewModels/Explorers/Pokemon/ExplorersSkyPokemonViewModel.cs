@@ -21,6 +21,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private readonly MLevel _mLevel;
         private readonly WazaP _wazaP;
         private readonly MdEvo? _mdEvo;
+        private readonly TblTalk _tblTalk;
         private readonly Kao _kao;
         private readonly Dictionary<string, LanguageString> _languages;
 
@@ -31,6 +32,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MLevel mLevel,
             WazaP wazaP,
             MdEvo? mdEvo,
+            TblTalk tblTalk,
             Kao kao,
             Dictionary<string, LanguageString> languages)
         {
@@ -40,6 +42,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             _mLevel = mLevel ?? throw new ArgumentNullException(nameof(mLevel));
             _wazaP = wazaP ?? throw new ArgumentNullException(nameof(wazaP));
             _mdEvo = mdEvo;
+            _tblTalk = tblTalk ?? throw new ArgumentNullException(nameof(tblTalk));
             _kao = kao ?? throw new ArgumentNullException(nameof(kao));
             _languages = languages ?? throw new ArgumentNullException(nameof(languages));
 
@@ -89,6 +92,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 _mLevel,
                 _wazaP,
                 _mdEvo,
+                _tblTalk,
                 _kao,
                 _languages,
                 PrimaryLanguage);
