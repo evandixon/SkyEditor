@@ -1,4 +1,5 @@
 using AwesomeAssertions;
+using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
 using Xunit;
 

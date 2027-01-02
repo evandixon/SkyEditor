@@ -4,6 +4,8 @@ using System;
 using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
+using System.Text;
 using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Models.Explorers.Balance
@@ -60,6 +62,53 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
         public async Task Save(string destination, IFileSystem provider)
         {
             await provider.WriteAllBytesAsync(destination, ToByteArray()).ConfigureAwait(false);
+        }
+
+        public static (ValList M2N, ValList N2M) RegenerateSortLists(
+            IReadOnlyList<string> pokemonNames)
+        {
+            var indexed = new List<(int Index, byte[] SortKey)>(pokemonNames.Count);
+            for (int i = 0; i < pokemonNames.Count; i++)
+            {
+                string normalized = (pokemonNames[i] ?? string.Empty).ToLowerInvariant().Normalize(NormalizationForm.FormKD);
+                var asciiBytes = new List<byte>(normalized.Length);
+                foreach (char c in normalized)
+                {
+                    if (c <= 0x7F)
+                    {
+                        asciiBytes.Add((byte)c);
+                    }
+                }
+                indexed.Add((i, asciiBytes.ToArray()));
+            }
+
+            // OrderBy is a stable sort in .NET, preserving ascending index order on ties.
+            var sorted = indexed.OrderBy(x => x.SortKey, ByteArrayComparer.Instance).ToList();
+
+            var n2m = new ValList
+            {
+                Values = sorted.Select(x => (ushort)x.Index).ToList()
+            };
+
+            var reverseLookup = new Dictionary<int, ushort>(sorted.Count);
+            for (int pos = 0; pos < sorted.Count; pos++)
+            {
+                if (!reverseLookup.ContainsKey(sorted[pos].Index))
+                {
+                    reverseLookup[sorted[pos].Index] = (ushort)pos;
+                }
+            }
+
+            var m2n = new ValList
+            {
+                Values = new List<ushort>(pokemonNames.Count)
+            };
+            for (int i = 0; i < pokemonNames.Count; i++)
+            {
+                m2n.Values.Add(reverseLookup.TryGetValue(i, out ushort pos) ? pos : (ushort)0);
+            }
+
+            return (m2n, n2m);
         }
     }
 }

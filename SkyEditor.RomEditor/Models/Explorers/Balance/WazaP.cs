@@ -2,10 +2,7 @@ using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.RomEditor.Infrastructure;
 using SkyEditor.RomEditor.Models.Common.Structures;
-using System;
 using System.Buffers.Binary;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 
 namespace SkyEditor.RomEditor.Models.Explorers.Balance
 {
@@ -39,21 +36,21 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
                 Bitfield2 = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(0x06, 2));
                 BasePP = data[0x08];
 
-                Unk6 = data[0x09];
-                Unk7 = data[0x0A];
+                Unk09 = data[0x09];
+                Unk0A = data[0x0A];
                 MoveAccuracy = data[0x0B];
-                Unk9 = data[0x0C];
-                Unk10 = data[0x0D];
-                Unk11 = data[0x0E];
-                Unk12 = data[0x0F];
-                Unk13 = data[0x10];
-                Unk14 = data[0x11];
-                Unk15 = data[0x12];
-                Unk16 = data[0x13];
-                Unk17 = data[0x14];
-                Unk18 = data[0x15];
+                Unk0C = data[0x0C];
+                Unk0D = data[0x0D];
+                Unk0E = data[0x0E];
+                Unk0F = data[0x0F];
+                Unk10 = data[0x10];
+                Unk11 = data[0x11];
+                Unk12 = data[0x12];
+                Unk13 = data[0x13];
+                Unk14 = data[0x14];
+                Unk15 = data[0x15];
                 ResourceID = BinaryPrimitives.ReadUInt16LittleEndian(data.Slice(0x16, 2));
-                Unk19 = data[0x18];
+                Unk18 = data[0x18];
                 Padding = data[0x19];
             }
 
@@ -63,21 +60,21 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
             public ushort Bitfield1 { get; set; }
             public ushort Bitfield2 { get; set; }
             public byte BasePP { get; set; }
-            public byte Unk6 { get; set; }
-            public byte Unk7 { get; set; }
+            public byte Unk09 { get; set; }
+            public byte Unk0A { get; set; }
             public byte MoveAccuracy { get; set; }
-            public byte Unk9 { get; set; }
+            public byte Unk0C { get; set; }
+            public byte Unk0D { get; set; }
+            public byte Unk0E { get; set; }
+            public byte Unk0F { get; set; }
             public byte Unk10 { get; set; }
             public byte Unk11 { get; set; }
             public byte Unk12 { get; set; }
             public byte Unk13 { get; set; }
             public byte Unk14 { get; set; }
             public byte Unk15 { get; set; }
-            public byte Unk16 { get; set; }
-            public byte Unk17 { get; set; }
-            public byte Unk18 { get; set; }
             public ushort ResourceID { get; set; }
-            public byte Unk19 { get; set; }
+            public byte Unk18 { get; set; }
             public byte Padding { get; set; }
 
             public byte Target
@@ -106,21 +103,21 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
                 BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x04, 2), Bitfield1);
                 BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x06, 2), Bitfield2);
                 destination[0x08] = BasePP;
-                destination[0x09] = Unk6;
-                destination[0x0A] = Unk7;
+                destination[0x09] = Unk09;
+                destination[0x0A] = Unk0A;
                 destination[0x0B] = MoveAccuracy;
-                destination[0x0C] = Unk9;
-                destination[0x0D] = Unk10;
-                destination[0x0E] = Unk11;
-                destination[0x0F] = Unk12;
-                destination[0x10] = Unk13;
-                destination[0x11] = Unk14;
-                destination[0x12] = Unk15;
-                destination[0x13] = Unk16;
-                destination[0x14] = Unk17;
-                destination[0x15] = Unk18;
+                destination[0x0C] = Unk0C;
+                destination[0x0D] = Unk0D;
+                destination[0x0E] = Unk0E;
+                destination[0x0F] = Unk0F;
+                destination[0x10] = Unk10;
+                destination[0x11] = Unk11;
+                destination[0x12] = Unk12;
+                destination[0x13] = Unk13;
+                destination[0x14] = Unk14;
+                destination[0x15] = Unk15;
                 BinaryPrimitives.WriteUInt16LittleEndian(destination.Slice(0x16, 2), ResourceID);
-                destination[0x18] = Unk19;
+                destination[0x18] = Unk18;
                 destination[0x19] = Padding;
             }
         }
@@ -171,7 +168,7 @@ namespace SkyEditor.RomEditor.Models.Explorers.Balance
                 moveDataBlockPtr += MoveData.EntrySize;
             }
 
-            while (learnPtrTablePtr + 12 <= sir0.FooterOffset)
+            while (learnPtrTablePtr + 12 <= sir0.SubHeaderOffset)
             {
                 int currentLearnPtr = await sir0.Data.ReadInt32Async(learnPtrTablePtr).ConfigureAwait(false);
                 learnPtrTablePtr += 4;
