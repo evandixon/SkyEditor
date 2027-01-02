@@ -81,6 +81,10 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             var kao = new Kao();
             kao.Entries.Add(new KaoImage?[Kao.SubEntriesPerPokemon]);
             fs.WriteAllBytes("/data/FONT/kaomado.kao", kao.ToByteArray());
+            var emptyBinPack = new BinPack().ToByteArray();
+            fs.WriteAllBytes("/data/MONSTER/monster.bin", emptyBinPack);
+            fs.WriteAllBytes("/data/MONSTER/m_ground.bin", emptyBinPack);
+            fs.WriteAllBytes("/data/MONSTER/m_attack.bin", emptyBinPack);
 
             return NdsRom.LoadFromDirectory("/", fs);
         }
@@ -184,6 +188,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             var form0 = vm.Pokemon.SelectedForm!;
             Assert.Contains(form0.General, form0.Tabs);
             Assert.Contains(form0.Moves, form0.Tabs);
+            Assert.Contains(form0.Sprites, form0.Tabs);
             Assert.Contains(form0.Personality, form0.Tabs);
             Assert.Contains(form0.Evolution, form0.Tabs);
             Assert.Contains(form0.ExclusiveItems, form0.Tabs);
