@@ -44,6 +44,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
 
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
         public ExplorersSkyPokemonViewModel Pokemon { get; private set; } = null!;
+        public PokemonDataTabViewModel PokemonData { get; private set; } = null!;
         public UniqueActorsTabViewModel UniqueActors { get; private set; } = null!;
         public ExplorersTextStringsTabViewModel TextStrings { get; private set; } = null!;
 
@@ -136,6 +137,32 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 MAttackBin,
                 SprConf,
                 Languages);
+            PokemonData = new PokemonDataTabViewModel(
+                GameVersionName,
+                MonsterMd,
+                Arm9.HasExpandPokeList,
+                Languages,
+                MLevel,
+                WazaP,
+                WazaP2,
+                Kao,
+                TblTalk,
+                Overlay11.GroundIdleAnims,
+                () =>
+                {
+                    Pokemon.CommitPendingEdits();
+                    UniqueActors.CommitToModel();
+                },
+                () =>
+                {
+                    UniqueActors.Initialize();
+                    Pokemon.RebuildTree();
+                    if (Pokemon.SelectedMdIndex is int selectedMdIndex)
+                    {
+                        Pokemon.SelectForm(selectedMdIndex);
+                    }
+                });
+            Pokemon.PokemonData = PokemonData;
             TextStrings = new ExplorersTextStringsTabViewModel(Languages);
 
             if (_options?.DeveloperMode == true)
@@ -295,5 +322,6 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             return validCode
                 && string.Equals(gameTitle.TrimEnd('\0').Trim(), ExpectedGameTitle, StringComparison.OrdinalIgnoreCase);
         }
+
     }
 }
