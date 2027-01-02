@@ -1,0 +1,43 @@
+@using Mimeo.DynamicUI.Blazor
+@using Mimeo.DynamicUI.Blazor.FormFields
+@using Mimeo.DynamicUI.Blazor.Forms
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
+@inherits FormFieldBase<object?>
+
+@{
+    var vm = Value as ExplorersSkyPokemonViewModel ?? ViewModel as ExplorersSkyPokemonViewModel;
+}
+
+@if (vm == null)
+{
+    <RadzenText TextStyle="TextStyle.Body2">No Pokémon data available.</RadzenText>
+}
+else
+{
+    <div class="pokemon-split-container">
+        <div class="pokemon-tree-panel">
+            <RadzenListBox TValue="int?"
+                           Data="@vm.Forms"
+                           TextProperty="@nameof(ExplorersSkyPokemonViewModel.FormListItem.DisplayName)"
+                           ValueProperty="@nameof(ExplorersSkyPokemonViewModel.FormListItem.MdIndex)"
+                           Value="@vm.SelectedMdIndex"
+                           ValueChanged="@((int? idx) => { if (idx.HasValue) vm.SelectForm(idx.Value); })"
+                           AllowFiltering="true"
+                           FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                           FilterPlaceholder="Filter Pokémon..."
+                           Style="flex: 1 1 0; min-height: 0; width: 100%;"
+                           Class="pokemon-listbox" />
+        </div>
+
+        <div class="pokemon-detail-panel">
+            @if (vm.SelectedForm != null)
+            {
+                <DynamicEditForm ViewModel="@vm.SelectedForm" ShowSubmitButton="false" CustomFormFieldTypes="CustomFormFieldTypes" />
+            }
+            else
+            {
+                <RadzenText TextStyle="TextStyle.Body2">Select a Pokémon from the list.</RadzenText>
+            }
+        </div>
+    </div>
+}

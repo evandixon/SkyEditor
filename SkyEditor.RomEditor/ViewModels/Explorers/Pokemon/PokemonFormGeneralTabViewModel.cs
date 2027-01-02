@@ -1,0 +1,376 @@
+using Mimeo.DynamicUI;
+using SkyEditor.RomEditor.Models.Explorers;
+using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Message;
+using SkyEditor.RomEditor.Models.Explorers.Overlay;
+using System.ComponentModel.DataAnnotations;
+
+namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
+{
+    public class PokemonFormGeneralTabViewModel : SectionViewModel
+    {
+        private readonly int _mdIndex;
+        private readonly int _baseId;
+        private readonly MonsterMDFile _monsterMd;
+        private readonly IReadOnlyDictionary<string, LanguageString> _languages;
+        private readonly LanguageString? _primaryLanguage;
+        private readonly bool _hasChangePokemonGroundAnim;
+        private readonly Overlay11MonsterGroundIdleAnim? _groundIdleAnims;
+
+        public PokemonFormGeneralTabViewModel(
+            int mdIndex,
+            int baseId,
+            MonsterMDFile monsterMd,
+            IReadOnlyDictionary<string, LanguageString> languages,
+            LanguageString? primaryLanguage,
+            bool hasChangePokemonGroundAnim,
+            Overlay11MonsterGroundIdleAnim? groundIdleAnims,
+            bool hasSpriteSizeInMonsterData)
+        {
+            _mdIndex = mdIndex;
+            _baseId = baseId;
+            _monsterMd = monsterMd ?? throw new ArgumentNullException(nameof(monsterMd));
+            _languages = languages ?? throw new ArgumentNullException(nameof(languages));
+            _primaryLanguage = primaryLanguage;
+            _hasChangePokemonGroundAnim = hasChangePokemonGroundAnim;
+            _groundIdleAnims = groundIdleAnims;
+
+            var e = _monsterMd.Entries[mdIndex];
+
+            var languageOptions = _languages.Keys.ToList();
+            foreach (var (langKey, langStr) in _languages)
+            {
+                Names.Add(new LanguageNameRow(languageOptions)
+                {
+                    Language = langKey,
+                    Name = langStr.GetString(LanguageStringBlock.PokemonNames, _baseId) ?? string.Empty,
+                    Category = langStr.GetString(LanguageStringBlock.PokemonCategories, _baseId) ?? string.Empty
+                });
+            }
+
+            EntityId = e.EntityID;
+            SpriteIndex = e.SpriteIndex;
+            NationalPokedexNumber = e.DexNumber;
+            Gender = ((byte)e.Gender).ToString();
+            TypePrimary = e.MainType.ToString();
+            TypeSecondary = e.AltType.ToString();
+
+            MovementType = ((byte)e.MovementType).ToString();
+            IqGroup = GetIqGroupLabel(e.IqGroup);
+            Ability1 = e.Ability1.ToString();
+            Ability2 = e.Ability2.ToString();
+            ExpYield = e.ExpYield;
+            RecruitRate1 = e.RecruitRate;
+            RecruitRate2 = e.RecruitRate2;
+
+            if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
+            {
+                IdleAnimType = ((byte)_groundIdleAnims.Entries[_mdIndex]).ToString();
+            }
+            else
+            {
+                IdleAnimType = ((byte)Overlay11MonsterGroundIdleAnim.GroundIdleAnimType.StandLoop).ToString();
+            }
+
+            BaseHP = e.BaseHP;
+            Weight = e.Weight;
+            BaseAttack = e.BaseAttack;
+            BaseSpecialAttack = e.BaseSpecialAttack;
+            BaseDefense = e.BaseDefense;
+            BaseSpecialDefense = e.BaseSpecialDefense;
+            Size = e.Size;
+            BaseMovementSpeed = e.BaseMovementSpeed;
+
+            SpriteVramSize = hasSpriteSizeInMonsterData ? e.Unk2C : 0;
+            SpriteFileSize = hasSpriteSizeInMonsterData ? e.Unk2D : 0;
+            BodySize = e.BodySize;
+            ShadowSize = ((sbyte)e.ShadowSize).ToString();
+        }
+
+        public override string? HeaderName => "General";
+
+        [Display(Name = "Names")]
+        public List<LanguageNameRow> Names { get; } = [];
+
+        [Display(Name = "Entity ID")]
+        public int EntityId { get; set; }
+
+        [Display(Name = "Sprite ID")]
+        public int SpriteIndex { get; set; }
+
+        [Display(Name = "Pokédex")]
+        public int NationalPokedexNumber { get; set; }
+
+        public string Gender { get; set; } = string.Empty;
+
+        [Display(Name = "Type 1")]
+        public string TypePrimary { get; set; } = string.Empty;
+
+        [Display(Name = "Type 2")]
+        public string TypeSecondary { get; set; } = string.Empty;
+
+        [Display(Name = "Movement")]
+        public string MovementType { get; set; } = string.Empty;
+
+        [Display(Name = "IQ Group")]
+        public string IqGroup { get; set; } = string.Empty;
+
+        [Display(Name = "Ability 1")]
+        public string Ability1 { get; set; } = string.Empty;
+
+        [Display(Name = "Ability 2")]
+        public string Ability2 { get; set; } = string.Empty;
+
+        [Display(Name = "Exp. Yield")]
+        public int ExpYield { get; set; }
+
+        [Display(Name = "Recruit Rate 1 (0.1%)")]
+        public int RecruitRate1 { get; set; }
+
+        [Display(Name = "Recruit Rate 2 (0.1%)")]
+        public int RecruitRate2 { get; set; }
+
+        [Display(Name = "Idle Animation Type")]
+        public string IdleAnimType { get; set; } = string.Empty;
+
+        [Display(Name = "Base HP")]
+        public int BaseHP { get; set; }
+
+        [Display(Name = "Weight")]
+        public int Weight { get; set; }
+
+        [Display(Name = "Base Atk")]
+        public int BaseAttack { get; set; }
+
+        [Display(Name = "Base Sp. Atk")]
+        public int BaseSpecialAttack { get; set; }
+
+        [Display(Name = "Base Def")]
+        public int BaseDefense { get; set; }
+
+        [Display(Name = "Base Sp. Def")]
+        public int BaseSpecialDefense { get; set; }
+
+        [Display(Name = "Size")]
+        public int Size { get; set; }
+
+        [Display(Name = "Movement Speed")]
+        public int BaseMovementSpeed { get; set; }
+
+        [Display(Name = "Sprite VRAM Size")]
+        public int SpriteVramSize { get; }
+
+        [Display(Name = "Sprite File Size")]
+        public int SpriteFileSize { get; }
+
+        [Display(Name = "Body Size")]
+        public int BodySize { get; set; }
+
+        [Display(Name = "Shadow Size")]
+        public string ShadowSize { get; set; } = string.Empty;
+
+        private string GetIqGroupLabel(byte val) =>
+            val < MonsterConstants.IqGroupNames.Count ? $"{val:X}: {MonsterConstants.IqGroupNames[val]}" : $"0x{val:X2}";
+
+        private static byte ParseLeadingHexOrZero(string label, IReadOnlyList<string> list)
+        {
+            for (int i = 0; i < list.Count; i++)
+            {
+                if (string.Equals(label, $"{i:X}: {list[i]}", StringComparison.Ordinal))
+                {
+                    return (byte)i;
+                }
+            }
+            return 0;
+        }
+
+        private string GetAbilityName(byte val)
+        {
+            if (val == 0xFF) return "NONE (0xFF)";
+            if (val < MonsterConstants.AbilityNameCount)
+            {
+                var name = _primaryLanguage?.GetString(LanguageStringBlock.AbilityNames, val);
+                if (name != null)
+                {
+                    return $"{val}: {name}";
+                }
+            }
+            return $"{val}: Unused 0x{val:X2}";
+        }
+
+        private List<ListItem> GetAbilityOptions()
+        {
+            var options = new List<ListItem>(MonsterConstants.AbilityNameCount + 1);
+            for (int i = 0; i < 256; i++)
+            {
+                if (i < MonsterConstants.AbilityNameCount || i == 0xFF)
+                {
+                    options.Add(new ListItem(GetAbilityName((byte)i), i.ToString()));
+                }
+            }
+            return options;
+        }
+
+        private List<ListItem> GetTypeOptions()
+        {
+            var list = new List<ListItem>(19);
+            for (int i = 0; i <= 18; i++)
+            {
+                string typeName = _primaryLanguage?.GetString(LanguageStringBlock.TypeNames, i) ?? $"Type {i}";
+                list.Add(new ListItem(typeName, i.ToString()));
+            }
+            return list;
+        }
+
+        public void CommitToModel()
+        {
+            foreach (var row in Names)
+            {
+                if (!_languages.TryGetValue(row.Language, out var langStr))
+                {
+                    continue;
+                }
+
+                langStr.SetString(LanguageStringBlock.PokemonNames, _baseId, row.Name);
+                langStr.SetString(LanguageStringBlock.PokemonCategories, _baseId, row.Category);
+            }
+
+            var e = _monsterMd.Entries[_mdIndex];
+
+            void SetIfChanged<T>(T current, T next, Action<T> apply) where T : IEquatable<T>
+            {
+                if (!current.Equals(next))
+                {
+                    apply(next);
+                }
+            }
+
+            SetIfChanged(e.EntityID, (ushort)Math.Clamp(EntityId, 0, ushort.MaxValue), v => e.EntityID = v);
+            SetIfChanged(e.SpriteIndex, (short)Math.Clamp(SpriteIndex, short.MinValue, short.MaxValue), v => e.SpriteIndex = v);
+            SetIfChanged(e.DexNumber, (ushort)Math.Clamp(NationalPokedexNumber, 0, ushort.MaxValue), v => e.DexNumber = v);
+            if (byte.TryParse(Gender, out byte genderVal))
+            {
+                SetIfChanged((byte)e.Gender, genderVal, v => e.Gender = (PokemonGender)v);
+            }
+            if (byte.TryParse(TypePrimary, out byte t1))
+            {
+                SetIfChanged(e.MainType, t1, v => e.MainType = v);
+            }
+            if (byte.TryParse(TypeSecondary, out byte t2))
+            {
+                SetIfChanged(e.AltType, t2, v => e.AltType = v);
+            }
+
+            if (byte.TryParse(MovementType, out byte mv))
+            {
+                SetIfChanged((byte)e.MovementType, mv, v => e.MovementType = (PokemonMovementType)v);
+            }
+            SetIfChanged(e.IqGroup, ParseLeadingHexOrZero(IqGroup, MonsterConstants.IqGroupNames), v => e.IqGroup = v);
+            if (byte.TryParse(Ability1, out byte a1))
+            {
+                SetIfChanged(e.Ability1, a1, v => e.Ability1 = v);
+            }
+            if (byte.TryParse(Ability2, out byte a2))
+            {
+                SetIfChanged(e.Ability2, a2, v => e.Ability2 = v);
+            }
+            SetIfChanged(e.ExpYield, (ushort)Math.Clamp(ExpYield, 0, ushort.MaxValue), v => e.ExpYield = v);
+            SetIfChanged(e.RecruitRate, (short)Math.Clamp(RecruitRate1, short.MinValue, short.MaxValue), v => e.RecruitRate = v);
+            SetIfChanged(e.RecruitRate2, (short)Math.Clamp(RecruitRate2, short.MinValue, short.MaxValue), v => e.RecruitRate2 = v);
+
+            SetIfChanged(e.BaseHP, (ushort)Math.Clamp(BaseHP, 0, ushort.MaxValue), v => e.BaseHP = v);
+            SetIfChanged(e.Weight, (short)Math.Clamp(Weight, short.MinValue, short.MaxValue), v => e.Weight = v);
+            SetIfChanged(e.BaseAttack, (byte)Math.Clamp(BaseAttack, 0, byte.MaxValue), v => e.BaseAttack = v);
+            SetIfChanged(e.BaseSpecialAttack, (byte)Math.Clamp(BaseSpecialAttack, 0, byte.MaxValue), v => e.BaseSpecialAttack = v);
+            SetIfChanged(e.BaseDefense, (byte)Math.Clamp(BaseDefense, 0, byte.MaxValue), v => e.BaseDefense = v);
+            SetIfChanged(e.BaseSpecialDefense, (byte)Math.Clamp(BaseSpecialDefense, 0, byte.MaxValue), v => e.BaseSpecialDefense = v);
+            SetIfChanged(e.Size, (short)Math.Clamp(Size, short.MinValue, short.MaxValue), v => e.Size = v);
+            SetIfChanged(e.BaseMovementSpeed, (ushort)Math.Clamp(BaseMovementSpeed, 0, ushort.MaxValue), v => e.BaseMovementSpeed = v);
+
+            SetIfChanged(e.BodySize, (byte)Math.Clamp(BodySize, 0, byte.MaxValue), v => e.BodySize = v);
+            if (sbyte.TryParse(ShadowSize, out sbyte shadow))
+            {
+                SetIfChanged((sbyte)e.ShadowSize, shadow, v => e.ShadowSize = (PokemonShadowSize)v);
+            }
+
+            if (_hasChangePokemonGroundAnim && _groundIdleAnims != null && _mdIndex < _groundIdleAnims.Entries.Count)
+            {
+                if (byte.TryParse(IdleAnimType, out byte animVal))
+                {
+                    _groundIdleAnims.Entries[_mdIndex] = (Overlay11MonsterGroundIdleAnim.GroundIdleAnimType)animVal;
+                }
+            }
+        }
+
+        protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+        {
+            yield return Table(() => Names, TableEditMode.FullInline);
+            yield return FormField(() => EntityId);
+            yield return FormField(() => NationalPokedexNumber);
+            yield return new SingleSelectDropDownFormFieldDefinition(() => Gender,
+                Enum.GetValues<PokemonGender>()
+                    .Select(g => new ListItem(g.ToString(), ((byte)g).ToString()))
+                    .ToList());
+
+            var typeOptions = GetTypeOptions();
+            yield return new SingleSelectDropDownFormFieldDefinition(() => TypePrimary, typeOptions);
+            yield return new SingleSelectDropDownFormFieldDefinition(() => TypeSecondary, typeOptions);
+
+            yield return new SingleSelectDropDownFormFieldDefinition(() => MovementType,
+                MonsterConstants.MovementTypeNames.Select((n, i) => new ListItem(n, i.ToString())).ToList());
+            yield return new SingleSelectDropDownFormFieldDefinition(() => IqGroup,
+                MonsterConstants.IqGroupNames.Select((n, i) => $"{i:X}: {n}").ToList());
+            var abilities = GetAbilityOptions();
+            yield return new SingleSelectDropDownFormFieldDefinition(() => Ability1, abilities);
+            yield return new SingleSelectDropDownFormFieldDefinition(() => Ability2, abilities);
+            yield return FormField(() => ExpYield);
+            yield return FormField(() => RecruitRate1);
+            yield return FormField(() => RecruitRate2);
+            yield return new SingleSelectDropDownFormFieldDefinition(() => IdleAnimType,
+                MonsterConstants.GroundIdleAnimNames.Select((n, i) => new ListItem(n, i.ToString())).ToList())
+            {
+                IsVisible = _hasChangePokemonGroundAnim
+            };
+
+            yield return FormField(() => BaseHP);
+            yield return FormField(() => Weight);
+            yield return FormField(() => BaseAttack);
+            yield return FormField(() => BaseSpecialAttack);
+            yield return FormField(() => BaseDefense);
+            yield return FormField(() => BaseSpecialDefense);
+            yield return FormField(() => Size);
+            yield return FormField(() => BaseMovementSpeed);
+
+            yield return FormField(() => SpriteVramSize, readOnly: true);
+            yield return FormField(() => SpriteFileSize, readOnly: true);
+            yield return FormField(() => BodySize);
+            yield return new SingleSelectDropDownFormFieldDefinition(() => ShadowSize,
+                MonsterConstants.ShadowSizeNames.Select((n, i) => new ListItem(n, i.ToString())).ToList());
+        }
+
+        public class LanguageNameRow : ViewModel
+        {
+            private readonly List<string> _languageOptions;
+
+            public LanguageNameRow() : this([])
+            {
+            }
+
+            public LanguageNameRow(List<string> languageOptions)
+            {
+                _languageOptions = languageOptions;
+            }
+
+            public string Language { get; set; } = string.Empty;
+            public string Name { get; set; } = string.Empty;
+            public string Category { get; set; } = string.Empty;
+
+            protected override IEnumerable<FormFieldDefinition> GetEditFormFields()
+            {
+                yield return new SingleSelectDropDownFormFieldDefinition(() => Language, _languageOptions);
+                yield return FormField(() => Name);
+                yield return FormField(() => Category);
+            }
+        }
+    }
+}

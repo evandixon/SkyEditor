@@ -13,6 +13,7 @@
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor.Models.Explorers
 @using SkyEditor.RomEditor.ViewModels.Explorers
+@using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
 @using SkyEditor.RomEditor.ViewModels.Explorers.Structures
 @using SkyEditor.RomEditor.ViewModels.Psmd
 @using SkyEditor.RomEditor.ViewModels.Rtdx
@@ -108,6 +109,8 @@
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
         [nameof(ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
         [nameof(LanguageStringViewModel)] = typeof(ExplorersLanguageStringField),
+        [nameof(ExplorersSkyPokemonViewModel)] = typeof(ExplorersPokemonField),
+        [nameof(GraphTabViewModel)] = typeof(ExplorersPokemonGraphField),
         [nameof(PsmdBackgroundsViewModel)] = typeof(PsmdBackgroundsField),
         [nameof(PsmdScriptsViewModel)] = typeof(PsmdScriptsField),
         [nameof(NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),
