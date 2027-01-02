@@ -4,6 +4,7 @@ using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
 using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Font;
 using SkyEditor.RomEditor.Models.Explorers.Message;
 using SkyEditor.RomEditor.Models.Explorers.Overlay;
 using SkyEditor.RomEditor.ViewModels.Explorers;
@@ -68,6 +69,9 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             var effectiveWazaP = wazaP ?? new WazaP();
             fs.WriteAllBytes("/data/BALANCE/waza_p.bin", effectiveWazaP.ToByteArray());
             fs.WriteAllBytes("/data/BALANCE/waza_p2.bin", effectiveWazaP.ToByteArray());
+            var kao = new Kao();
+            kao.Entries.Add(new KaoImage?[Kao.SubEntriesPerPokemon]);
+            fs.WriteAllBytes("/data/FONT/kaomado.kao", kao.ToByteArray());
 
             return NdsRom.LoadFromDirectory("/", fs);
         }
@@ -176,6 +180,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             Assert.Contains(form0.Other, form0.Tabs);
             Assert.DoesNotContain(form0.Graph, form0.Tabs);
             Assert.DoesNotContain(form0.Stats, form0.Tabs);
+            Assert.DoesNotContain(form0.Portraits, form0.Tabs);
 
             form0.General.BaseHP = 123;
             vm.ToModel();
@@ -187,6 +192,7 @@ namespace SkyEditor.RomEditor.Tests.ViewModels.Explorers.Pokemon
             var form1 = vm.Pokemon.SelectedForm!;
             Assert.Contains(form1.Graph, form1.Tabs);
             Assert.Contains(form1.Stats, form1.Tabs);
+            Assert.Contains(form1.Portraits, form1.Tabs);
         }
     }
 }

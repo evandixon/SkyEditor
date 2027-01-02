@@ -1,6 +1,7 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Font;
 using SkyEditor.RomEditor.Models.Explorers.Message;
 using SkyEditor.RomEditor.Models.Explorers.Overlay;
 using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon.Moves;
@@ -17,11 +18,13 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MLevel mLevel,
             WazaP wazaP,
             MdEvo? mdEvo,
+            Kao kao,
             IReadOnlyDictionary<string, LanguageString> languages,
             LanguageString? primaryLanguage)
         {
             MdIndex = mdIndex;
             _hasExpandPokeList = arm9.HasExpandPokeList;
+            _kao = kao ?? throw new ArgumentNullException(nameof(kao));
             _primaryLanguage = primaryLanguage;
             BaseId = _hasExpandPokeList ? mdIndex : (mdIndex % MonsterConstants.DefaultNumEntities);
 
@@ -37,6 +40,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             Graph = new GraphTabViewModel(mdIndex, monsterMd, mLevel, wazaP, primaryLanguage);
             Stats = new StatsTabViewModel(mdIndex, mLevel);
             Moves = new PokemonFormMovesViewModel(mdIndex, wazaP, primaryLanguage);
+            Portraits = new PokemonFormPortraitsViewModel(mdIndex, kao);
             Evolution = new EvolutionTabViewModel(mdIndex, monsterMd, mdEvo);
             ExclusiveItems = new ExclusiveItemsTabViewModel(mdIndex, monsterMd, primaryLanguage);
             Other = new OtherTabViewModel(mdIndex, monsterMd);
@@ -54,12 +58,17 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             {
                 Tabs.Add(Moves);
             }
+            if (Portraits.IsValidEntry)
+            {
+                Tabs.Add(Portraits);
+            }
             Tabs.Add(Evolution);
             Tabs.Add(ExclusiveItems);
             Tabs.Add(Other);
         }
 
         private readonly bool _hasExpandPokeList;
+        private readonly Kao _kao;
         private readonly LanguageString? _primaryLanguage;
 
         public int MdIndex { get; }
@@ -94,6 +103,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         public GraphTabViewModel Graph { get; }
         public StatsTabViewModel Stats { get; }
         public PokemonFormMovesViewModel Moves { get; }
+        public PokemonFormPortraitsViewModel Portraits { get; }
         public EvolutionTabViewModel Evolution { get; }
         public ExclusiveItemsTabViewModel ExclusiveItems { get; }
         public OtherTabViewModel Other { get; }

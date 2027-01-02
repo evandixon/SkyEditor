@@ -4,6 +4,7 @@ using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
 using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Font;
 using SkyEditor.RomEditor.Models.Explorers.Message;
 using SkyEditor.RomEditor.Models.Explorers.Overlay;
 using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
@@ -24,6 +25,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         private const string WazaPPath = "/data/BALANCE/waza_p.bin";
         private const string WazaP2Path = "/data/BALANCE/waza_p2.bin";
         private const string MdEvoPath = "/data/BALANCE/md_evo.bin";
+        private const string KaoPath = "/data/FONT/kaomado.kao";
 
         private readonly SkyEditorOptions? _options;
 
@@ -63,6 +65,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public WazaP WazaP { get; private set; } = null!;
         public WazaP WazaP2 { get; private set; } = null!;
         public MdEvo? MdEvo { get; private set; }
+        public Kao Kao { get; private set; } = null!;
         public Dictionary<string, LanguageString> Languages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
         private async Task LoadPokemonDataAsync()
@@ -91,6 +94,8 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 }
             }
 
+            Kao = await Kao.OpenFile(KaoPath, fs).ConfigureAwait(false);
+
             Pokemon = new ExplorersSkyPokemonViewModel(
                 Arm9,
                 Overlay11,
@@ -98,6 +103,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 MLevel,
                 WazaP,
                 MdEvo,
+                Kao,
                 Languages);
             TextStrings = new ExplorersTextStringsTabViewModel(Languages);
 
@@ -188,6 +194,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 }
             }
 
+            fs.WriteAllBytes(KaoPath, Kao.ToByteArray());
             fs.WriteAllBytes(Overlay11Path, Overlay11.ToByteArray());
         }
 
