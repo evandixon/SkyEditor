@@ -1,6 +1,7 @@
 using Mimeo.DynamicUI;
 using SkyEditor.RomEditor.Models.Explorers;
 using SkyEditor.RomEditor.Models.Explorers.Balance;
+using SkyEditor.RomEditor.Models.Explorers.Font;
 using SkyEditor.RomEditor.Models.Explorers.Message;
 using SkyEditor.RomEditor.Models.Explorers.Overlay;
 
@@ -20,6 +21,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
         private readonly MLevel _mLevel;
         private readonly WazaP _wazaP;
         private readonly MdEvo? _mdEvo;
+        private readonly Kao _kao;
         private readonly Dictionary<string, LanguageString> _languages;
 
         public ExplorersSkyPokemonViewModel(
@@ -29,6 +31,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             MLevel mLevel,
             WazaP wazaP,
             MdEvo? mdEvo,
+            Kao kao,
             Dictionary<string, LanguageString> languages)
         {
             _arm9 = arm9 ?? throw new ArgumentNullException(nameof(arm9));
@@ -37,6 +40,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
             _mLevel = mLevel ?? throw new ArgumentNullException(nameof(mLevel));
             _wazaP = wazaP ?? throw new ArgumentNullException(nameof(wazaP));
             _mdEvo = mdEvo;
+            _kao = kao ?? throw new ArgumentNullException(nameof(kao));
             _languages = languages ?? throw new ArgumentNullException(nameof(languages));
 
             RebuildTree();
@@ -85,6 +89,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers.Pokemon
                 _mLevel,
                 _wazaP,
                 _mdEvo,
+                _kao,
                 _languages,
                 PrimaryLanguage);
         }
