@@ -3,7 +3,10 @@ using SkyEditor.IO.Binary;
 using SkyEditor.IO.FileSystem;
 using SkyEditor.NdsToolkit;
 using SkyEditor.RomEditor.Models.Explorers;
+using SkyEditor.RomEditor.Models.Explorers.Balance;
 using SkyEditor.RomEditor.Models.Explorers.Message;
+using SkyEditor.RomEditor.Models.Explorers.Overlay;
+using SkyEditor.RomEditor.ViewModels.Explorers.Pokemon;
 using SkyEditor.RomEditor.ViewModels.Nds;
 
 namespace SkyEditor.RomEditor.ViewModels.Explorers
@@ -14,6 +17,14 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public const string ExpectedEuGameCode = "C2SP";
         public const string ExpectedGameTitle = "POKEDUN SORA";
 
+        private const string Arm9Path = "/arm9.bin";
+        private const string Overlay11Path = "/overlay/overlay_0011.bin";
+        private const string MonsterMdPath = "/data/BALANCE/monster.md";
+        private const string MLevelPath = "/data/BALANCE/m_level.bin";
+        private const string WazaPPath = "/data/BALANCE/waza_p.bin";
+        private const string WazaP2Path = "/data/BALANCE/waza_p2.bin";
+        private const string MdEvoPath = "/data/BALANCE/md_evo.bin";
+
         private readonly SkyEditorOptions? _options;
 
         private ExplorersSkyRomViewModel(NdsRom model, SkyEditorOptions? options = null) : base(model, options)
@@ -23,6 +34,7 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         }
 
         public ExplorersSkyBackgroundsViewModel Backgrounds { get; }
+        public ExplorersSkyPokemonViewModel Pokemon { get; private set; } = null!;
         public ExplorersTextStringsTabViewModel TextStrings { get; private set; } = null!;
 
         public ExplorersRomRegion RomRegion =>
@@ -35,15 +47,40 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
         public static async Task<ExplorersSkyRomViewModel> LoadAsync(NdsRom model, SkyEditorOptions? options = null)
         {
             var vm = new ExplorersSkyRomViewModel(model, options);
-            await vm.LoadDataAsync().ConfigureAwait(false);
+            await vm.LoadPokemonDataAsync().ConfigureAwait(false);
             return vm;
         }
 
+        public bool HasExpandPokeList => Arm9.HasExpandPokeList;
+        public bool HasSpriteSizeInMonsterData => Arm9.HasSpriteSizeInMonsterData;
+        public bool HasChangePokemonGroundAnim => Overlay11.HasChangePokemonGroundAnim;
+
+        public ExplorersArm9 Arm9 { get; private set; } = null!;
+        public ExplorersOverlay11 Overlay11 { get; private set; } = null!;
+        public Overlay11MonsterGroundIdleAnim? GroundIdleAnims => Overlay11.GroundIdleAnims;
+        public MonsterMDFile MonsterMd { get; private set; } = null!;
+        public MLevel MLevel { get; private set; } = null!;
+        public WazaP WazaP { get; private set; } = null!;
+        public WazaP WazaP2 { get; private set; } = null!;
+        public MdEvo? MdEvo { get; private set; }
         public Dictionary<string, LanguageString> Languages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-        private async Task LoadDataAsync()
+        private async Task LoadPokemonDataAsync()
         {
             var fs = model.FileSystem;
+
+            Arm9 = await ExplorersArm9.OpenFile(Arm9Path, fs, RomRegion).ConfigureAwait(false);
+            Overlay11 = await ExplorersOverlay11.OpenFile(Overlay11Path, fs, RomRegion).ConfigureAwait(false);
+
+            MonsterMd = await MonsterMDFile.OpenFile(MonsterMdPath, fs).ConfigureAwait(false);
+            MLevel = await MLevel.OpenFile(MLevelPath, fs).ConfigureAwait(false);
+            WazaP = await WazaP.OpenFile(WazaPPath, fs).ConfigureAwait(false);
+            WazaP2 = await WazaP.OpenFile(WazaP2Path, fs).ConfigureAwait(false);
+
+            if (fs.FileExists(MdEvoPath))
+            {
+                MdEvo = await MdEvo.OpenFile(MdEvoPath, fs).ConfigureAwait(false);
+            }
 
             foreach (var (langKey, fileName) in GetCandidateLanguageFiles())
             {
@@ -54,11 +91,20 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
                 }
             }
 
+            Pokemon = new ExplorersSkyPokemonViewModel(
+                Arm9,
+                Overlay11,
+                MonsterMd,
+                MLevel,
+                WazaP,
+                MdEvo,
+                Languages);
             TextStrings = new ExplorersTextStringsTabViewModel(Languages);
 
             if (_options?.DeveloperMode == true)
             {
                 Tabs.Add(Backgrounds);
+                Tabs.Add(Pokemon);
                 Tabs.Add(TextStrings);
             }
         }
@@ -83,23 +129,66 @@ namespace SkyEditor.RomEditor.ViewModels.Explorers
             return [("English", "text_e.str")];
         }
 
+        public (string M2N, string N2M)? GetSortListFilenames(string languageKey)
+        {
+            if (RomRegion == ExplorersRomRegion.US)
+            {
+                return ("st_m2n_j.bin", "st_n2m_j.bin");
+            }
+
+            return languageKey switch
+            {
+                "English" => ("st_m2n_e.bin", "st_n2m_e.bin"),
+                "French" => ("st_m2n_f.bin", "st_n2m_f.bin"),
+                "German" => ("st_m2n_g.bin", "st_n2m_g.bin"),
+                "Italian" => ("st_m2n_i.bin", "st_n2m_i.bin"),
+                "Spanish" => ("st_m2n_s.bin", "st_n2m_s.bin"),
+                _ => null
+            };
+        }
+
         public override NdsRom ToModel()
         {
-            SaveLanguageFiles();
+            Pokemon.CommitPendingEdits();
+            SavePokemonFiles();
+
             return base.ToModel();
         }
 
-        private void SaveLanguageFiles()
+        private void SavePokemonFiles()
         {
             var fs = model.FileSystem;
+
+            fs.WriteAllBytes(MonsterMdPath, MonsterMd.ToByteArray());
+            fs.WriteAllBytes(MLevelPath, MLevel.ToByteArray());
+            fs.WriteAllBytes(WazaPPath, WazaP.ToByteArray());
+            fs.WriteAllBytes(WazaP2Path, WazaP2.ToByteArray());
+
+            if (MdEvo != null)
+            {
+                fs.WriteAllBytes(MdEvoPath, MdEvo.ToByteArray());
+            }
 
             foreach (var (langKey, fileName) in GetCandidateLanguageFiles())
             {
                 if (Languages.TryGetValue(langKey, out var langStr))
                 {
                     fs.WriteAllBytes($"/data/MESSAGE/{fileName}", langStr.ToByteArray());
+
+                    var sortFiles = GetSortListFilenames(langKey);
+                    if (sortFiles != null)
+                    {
+                        var names = langStr.GetStringBlock(LanguageStringBlock.PokemonNames)
+                            .Take(MonsterConstants.DefaultNumEntities)
+                            .ToList();
+                        var (m2n, n2m) = ValList.RegenerateSortLists(names);
+                        fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.M2N}", m2n.ToByteArray());
+                        fs.WriteAllBytes($"/data/BALANCE/{sortFiles.Value.N2M}", n2m.ToByteArray());
+                    }
                 }
             }
+
+            fs.WriteAllBytes(Overlay11Path, Overlay11.ToByteArray());
         }
 
         public static bool IsOfType(NdsRom rom)

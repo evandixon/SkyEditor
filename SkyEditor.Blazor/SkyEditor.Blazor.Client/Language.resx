@@ -798,4 +798,43 @@
   <data name="languagestringrange_englishpokemonnames" xml:space="preserve">
     <value>English Pokemon Names</value>
   </data>
+  <data name="languagenamerow_language" xml:space="preserve">
+    <value>Language</value>
+  </data>
+  <data name="languagenamerow_name" xml:space="preserve">
+    <value>Name</value>
+  </data>
+  <data name="languagenamerow_category" xml:space="preserve">
+    <value>Category</value>
+  </data>
+  <data name="languagenamerow_category_desc" xml:space="preserve">
+    <value>The category of Pokemon, e.g. "The (Category) Pokemon"</value>
+  </data>
+  <data name="basestatstabviewmodel_weight" xml:space="preserve">
+    <value>Weight</value>
+  </data>
+  <data name="basestatstabviewmodel_size" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_0" xml:space="preserve">
+    <value>Unk 1.0</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_1" xml:space="preserve">
+    <value>Unk 1.1</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_2" xml:space="preserve">
+    <value>Unk 1.2</value>
+  </data>
+  <data name="othertabviewmodel_bitfield1_3" xml:space="preserve">
+    <value>Unk 1.3</value>
+  </data>
+  <data name="pokemonformgeneraltabviewmodel_gender" xml:space="preserve">
+    <value>Gender</value>
+  </data>
+  <data name="levelupmoverow_level" xml:space="preserve">
+    <value>Level</value>
+  </data>
+  <data name="levelstatrow_level" xml:space="preserve">
+    <value>Level</value>
+  </data>
 </root>
