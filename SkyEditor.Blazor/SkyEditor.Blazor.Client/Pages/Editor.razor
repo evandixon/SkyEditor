@@ -13,6 +13,7 @@
 @using SkyEditor.IO.FileSystem
 @using SkyEditor.RomEditor.Models.Explorers
 @using SkyEditor.RomEditor.ViewModels.Explorers
+@using SkyEditor.RomEditor.ViewModels.Explorers.Structures
 @using SkyEditor.RomEditor.ViewModels.Psmd
 @using SkyEditor.RomEditor.ViewModels.Rtdx
 @using SkyEditor.Utilities.AsyncFor
@@ -106,6 +107,7 @@
         [nameof(RBAttackViewModel)] = typeof(RBAttackField),
         [nameof(IFileSystem)] = typeof(FileSystemBrowserField),
         [nameof(ExplorersSkyBackgroundsViewModel)] = typeof(ExplorersSkyBackgroundsField),
+        [nameof(LanguageStringViewModel)] = typeof(ExplorersLanguageStringField),
         [nameof(PsmdBackgroundsViewModel)] = typeof(PsmdBackgroundsField),
         [nameof(PsmdScriptsViewModel)] = typeof(PsmdScriptsField),
         [nameof(NdsRomOverviewViewModel)] = typeof(NdsRomGeneralField),

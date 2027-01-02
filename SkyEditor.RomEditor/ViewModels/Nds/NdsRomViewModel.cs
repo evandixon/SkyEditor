@@ -22,7 +22,7 @@ namespace SkyEditor.RomEditor.ViewModels.Nds
 
         protected readonly NdsRom model;
 
-        public NdsRom ToModel()
+        public virtual NdsRom ToModel()
         {
             if (model.FileSystem.FileExists("/header.bin"))
             {
@@ -66,9 +66,17 @@ namespace SkyEditor.RomEditor.ViewModels.Nds
             return ToModel().Unpack(directoryName, fileSystem, progressReportToken);
         }
 
+        protected virtual void Dispose(bool disposing)
+        {
+            if (disposing)
+            {
+                model.Dispose();
+            }
+        }
+
         public void Dispose()
         {
-            model.Dispose();
+            Dispose(true);
             GC.SuppressFinalize(this);
         }
     }

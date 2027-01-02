@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Text;
 
 namespace SkyEditor.RomEditor.CustomEncoding
@@ -9,6 +7,13 @@ namespace SkyEditor.RomEditor.CustomEncoding
     /// </summary>
     public class Pmd2StringEncoding : Encoding
     {
+        public static Pmd2StringEncoding Instance { get; }
+
+        static Pmd2StringEncoding()
+        {
+            Instance = new Pmd2StringEncoding();
+        }
+
         private static readonly Lazy<Encoding?> _shiftJis = new Lazy<Encoding?>(() =>
         {
             Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
