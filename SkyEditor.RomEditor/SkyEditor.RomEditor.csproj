@@ -21,6 +21,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Models\Explorers\Monster\DefaultSpriteAnims.json" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\AssetStudio\AssetStudio.csproj" />
     <ProjectReference Include="..\SkyEditor.Core\SkyEditor.Core.csproj" />
     <ProjectReference Include="..\SkyEditor.Lua51\SkyEditor.Lua51.csproj" />
